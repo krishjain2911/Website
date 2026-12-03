@@ -10,6 +10,7 @@ const { nav } = siteConfig;
 const currentPath = Astro.url.pathname;
 const isAboutActive = currentPath === '/about' || currentPath.startsWith('/about/');
 const isPegBoardActive = currentPath === '/peg-board' || currentPath.startsWith('/peg-board/');
+const isEventsActive = currentPath === '/events' || currentPath.startsWith('/events/');
 const isCareersActive = currentPath === '/careers' || currentPath.startsWith('/careers/');
 const isSolutionsActive = currentPath.startsWith('/solutions');
 
@@ -112,7 +113,19 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
           </a>
         </li>
 
-        <!-- 4. Careers -->
+        <!-- 4. Events -->
+        <li>
+          <a
+            href="/events"
+            class={`nav-link ${isEventsActive ? 'is-active' : ''}`}
+            aria-current={isEventsActive ? 'page' : undefined}
+          >
+            <span>Events</span>
+            {isEventsActive && <span class="nav-active-bar" aria-hidden="true"></span>}
+          </a>
+        </li>
+
+        <!-- 5. Careers -->
         <li>
           <a
             href="/careers"
@@ -216,6 +229,16 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
         >
           <span>PEG Board</span>
           {isPegBoardActive && <span class="mobile-active-bar" aria-hidden="true"></span>}
+        </a>
+      </li>
+      <li class="mobile-nav-item">
+        <a
+          href="/events"
+          class={`mobile-nav-link ${isEventsActive ? 'is-active' : ''}`}
+          aria-current={isEventsActive ? 'page' : undefined}
+        >
+          <span>Events</span>
+          {isEventsActive && <span class="mobile-active-bar" aria-hidden="true"></span>}
         </a>
       </li>
       <li class="mobile-nav-item">

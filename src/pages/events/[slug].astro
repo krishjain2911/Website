@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import ComingSoon from '../../events/ComingSoon.astro';
+import { events, type EventItem } from '../../events/config';
+
+export function getStaticPaths() {
+  return events.map((event) => ({
+    params: { slug: event.slug },
+    props: { event },
+  }));
+}
+
+interface Props {
+  event: EventItem;
+}
+
+const { event } = Astro.props;
+---
+
+<BaseLayout
+  title={`${event.shortTitle} | Events | Round Hole Square Peg (RHSP)`}
+  description={`RHSP is attending ${event.title} on ${event.date} at ${event.venue}.`}
+  noindex={true}
+>
+  <Nav />
+
+  <main id="main-content" tabindex="-1">
+    <ComingSoon event={event} />
+  </main>
+
+  <Footer />
+</BaseLayout>
