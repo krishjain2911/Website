@@ -15,6 +15,13 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/draw",
+      "destination": "/events/manufacturing-summit-2026",
+      "permanent": false
+    }
   ]
 }
 

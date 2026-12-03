@@ -6,14 +6,14 @@
   <!-- Dynamic SVG canvas spanning the full hero + journey height -->
   <svg class="journey-thread-svg" id="journey-thread-svg">
     <defs>
-      <linearGradient id="threadRoadGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <linearGradient id="threadRoadGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="3000">
         <stop offset="0%" stop-color="#1E4B8F" />
         <stop offset="50%" stop-color="#F7941D" />
         <stop offset="100%" stop-color="#EE4B2B" />
       </linearGradient>
 
       <!-- Soft glow for visited road -->
-      <filter id="roadLightTrailGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <filter id="threadRoadLightTrailGlow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="2000" height="4000">
         <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#F7941D" flood-opacity="0.35" />
       </filter>
     </defs>
@@ -104,7 +104,7 @@
     stroke-linejoin: round;
     stroke-dasharray: 5000;
     stroke-dashoffset: 5000;
-    filter: url(#roadLightTrailGlow);
+    filter: url(#threadRoadLightTrailGlow);
     transition: stroke-dashoffset 0.05s linear;
   }
 
@@ -288,6 +288,8 @@
     const bgPath = document.getElementById('thread-bg-path') as SVGPathElement | null;
     const activePath = document.getElementById('thread-active-path') as SVGPathElement | null;
     const dashLine = document.getElementById('thread-dash-line') as SVGPathElement | null;
+    const threadGrad = document.getElementById('threadRoadGrad') as SVGLinearGradientElement | null;
+    const threadGlow = document.getElementById('threadRoadLightTrailGlow') as SVGFilterElement | null;
     const cube = document.getElementById('thread-guide-cube');
     const cubeInner = document.getElementById('guide-cube-inner');
     const contactShadow = document.getElementById('guide-contact-shadow');
@@ -388,6 +390,32 @@
       bgPath.setAttribute('d', d);
       activePath.setAttribute('d', d);
       if (dashLine) dashLine.setAttribute('d', d);
+
+      // Update gradient and filter regions in userSpaceOnUse so vertical paths never collapse to 0-width
+      const allPts = [holePos, ...stopPoints, finishPos];
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const p of allPts) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      if (threadGrad) {
+        threadGrad.setAttribute('x1', `${holePos.x.toFixed(1)}`);
+        threadGrad.setAttribute('y1', `${minY.toFixed(1)}`);
+        threadGrad.setAttribute('x2', `${holePos.x.toFixed(1)}`);
+        threadGrad.setAttribute('y2', `${Math.max(minY + 1, maxY).toFixed(1)}`);
+      }
+      if (threadGlow) {
+        const pad = 48;
+        threadGlow.setAttribute('x', `${(minX - pad).toFixed(1)}`);
+        threadGlow.setAttribute('y', `${(minY - pad).toFixed(1)}`);
+        threadGlow.setAttribute('width', `${Math.max(96, maxX - minX + pad * 2).toFixed(1)}`);
+        threadGlow.setAttribute('height', `${Math.max(96, maxY - minY + pad * 2).toFixed(1)}`);
+      }
 
       pathLength = activePath.getTotalLength();
       activePath.style.strokeDasharray = `${pathLength}`;

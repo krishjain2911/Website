@@ -118,11 +118,29 @@ const headlineWords = approach.headline.split(' ');
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
-            <linearGradient id="journeyRoadGradMobile" x1="0%" y1="0%" x2="0%" y2="100%">
+            <linearGradient
+              id="journeyRoadGradMobile"
+              gradientUnits="userSpaceOnUse"
+              x1="28"
+              y1="50"
+              x2="28"
+              y2="2160"
+            >
               <stop offset="0%" stop-color="#1E4B8F" />
               <stop offset="50%" stop-color="#F7941D" />
               <stop offset="100%" stop-color="#EE4B2B" />
             </linearGradient>
+
+            <filter
+              id="roadLightTrailGlowMobile"
+              filterUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="80"
+              height="2300"
+            >
+              <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#F7941D" flood-opacity="0.35" />
+            </filter>
           </defs>
 
           <!-- Mobile Start Socket: centered at x=28 inside 56px gutter -->
@@ -512,6 +530,10 @@ const headlineWords = approach.headline.split(' ');
     stroke-linejoin: round;
     filter: url(#roadLightTrailGlow);
     transition: stroke-dashoffset 0.05s linear;
+  }
+
+  .journey-mobile-svg .road-active-track {
+    filter: url(#roadLightTrailGlowMobile);
   }
 
   .road-center-line {

@@ -4,6 +4,7 @@ import CurvedArc from './CurvedArc.astro';
 import Icon from './Icon.astro';
 
 const { hero } = siteConfig;
+const headlineParts = hero.headline.split(/(\badapts\b|\bbusiness\b)/);
 ---
 
 <div class="hero-scroll-track" id="hero-scroll-wrapper">
@@ -16,9 +17,13 @@ const { hero } = siteConfig;
       <div class="hero-content">
         <span class="eyebrow">{hero.label}</span>
 
-        <h1 id="hero-heading" class="hero-headline">
-          {hero.headline}
-        </h1>
+        <h1 id="hero-heading" class="hero-headline">{headlineParts.map((part) => (
+          part === 'adapts'
+            ? <span class="hl-orange">{part}</span>
+            : part === 'business'
+              ? <span class="hl-blue">{part}</span>
+              : part
+        ))}</h1>
 
         <p class="hero-subline">
           {hero.subline}
@@ -171,6 +176,27 @@ const { hero } = siteConfig;
     margin-bottom: 1.5rem;
     max-width: 20ch;
     text-wrap: balance;
+  }
+
+  .hero-headline .hl-orange {
+    color: #D67E15;
+    color: color-mix(in srgb, #F7941D 84%, var(--color-text-primary));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .hero-headline .hl-orange {
+      color: #F5A23E;
+      color: color-mix(in srgb, #F7941D 84%, var(--color-text-primary));
+    }
+  }
+
+  :global(:root[data-theme="dark"]) .hero-headline .hl-orange {
+    color: #F5A23E;
+    color: color-mix(in srgb, #F7941D 84%, var(--color-text-primary));
+  }
+
+  .hero-headline .hl-blue {
+    color: var(--brand-blue-text, #1E4B8F);
   }
 
   .hero-subline {

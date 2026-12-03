@@ -6,7 +6,8 @@ export default defineConfig({
   output: 'static',
   redirects: {
     '/solutions': '/#solutions',
-    '/solutions/voice-agents': '/solutions/sonakshi'
+    '/solutions/voice-agents': '/solutions/sonakshi',
+    '/draw': '/events/manufacturing-summit-2026'
   },
   integrations: [],
   compressHTML: true,
