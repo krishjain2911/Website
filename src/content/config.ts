@@ -179,6 +179,7 @@ const products = defineCollection({
     })).default([]),
     hideAudienceStack: z.boolean().default(false).optional(),
     focus: z.string().default('center').optional(),
+    imagePosition: z.string().optional(),
     imageKey: z.string().optional(),
     interfaceScreens: z.array(z.object({
       step: z.string(),

@@ -5,6 +5,7 @@ code: "01 / VOICE"
 order: 1
 pillar: "Gen-AI"
 badge: "High-code (MERN)"
+imagePosition: "50% 10%"
 statusTag: "Deployed for a retail store"
 buildTag: "High-code (MERN)"
 seoTitle: "Sonakshi | AI Voice Agent | Round Hole Square Peg (RHSP)"

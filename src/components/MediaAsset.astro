@@ -14,6 +14,7 @@ interface Props {
   hoverVideoKey?: string;
   theme?: 'warm' | 'navy';
   focus?: string;
+  imagePosition?: string;
   loading?: 'lazy' | 'eager';
   fetchpriority?: 'high' | 'auto' | 'low';
   width?: number;
@@ -31,6 +32,7 @@ const {
   hoverVideoKey,
   theme = 'warm',
   focus,
+  imagePosition,
   loading = 'lazy',
   fetchpriority = 'auto',
   width,
@@ -152,11 +154,16 @@ const cropClass =
   crop === 'quarter' ? 'crop-quarter' :
   crop === 'rounded' ? 'crop-rounded' :
   crop === 'circle' ? 'crop-circle' : '';
+const resolvedPosition = imagePosition || focus;
+const containerStyle = [
+  aspectRatio ? `aspect-ratio: ${aspectRatio};` : '',
+  resolvedPosition ? `--media-object-position: ${resolvedPosition};` : ''
+].filter(Boolean).join(' ') || undefined;
 ---
 
 <div
   class={`media-asset-container ${cropClass} ${isMissing ? 'is-placeholder' : ''} ${className}`}
-  style={aspectRatio ? `aspect-ratio: ${aspectRatio};` : undefined}
+  style={containerStyle}
 >
   {isMissing ? (
     <div
@@ -242,7 +249,6 @@ const cropClass =
         width={width || imageEntry?.width}
         height={height || imageEntry?.height}
         class="media-img card-image-scaler"
-        style={focus ? `object-position: ${focus};` : undefined}
       />
     </picture>
   )}
@@ -293,6 +299,7 @@ const cropClass =
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: var(--media-object-position, center);
     display: block;
     transition: transform 0.5s var(--ease-out-expo);
   }

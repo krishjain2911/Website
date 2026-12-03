@@ -316,11 +316,15 @@ const governBlocks = [
                           <span>Spotlight</span>
                         </div>
                       )}
-                      <div class="rail-card-media">
+                      <div
+                        class="rail-card-media"
+                        style={proj.data.imagePosition ? `--media-object-position: ${proj.data.imagePosition};` : undefined}
+                      >
                         <MediaAsset
                           assetKey={assetKey}
                           alt={proj.data.shortTitle || proj.data.title}
                           aspectRatio="16/10"
+                          imagePosition={proj.data.imagePosition}
                           class="rail-card-image"
                         />
                         <span class="rail-badge">{badge}</span>
@@ -1435,6 +1439,7 @@ const governBlocks = [
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: var(--media-object-position, center);
     transition: transform 0.35s ease;
   }
 
@@ -1986,7 +1991,10 @@ const governBlocks = [
 
   /* Project cards: one clear scale (title, two-line blurb, link) */
   .stage-panel .project-rail-card { padding: 0; overflow: hidden; }
-  .stage-panel .rail-card-media { max-height: clamp(96px, 14vh, 130px); }
+  .stage-panel .rail-card-media { max-height: clamp(112px, 16vh, 152px); }
+  @media (max-width: 899px) {
+    .stage-panel .rail-card-media { max-height: 220px; }
+  }
   .stage-panel .rail-card-body { padding: 0.85rem 1rem 1rem; gap: 0; }
   .stage-panel .rail-card-title { font-size: 0.975rem; line-height: 1.25; margin: 0 0 0.3rem; letter-spacing: -0.01em; }
   .stage-panel .rail-card-desc { font-size: 0.8125rem; line-height: 1.5; margin: 0 0 0.7rem; }

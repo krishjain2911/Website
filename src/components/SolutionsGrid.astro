@@ -79,13 +79,17 @@ const engineerProducts = engineerSlugs.map(slug => products.find(p => p.slug ===
         {engineerProducts.map((product) => (
           <article class="solution-card standard-card card-mastercard reveal-on-scroll">
             <div class="card-inner-content">
-              <div class="card-media-wrapper">
+              <div
+                class="card-media-wrapper"
+                style={product.data.imagePosition ? `--media-object-position: ${product.data.imagePosition};` : undefined}
+              >
                 <MediaAsset
                   assetKey={product.data.imageKey || `product-${product.slug}`}
                   alt={product.data.title}
                   aspectRatio="4/5"
                   crop="quarter"
                   focus={product.data.focus}
+                  imagePosition={product.data.imagePosition}
                   hoverVideoKey={`video-${product.slug}`}
                   theme="warm"
                 />
@@ -133,13 +137,17 @@ const engineerProducts = engineerSlugs.map(slug => products.find(p => p.slug ===
         {genAiProducts.map((product) => (
           <article class="solution-card standard-card card-mastercard reveal-on-scroll">
             <div class="card-inner-content">
-              <div class="card-media-wrapper">
+              <div
+                class="card-media-wrapper"
+                style={product.data.imagePosition ? `--media-object-position: ${product.data.imagePosition};` : undefined}
+              >
                 <MediaAsset
                   assetKey={product.data.imageKey || `product-${product.slug}`}
                   alt={product.data.title}
                   aspectRatio="4/5"
                   crop="quarter"
                   focus={product.data.focus}
+                  imagePosition={product.data.imagePosition}
                   hoverVideoKey={`video-${product.slug}`}
                   theme="navy"
                 />
