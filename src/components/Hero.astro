@@ -4,6 +4,7 @@ import CurvedArc from './CurvedArc.astro';
 import Icon from './Icon.astro';
 
 const { hero } = siteConfig;
+const headlineParts = hero.headline.split(/(adapts|business)/i);
 ---
 
 <div class="hero-scroll-track" id="hero-scroll-wrapper">
@@ -17,7 +18,16 @@ const { hero } = siteConfig;
         <span class="eyebrow">{hero.label}</span>
 
         <h1 id="hero-heading" class="hero-headline">
-          {hero.headline}
+          {headlineParts.map((part) => {
+            const lower = part.toLowerCase();
+            if (lower === 'adapts') {
+              return <span class="hero-word-adapts">{part}</span>;
+            }
+            if (lower === 'business') {
+              return <span class="hero-word-business">{part}</span>;
+            }
+            return part;
+          })}
         </h1>
 
         <p class="hero-subline">
@@ -166,11 +176,31 @@ const { hero } = siteConfig;
     font-size: var(--fs-hero);
     line-height: 1.08;
     letter-spacing: -0.02em;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--color-text-primary);
     margin-bottom: 1.5rem;
     max-width: 20ch;
     text-wrap: balance;
+  }
+
+  .hero-word-adapts {
+    color: #F7941D;
+    font-weight: 700;
+  }
+
+  .hero-word-business {
+    color: #1E4B8F;
+    font-weight: 700;
+  }
+
+  :global(:root[data-theme="dark"]) .hero-word-business {
+    color: var(--brand-blue-on-dark, #6FA3F5);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .hero-word-business {
+      color: var(--brand-blue-on-dark, #6FA3F5);
+    }
   }
 
   .hero-subline {

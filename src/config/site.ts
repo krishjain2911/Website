@@ -64,7 +64,7 @@ export const siteConfig = {
   name: "Round Hole Square Peg",
   shortName: "RHSP",
   legalName: LEGAL_NAME,
-  tagline: "Tech that adapts to business.",
+  tagline: "Tech that adapts to your business.",
   description: "RHSP is a technology partner for enterprises: consulting, implementation services and digital transformation, accelerators, and custom development.",
   url: "https://roundholesquarepeg.com",
   city: "Mumbai, India",
@@ -88,7 +88,7 @@ export const siteConfig = {
 
   hero: {
     label: "ROUND HOLE SQUARE PEG",
-    headline: "Tech that adapts to business.",
+    headline: "Tech that adapts to your business.",
     subline: "RHSP is a technology partner for enterprises: consulting, implementation services and digital transformation, accelerators, and custom development.",
     primaryCta: {
       label: "Let's talk",
@@ -513,7 +513,7 @@ export const siteConfig = {
   // Origin Story & Why RHSP (for /about)
   about: {
     hero: {
-      headline: "Tech that adapts to business.",
+      headline: "Tech that adapts to your business.",
       subline: "Every challenge gets its own adapter.",
       imageKey: "about-hero",
       focus: "center 70%"
