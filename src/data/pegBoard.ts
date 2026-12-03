@@ -1,4 +1,5 @@
 // Draft copy: founders to review before launch
+import { events, formatEventDate } from '../events/config';
 
 export const FEATURES = {
   arrival: true,
@@ -10,7 +11,7 @@ export const FEATURES = {
   adapterMoment: true
 };
 
-export const ZONE_ORDER = ['solutions', 'case-studies', 'resources', 'playground'] as const;
+export const ZONE_ORDER = ['solutions', 'case-studies', 'resources', 'playground', 'events'] as const;
 export type ZoneId = (typeof ZONE_ORDER)[number];
 
 export interface BoardZone {
@@ -74,6 +75,7 @@ export interface BoardTileItem {
   action?: 'open-adapter' | 'open-finder';
   iconName: IconName;
   pegColor: string;
+  searchTerms?: string;
 }
 
 export interface ComparisonRow {
@@ -196,6 +198,12 @@ export const zones: BoardZone[] = [
     label: 'Playground',
     accentColor: '#1E4B8F', // blue (lightened to #5B8FE0 in dark mode)
     accentClass: 'zone-blue'
+  },
+  {
+    id: 'events',
+    label: 'Events',
+    accentColor: '#F7941D', // orange
+    accentClass: 'zone-orange'
   }
 ];
 
@@ -392,7 +400,20 @@ export const tiles: BoardTileItem[] = [
     href: '/peg-board/cloud-vs-on-premises#comparison-table',
     iconName: 'server',
     pegColor: '#F7941D'
-  }
+  },
+
+  // Zone 5: Events (generated from src/events/config.ts)
+  ...events.map((ev): BoardTileItem => ({
+    slug: `event-${ev.slug}`,
+    zoneId: 'events',
+    title: ev.shortTitle,
+    description: `${formatEventDate(ev.date)} · ${ev.venue}`,
+    tag: ev.status === 'coming-soon' ? 'Coming soon' : 'Event',
+    href: `/events/${ev.slug}`,
+    iconName: 'map-pin',
+    pegColor: '#F7941D',
+    searchTerms: `${ev.title} ${ev.organizer} ${ev.date} events RHSP attending`
+  }))
 ];
 
 export const guides: Record<string, ResourceGuide> = {

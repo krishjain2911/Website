@@ -60,9 +60,9 @@ export function initExploredState(): void {
     // Detect if this is a page reload (F5, Ctrl+R, Ctrl+Shift+R, or reload button)
     const isReload = isPageReloadOrHardRefresh();
 
-    // Check if this navigation is returning from a subpage (guide or solution)
+    // Check if this navigation is returning from a subpage (guide, solution, or event)
     const referrer = document.referrer || '';
-    const cameFromSubpage = referrer.includes('/peg-board/') || referrer.includes('/solutions/');
+    const cameFromSubpage = referrer.includes('/peg-board/') || referrer.includes('/solutions/') || referrer.includes('/events/');
 
     let isBackForward = false;
     try {
