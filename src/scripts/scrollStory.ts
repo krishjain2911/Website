@@ -11,6 +11,8 @@ export interface ViewportState {
   scrollY: number;
   viewportWidth: number;
   viewportHeight: number;
+  visualCenterOffset: number;
+  dt: number;
   isReducedMotion: boolean;
 }
 
@@ -18,7 +20,7 @@ export interface ScrollSubscriber {
   id: string;
   gateElement?: HTMLElement | null;
   measure?: (vp: ViewportState) => void;
-  update?: (vp: ViewportState) => void;
+  update?: (vp: ViewportState) => boolean | void;
   onActiveChange?: (isActive: boolean) => void;
 }
 
@@ -51,11 +53,14 @@ class ScrollStoryController {
   private observer: IntersectionObserver | null = null;
   private isTicking = false;
   private needsMeasure = true;
+  private lastTickTime = 0;
 
   private vp: ViewportState = {
     scrollY: 0,
     viewportWidth: 1440,
     viewportHeight: 900,
+    visualCenterOffset: 450,
+    dt: 16.67,
     isReducedMotion: false
   };
 
@@ -92,7 +97,7 @@ class ScrollStoryController {
           this.requestTick();
         },
         {
-          rootMargin: '100px 0px 100px 0px', // Preload buffer
+          rootMargin: '250px 0px 250px 0px', // Preload buffer
           threshold: [0, 0.05, 0.5, 1.0]
         }
       );
@@ -110,6 +115,11 @@ class ScrollStoryController {
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onResize, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onResize, { passive: true });
+      window.visualViewport.addEventListener('scroll', onScroll, { passive: true });
+    }
     window.addEventListener('pageshow', () => {
       this.needsMeasure = true;
       this.requestTick();
@@ -172,14 +182,25 @@ class ScrollStoryController {
     requestAnimationFrame(this.tick);
   }
 
-  private tick = () => {
+  private tick = (now: number) => {
     this.vp.scrollY = window.scrollY;
     this.vp.viewportWidth = window.innerWidth;
     this.vp.viewportHeight = window.innerHeight;
+    const vv = window.visualViewport;
+    this.vp.visualCenterOffset = vv ? vv.offsetTop + vv.height * 0.5 : this.vp.viewportHeight * 0.5;
+    this.vp.dt = this.lastTickTime > 0 ? clamp(now - this.lastTickTime, 1, 50) : 16.67;
+    this.lastTickTime = now;
 
     // 1. Batch Read Phase (Measure)
     if (this.needsMeasure) {
       this.subscribers.forEach((sub) => {
+        if (sub.gateElement) {
+          const r = sub.gateElement.getBoundingClientRect();
+          const inBuffer = r.bottom >= -250 && r.top <= this.vp.viewportHeight + 250;
+          if (inBuffer) {
+            this.activeSubscribers.add(sub.id);
+          }
+        }
         if (sub.measure) {
           sub.measure(this.vp);
         }
@@ -188,14 +209,22 @@ class ScrollStoryController {
     }
 
     // 2. Batch Write Phase (Update active subscribers only)
+    let keepAlive = false;
     this.activeSubscribers.forEach((id) => {
       const sub = this.subscribers.get(id);
       if (sub && sub.update) {
-        sub.update(this.vp);
+        if (sub.update(this.vp) === true) {
+          keepAlive = true;
+        }
       }
     });
 
     this.isTicking = false;
+    if (keepAlive || this.needsMeasure) {
+      this.requestTick();
+    } else {
+      this.lastTickTime = 0;
+    }
   };
 
   public getViewport(): ViewportState {

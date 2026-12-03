@@ -109,20 +109,25 @@ const headlineWords = approach.headline.split(' ');
       </div>
 
       <!-- Mobile Journey View (< 900px) -->
-      <div class="journey-mobile-view" aria-hidden="true">
+      <div class="journey-mobile-view" id="journey-mobile-view" aria-hidden="true">
         <svg
           class="journey-mobile-svg"
+          id="journey-mobile-svg"
           viewBox="0 0 80 2300"
           preserveAspectRatio="xMinYMin meet"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
-            <linearGradient id="journeyRoadGradMobile" x1="0%" y1="0%" x2="0%" y2="100%">
+            <linearGradient id="journeyRoadGradMobile" gradientUnits="userSpaceOnUse" x1="28" y1="50" x2="28" y2="2160">
               <stop offset="0%" stop-color="#1E4B8F" />
               <stop offset="50%" stop-color="#F7941D" />
               <stop offset="100%" stop-color="#EE4B2B" />
             </linearGradient>
+
+            <filter id="roadLightTrailGlowMobile" filterUnits="userSpaceOnUse" x="0" y="0" width="80" height="2300">
+              <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#F7941D" flood-opacity="0.35" />
+            </filter>
           </defs>
 
           <!-- Mobile Start Socket: centered at x=28 inside 56px gutter -->
@@ -136,6 +141,7 @@ const headlineWords = approach.headline.split(' ');
 
           <!-- Mobile Road Track: centered at x=28 inside 56px gutter -->
           <path
+            id="journey-mobile-bg-path"
             class="road-bg-track"
             d="M 28,50 C 28,110 28,150 28,200 C 28,360 28,420 28,560 C 28,720 28,780 28,920 C 28,1080 28,1140 28,1280 C 28,1440 28,1500 28,1640 C 28,1800 28,1860 28,2000 L 28,2160"
           />
@@ -146,6 +152,7 @@ const headlineWords = approach.headline.split(' ');
             stroke="url(#journeyRoadGradMobile)"
           />
           <path
+            id="journey-mobile-dash-path"
             class="road-center-line"
             d="M 28,50 C 28,110 28,150 28,200 C 28,360 28,420 28,560 C 28,720 28,780 28,920 C 28,1080 28,1140 28,1280 C 28,1440 28,1500 28,1640 C 28,1800 28,1860 28,2000 L 28,2160"
           />
@@ -159,7 +166,7 @@ const headlineWords = approach.headline.split(' ');
           <line x1="28" y1="2000" x2="68" y2="2000" class="connector-line" id="mobile-conn-5" />
 
           <!-- Mobile Finish Marker: centered at x=28 -->
-          <g class="journey-finish-marker" transform="translate(28, 2160)">
+          <g class="journey-finish-marker" id="journey-finish-marker-mobile" transform="translate(28, 2160)">
             <circle cx="0" cy="0" r="16" class="finish-ring-outer" />
             <circle cx="0" cy="0" r="10" class="finish-ring-mid" />
             <circle cx="0" cy="0" r="5" class="finish-ring-center" />
@@ -234,9 +241,10 @@ const headlineWords = approach.headline.split(' ');
           </svg>
         </div>
 
-        <div class="journey-mobile-cube-view">
+        <div class="journey-mobile-cube-view" id="journey-mobile-cube-view">
           <svg
             class="journey-mobile-svg"
+            id="journey-mobile-cube-svg"
             viewBox="0 0 80 2300"
             preserveAspectRatio="xMinYMin meet"
             fill="none"
@@ -511,7 +519,11 @@ const headlineWords = approach.headline.split(' ');
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: url(#roadLightTrailGlow);
-    transition: stroke-dashoffset 0.05s linear;
+    will-change: stroke-dashoffset;
+  }
+
+  .journey-mobile-svg .road-active-track {
+    filter: url(#roadLightTrailGlowMobile);
   }
 
   .road-center-line {
@@ -996,28 +1008,23 @@ const headlineWords = approach.headline.split(' ');
     .journey-stops-list {
       list-style: none;
       margin: 0;
-      padding: 0;
+      padding: 130px 0 110px 0;
       position: relative;
       z-index: 10;
       width: 100%;
-      min-height: 2300px;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
     }
 
-    /* Mobile Cards: isolated column beside 56px road gutter (left: 68px >= 56px) */
+    /* Mobile Cards: normal flow beside 56px road gutter (never overlaps at narrow/zoomed widths) */
     .journey-stop {
-      position: absolute;
-      left: 68px;
-      right: 14px;
+      position: relative;
+      margin-left: 68px;
+      margin-right: 14px;
       width: auto;
       transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     }
-
-    #journey-stop-0 { top: 130px; }
-    #journey-stop-1 { top: 490px; }
-    #journey-stop-2 { top: 850px; }
-    #journey-stop-3 { top: 1210px; }
-    #journey-stop-4 { top: 1570px; }
-    #journey-stop-5 { top: 1930px; }
 
     /* Mobile Pin: centered at x=28px inside the 56px gutter (68px - 40px = 28px) */
     .road-pin-marker {
@@ -1059,12 +1066,13 @@ const headlineWords = approach.headline.split(' ');
 </style>
 
 <script>
-  import { getScrollStory, clamp, lerp } from '../scripts/scrollStory';
+  import { getScrollStory, clamp } from '../scripts/scrollStory';
 
   function initApproachJourney() {
     const stage = document.getElementById('approach-journey-stage');
     const section = document.getElementById('approach');
     const heading = document.getElementById('approach-heading');
+    const stopsList = document.getElementById('journey-stops-list');
     const rail = document.getElementById('journey-progress-rail');
     const railText = document.getElementById('rail-indicator-text');
     const railDots = Array.from(document.querySelectorAll<HTMLElement>('.rail-dot'));
@@ -1075,30 +1083,50 @@ const headlineWords = approach.headline.split(' ');
     const bgAperture = document.getElementById('bg-parallax-aperture');
     const bgSquare = document.getElementById('bg-parallax-square');
 
+    const desktopSvg = document.querySelector<SVGSVGElement>('.journey-desktop-svg');
+    const desktopPath = document.getElementById('journey-desktop-path') as SVGPathElement | null;
+    const desktopCube = document.getElementById('guide-cube-desktop') as SVGGElement | null;
+    const desktopRipple = document.getElementById('socket-pop-ripple-desktop') as SVGElement | null;
+
+    const mobileView = document.getElementById('journey-mobile-view');
+    const mobileCubeView = document.getElementById('journey-mobile-cube-view');
+    const mobileSvg = document.getElementById('journey-mobile-svg') as SVGSVGElement | null;
+    const mobileCubeSvg = document.getElementById('journey-mobile-cube-svg') as SVGSVGElement | null;
+    const mobileBgPath = document.getElementById('journey-mobile-bg-path') as SVGPathElement | null;
+    const mobilePath = document.getElementById('journey-mobile-path') as SVGPathElement | null;
+    const mobileDashPath = document.getElementById('journey-mobile-dash-path') as SVGPathElement | null;
+    const mobileCube = document.getElementById('guide-cube-mobile') as SVGGElement | null;
+    const mobileRipple = document.getElementById('socket-pop-ripple-mobile') as SVGElement | null;
+    const mobileFinishMarker = document.getElementById('journey-finish-marker-mobile') as SVGGElement | null;
+    const mobileGrad = document.getElementById('journeyRoadGradMobile') as SVGLinearGradientElement | null;
+    const mobileGlowFilter = document.getElementById('roadLightTrailGlowMobile') as SVGFilterElement | null;
+    const mobileConnectors = stops.map((_, idx) => document.getElementById(`mobile-conn-${idx}`) as SVGLineElement | null);
+
     if (!section || !stage || stops.length === 0) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const isDesktop = window.innerWidth >= 900;
-    const path = (isDesktop
-      ? document.getElementById('journey-desktop-path')
-      : document.getElementById('journey-mobile-path')) as SVGPathElement | null;
-
-    const cube = (isDesktop
-      ? document.getElementById('guide-cube-desktop')
-      : document.getElementById('guide-cube-mobile')) as SVGGElement | null;
-
-    const ripple = (isDesktop
-      ? document.getElementById('socket-pop-ripple-desktop')
-      : document.getElementById('socket-pop-ripple-mobile')) as SVGElement | null;
+    let isDesktop = window.innerWidth >= 900;
+    let path = isDesktop ? desktopPath : mobilePath;
+    let cube = isDesktop ? desktopCube : mobileCube;
+    let ripple = isDesktop ? desktopRipple : mobileRipple;
 
     if (!path || !cube) return;
 
-    const totalPathLength = path.getTotalLength();
+    let totalPathLength = path.getTotalLength();
     path.style.strokeDasharray = `${totalPathLength}`;
 
     if (prefersReducedMotion) {
-      path.style.strokeDashoffset = '0';
+      if (desktopPath) {
+        const len = desktopPath.getTotalLength();
+        desktopPath.style.strokeDasharray = `${len}`;
+        desktopPath.style.strokeDashoffset = '0';
+      }
+      if (mobilePath) {
+        const len = mobilePath.getTotalLength();
+        mobilePath.style.strokeDasharray = `${len}`;
+        mobilePath.style.strokeDashoffset = '0';
+      }
       stops.forEach((s) => {
         s.classList.remove('is-upcoming');
         s.classList.add('is-passed');
@@ -1110,8 +1138,7 @@ const headlineWords = approach.headline.split(' ');
      * Binary search to find path length at a target Y coordinate.
      * Guaranteed sub-pixel accuracy since Y is strictly monotonic.
      */
-    function getLengthAtY(pathEl: SVGPathElement, targetY: number, totalLen: number): number {
-      const startBound = isDesktop ? 60 : 50;
+    function getLengthAtY(pathEl: SVGPathElement, targetY: number, totalLen: number, startBound: number): number {
       if (targetY <= startBound) return 0;
       let low = 0;
       let high = totalLen;
@@ -1164,16 +1191,67 @@ const headlineWords = approach.headline.split(' ');
     }
 
     let sectionTop = 0;
-    let sectionHeight = 0;
     let stageTop = 0;
-    let unit = 1; // screen px per SVG unit (html zoom 0.9 makes this 0.9)
+    let headingTop = 0;
+    let unit = 1; // screen px per SVG/stage CSS unit (html zoom 0.9 makes this 0.9)
     let pinYList: number[] = [];
     let headingRevealed = false;
     let currentDistance = 0;
+    let lastMobileLayoutKey = '';
 
-    const startX = isDesktop ? 500 : 28;
-    const startY = isDesktop ? 60 : 50;
-    const finishY = isDesktop ? 2520 : 2160;
+    let startX = isDesktop ? 500 : 28;
+    let startY = isDesktop ? 60 : 50;
+    let finishY = isDesktop ? 2520 : 2160;
+
+    function syncMobileGeometry(measuredPins: number[], listHeight: number) {
+      if (!mobilePath || !mobileBgPath || !mobileDashPath || !mobileSvg || !mobileCubeSvg) return;
+
+      const lastPin = measuredPins[measuredPins.length - 1] ?? 2000;
+      const computedFinishY = Math.round(Math.max(lastPin + 120, listHeight - 70));
+      const computedSvgHeight = Math.max(Math.round(listHeight), computedFinishY + 70);
+      const key = `${computedFinishY}:${computedSvgHeight}:${measuredPins.map((y) => Math.round(y)).join(',')}`;
+
+      finishY = computedFinishY;
+      if (key === lastMobileLayoutKey) return;
+      lastMobileLayoutKey = key;
+
+      if (mobileView) mobileView.style.height = `${computedSvgHeight}px`;
+      if (mobileCubeView) mobileCubeView.style.height = `${computedSvgHeight}px`;
+      mobileSvg.style.height = `${computedSvgHeight}px`;
+      mobileCubeSvg.style.height = `${computedSvgHeight}px`;
+      mobileSvg.setAttribute('viewBox', `0 0 80 ${computedSvgHeight}`);
+      mobileCubeSvg.setAttribute('viewBox', `0 0 80 ${computedSvgHeight}`);
+
+      const d = `M 28,50 L 28,${computedFinishY}`;
+      mobileBgPath.setAttribute('d', d);
+      mobilePath.setAttribute('d', d);
+      mobileDashPath.setAttribute('d', d);
+
+      measuredPins.forEach((py, idx) => {
+        const conn = mobileConnectors[idx];
+        if (conn) {
+          const yStr = py.toFixed(1);
+          conn.setAttribute('y1', yStr);
+          conn.setAttribute('y2', yStr);
+        }
+      });
+
+      if (mobileFinishMarker) {
+        mobileFinishMarker.setAttribute('transform', `translate(28, ${computedFinishY})`);
+      }
+      if (mobileGrad) {
+        mobileGrad.setAttribute('x1', '28');
+        mobileGrad.setAttribute('y1', '50');
+        mobileGrad.setAttribute('x2', '28');
+        mobileGrad.setAttribute('y2', String(computedFinishY));
+      }
+      if (mobileGlowFilter) {
+        mobileGlowFilter.setAttribute('height', String(computedSvgHeight));
+      }
+
+      totalPathLength = mobilePath.getTotalLength();
+      mobilePath.style.strokeDasharray = `${totalPathLength}`;
+    }
 
     const story = getScrollStory();
 
@@ -1181,33 +1259,70 @@ const headlineWords = approach.headline.split(' ');
       id: 'approach-journey',
       gateElement: section,
       measure: (vp) => {
+        const nextIsDesktop = vp.viewportWidth >= 900;
+        const modeChanged = nextIsDesktop !== isDesktop;
+
+        if (modeChanged) {
+          const prevRatio = totalPathLength > 0 ? clamp(currentDistance / totalPathLength, 0, 1) : 0;
+          isDesktop = nextIsDesktop;
+          path = isDesktop ? desktopPath : mobilePath;
+          cube = isDesktop ? desktopCube : mobileCube;
+          ripple = isDesktop ? desktopRipple : mobileRipple;
+          startX = isDesktop ? 500 : 28;
+          startY = isDesktop ? 60 : 50;
+          if (isDesktop) {
+            finishY = 2520;
+            if (desktopPath) {
+              totalPathLength = desktopPath.getTotalLength();
+              desktopPath.style.strokeDasharray = `${totalPathLength}`;
+            }
+          }
+          currentDistance = prevRatio * totalPathLength;
+        }
+
         const sRect = section.getBoundingClientRect();
         sectionTop = sRect.top + vp.scrollY;
-        sectionHeight = sRect.height;
 
         const stRect = stage.getBoundingClientRect();
         stageTop = stRect.top + vp.scrollY;
 
-        // Screen px per SVG user unit: the road, pins and cube live in SVG units
-        const svgEl = document.querySelector<SVGSVGElement>('.journey-desktop-svg');
-        unit = isDesktop && svgEl && svgEl.getBoundingClientRect().height > 0
-          ? svgEl.getBoundingClientRect().height / 2680
-          : 1;
+        if (!headingRevealed && heading) {
+          headingTop = heading.getBoundingClientRect().top + vp.scrollY;
+        }
 
-        // Measure live pin center Y in container coordinates from the DOM
+        // Screen px per SVG/stage CSS unit: accounts for html { zoom: 0.9 } on both desktop & mobile
+        if (isDesktop && desktopSvg && desktopSvg.getBoundingClientRect().height > 0) {
+          unit = desktopSvg.getBoundingClientRect().height / 2680;
+        } else if (!isDesktop && stage.offsetHeight > 0 && stRect.height > 0) {
+          unit = stRect.height / stage.offsetHeight;
+        } else {
+          unit = 1;
+        }
+
+        // Measure live pin center Y in unzoomed stage/SVG coordinates from the DOM
         pinYList = pins.map((pin) => {
           const pRect = pin.getBoundingClientRect();
-          return ((pRect.top + vp.scrollY + pRect.height * 0.5) - stageTop) / unit;
+          return (pRect.top + pRect.height * 0.5 - stRect.top) / unit;
         });
+
+        if (!isDesktop) {
+          const listHeight = stopsList ? stopsList.offsetHeight : stage.offsetHeight;
+          syncMobileGeometry(pinYList, listHeight);
+        }
+
+        if (modeChanged && path) {
+          const viewportCenterY = ((vp.scrollY + vp.visualCenterOffset) - stageTop) / unit;
+          const dwellY = calculateDwellY(clamp(viewportCenterY, startY, finishY), pinYList);
+          currentDistance = getLengthAtY(path, dwellY, totalPathLength, startY);
+        }
       },
       update: (vp) => {
-        // Trigger word reveal on section heading
-        if (!headingRevealed && heading) {
-          const hRect = heading.getBoundingClientRect();
-          if (hRect.top < vp.viewportHeight * 0.85) {
-            heading.classList.add('is-revealed');
-            headingRevealed = true;
-          }
+        if (!path || !cube) return false;
+
+        // Trigger word reveal on section heading using cached headingTop (no layout read)
+        if (!headingRevealed && heading && vp.scrollY + vp.viewportHeight * 0.85 >= headingTop) {
+          heading.classList.add('is-revealed');
+          headingRevealed = true;
         }
 
         // Background Parallax Drift
@@ -1217,9 +1332,9 @@ const headlineWords = approach.headline.split(' ');
           if (bgSquare) bgSquare.style.transform = `rotate(45deg) translateY(${relScroll * -0.14}px)`;
         }
 
-        // Rail visibility handled cleanly by IntersectionObserver below
-        // Viewport center line in container coordinates
-        const viewportCenterY = ((vp.scrollY + vp.viewportHeight * 0.5) - stageTop) / unit;
+        // Visual viewport center line in stage/SVG coordinates (handles browser zoom & pinch zoom)
+        const viewportCenterY = ((vp.scrollY + vp.visualCenterOffset) - stageTop) / unit;
+        let needsNextFrame = false;
 
         // Sequence: Pop-out when viewport center approaches start socket, then travel
         if (viewportCenterY < startY) {
@@ -1295,18 +1410,19 @@ const headlineWords = approach.headline.split(' ');
           const dwellY = calculateDwellY(clampedRawY, pinYList);
 
           // Find exact path distance corresponding to dwell Y
-          const targetDistance = getLengthAtY(path, dwellY, totalPathLength);
+          const targetDistance = getLengthAtY(path, dwellY, totalPathLength, startY);
 
-          // Lerp smoothing (~0.12) with instant snap-convergence when stopped
-          currentDistance = lerp(currentDistance, targetDistance, 0.12);
-          if (Math.abs(currentDistance - targetDistance) < 0.4) {
+          // Time-based exponential smoothing (tau = 90ms) from the single rAF loop
+          const alpha = 1 - Math.exp(-vp.dt / 90);
+          currentDistance += (targetDistance - currentDistance) * alpha;
+          if (Math.abs(targetDistance - currentDistance) < 0.35) {
             currentDistance = targetDistance;
           } else {
-            requestAnimationFrame(() => story.requestTick());
+            needsNextFrame = true;
           }
 
           // 1. Road draw (travelled part) ends exactly at the cube
-          path.style.strokeDashoffset = `${totalPathLength - currentDistance}`;
+          path.style.strokeDashoffset = `${(totalPathLength - currentDistance).toFixed(2)}`;
 
           // 2. Guide cube follows path via getPointAtLength
           if (totalPathLength > 0) {
@@ -1384,6 +1500,8 @@ const headlineWords = approach.headline.split(' ');
             }
           });
         }
+
+        return needsNextFrame;
       }
     });
 
@@ -1393,7 +1511,9 @@ const headlineWords = approach.headline.split(' ');
         e.preventDefault();
         const pinY = pinYList[idx];
         if (pinY === undefined) return;
-        const top = stageTop + pinY * unit - window.innerHeight * 0.5;
+        const vv = window.visualViewport;
+        const centerOff = vv ? vv.offsetTop + vv.height * 0.5 : window.innerHeight * 0.5;
+        const top = stageTop + pinY * unit - centerOff;
         window.scrollTo({ top: Math.max(0, Math.round(top)), behavior: 'smooth' });
       });
     });
@@ -1467,7 +1587,7 @@ const headlineWords = approach.headline.split(' ');
       story.invalidate();
     });
 
-    // Recompute on DOM resize / font load
+    // Recompute on DOM resize / visualViewport / font load
     const triggerRemount = () => {
       story.invalidate();
     };
@@ -1478,12 +1598,15 @@ const headlineWords = approach.headline.split(' ');
 
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(triggerRemount);
-      ro.observe(stage);
+      if (stopsList) ro.observe(stopsList);
       ro.observe(section);
       stops.forEach((s) => ro.observe(s));
     }
 
     window.addEventListener('resize', triggerRemount, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', triggerRemount, { passive: true });
+    }
   }
 
   initApproachJourney();
