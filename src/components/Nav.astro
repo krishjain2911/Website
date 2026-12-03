@@ -34,7 +34,8 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
             class={`nav-link ${isAboutActive ? 'is-active' : ''}`}
             aria-current={isAboutActive ? 'page' : undefined}
           >
-            About Us
+            <span>About Us</span>
+            {isAboutActive && <span class="nav-active-bar" aria-hidden="true"></span>}
           </a>
         </li>
 
@@ -47,9 +48,11 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
             aria-haspopup="true"
             aria-expanded="false"
             aria-controls="solutions-dropdown-panel"
+            data-nav-href="/solutions"
           >
             <span>Solutions</span>
             <Icon name="chevron-down" size={14} class="dropdown-chevron" />
+            {isSolutionsActive && <span class="nav-active-bar" aria-hidden="true"></span>}
           </button>
 
           <!-- Flat 3-Column Dropdown Panel -->
@@ -96,7 +99,8 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
             class={`nav-link ${isPegBoardActive ? 'is-active' : ''}`}
             aria-current={isPegBoardActive ? 'page' : undefined}
           >
-            PEG Board
+            <span>PEG Board</span>
+            {isPegBoardActive && <span class="nav-active-bar" aria-hidden="true"></span>}
           </a>
         </li>
 
@@ -108,7 +112,8 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
             aria-current={isCareersActive ? 'page' : undefined}
             data-track="nav_careers_click"
           >
-            Careers
+            <span>Careers</span>
+            {isCareersActive && <span class="nav-active-bar" aria-hidden="true"></span>}
           </a>
         </li>
 
@@ -145,6 +150,8 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
 
   <!-- Thin Scroll Progress Line -->
   <div id="scroll-progress-line" class="scroll-progress-bar" aria-hidden="true"></div>
+  <!-- Cross-document Navigation Sweep Line -->
+  <div id="nav-sweep-line" class="nav-sweep-bar" aria-hidden="true"></div>
 </header>
 
 <!-- Mobile Full-Screen Drawer Menu (rendered outside header so header transforms/filters don't contain it) -->
@@ -166,13 +173,21 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
   <nav class="mobile-drawer-body" aria-label="Mobile navigation">
     <ul class="mobile-nav-list">
       <li class="mobile-nav-item">
-        <a href="/about" class="mobile-nav-link">About Us</a>
+        <a
+          href="/about"
+          class={`mobile-nav-link ${isAboutActive ? 'is-active' : ''}`}
+          aria-current={isAboutActive ? 'page' : undefined}
+        >
+          <span>About Us</span>
+          {isAboutActive && <span class="mobile-active-bar" aria-hidden="true"></span>}
+        </a>
       </li>
       <li class="mobile-nav-item">
         <details class="mobile-nav-accordion" open={isSolutionsActive}>
-          <summary class="mobile-nav-summary">
+          <summary class={`mobile-nav-summary ${isSolutionsActive ? 'is-active' : ''}`} data-nav-href="/solutions">
             <span>Solutions</span>
             <Icon name="chevron-down" size={18} class="accordion-chevron" />
+            {isSolutionsActive && <span class="mobile-active-bar" aria-hidden="true"></span>}
           </summary>
           <ul class="mobile-sublinks-list">
             {sortedProducts.map((proj) => (
@@ -186,7 +201,14 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
         </details>
       </li>
       <li class="mobile-nav-item">
-        <a href="/peg-board" class="mobile-nav-link">PEG Board</a>
+        <a
+          href="/peg-board"
+          class={`mobile-nav-link ${isPegBoardActive ? 'is-active' : ''}`}
+          aria-current={isPegBoardActive ? 'page' : undefined}
+        >
+          <span>PEG Board</span>
+          {isPegBoardActive && <span class="mobile-active-bar" aria-hidden="true"></span>}
+        </a>
       </li>
       <li class="mobile-nav-item">
         <a
@@ -195,7 +217,8 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
           aria-current={isCareersActive ? 'page' : undefined}
           data-track="mobile_nav_careers_click"
         >
-          Careers
+          <span>Careers</span>
+          {isCareersActive && <span class="mobile-active-bar" aria-hidden="true"></span>}
         </a>
       </li>
       <li class="mobile-nav-item">
@@ -336,6 +359,7 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
   }
 
   .nav-link {
+    position: relative;
     font-family: var(--font-sans);
     font-size: var(--fs-body);
     font-weight: 500;
@@ -365,8 +389,43 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
   }
 
   .nav-link.is-active {
-    color: var(--color-primary);
+    color: var(--color-text-primary);
     font-weight: 600;
+  }
+
+  .nav-active-bar {
+    position: absolute;
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: 1px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--rhsp-arc-gradient, linear-gradient(90deg, #F7941D 0%, #EE4B2B 100%));
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header {
+      view-transition-name: site-nav;
+    }
+
+    .nav-active-bar {
+      view-transition-name: nav-indicator;
+    }
+
+    .mobile-active-bar {
+      view-transition-name: nav-indicator-mobile;
+    }
+
+    .nav-sweep-bar {
+      view-transition-name: nav-sweep;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .mobile-active-bar {
+      view-transition-name: none !important;
+    }
   }
 
   /* Solutions Dropdown Trigger & Panel */
@@ -555,6 +614,20 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
     transition: width 0.05s linear;
   }
 
+  /* Cross-Document Nav Sweep Bar */
+  .nav-sweep-bar {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--rhsp-arc-gradient, linear-gradient(90deg, #F7941D 0%, #EE4B2B 100%));
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1002;
+  }
+
   .nav-cta-pill {
     display: inline-flex;
     align-items: center;
@@ -690,6 +763,7 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
   }
 
   .mobile-nav-link {
+    position: relative;
     display: flex;
     align-items: center;
     min-height: 52px;
@@ -698,6 +772,22 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
     color: var(--color-text-primary);
     text-decoration: none;
     transition: color 0.15s ease;
+  }
+
+  .mobile-nav-link.is-active,
+  .mobile-nav-summary.is-active {
+    color: var(--color-text-primary);
+  }
+
+  .mobile-active-bar {
+    position: absolute;
+    left: 0;
+    bottom: 8px;
+    width: 44px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--rhsp-arc-gradient, linear-gradient(90deg, #F7941D 0%, #EE4B2B 100%));
+    pointer-events: none;
   }
 
   .mobile-nav-link:hover,
@@ -710,6 +800,7 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
   }
 
   .mobile-nav-summary {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -989,6 +1080,77 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
+
+    // 4. Nav Indicator & Sweep Fallback for browsers without cross-document View Transitions (e.g. Firefox)
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const supportsCrossDocVT = 'onpageswap' in window && 'onpagereveal' in window;
+    const activeDesktopLink = document.querySelector<HTMLElement>('.desktop-nav .nav-link.is-active');
+    const activeHref = activeDesktopLink
+      ? (activeDesktopLink.getAttribute('href') || activeDesktopLink.dataset.navHref || '')
+      : '';
+
+    const saveNavState = () => {
+      try {
+        sessionStorage.setItem('rhsp:prev_nav_href', activeHref);
+        sessionStorage.setItem('rhsp:prev_nav_path', window.location.pathname);
+      } catch {}
+    };
+    window.addEventListener('pagehide', saveNavState);
+
+    if (!supportsCrossDocVT && !prefersReducedMotion) {
+      try {
+        const prevHref = sessionStorage.getItem('rhsp:prev_nav_href');
+        const prevPath = sessionStorage.getItem('rhsp:prev_nav_path');
+        const isNavigation = prevPath !== null && prevPath !== window.location.pathname;
+
+        const activeBar = document.querySelector<HTMLElement>('.desktop-nav .nav-active-bar');
+        if (activeBar && isNavigation) {
+          const prevEl = prevHref
+            ? document.querySelector<HTMLElement>(`.desktop-nav .nav-link[href="${prevHref}"], .desktop-nav .nav-link[data-nav-href="${prevHref}"]`)
+            : null;
+          if (prevEl && prevEl !== activeDesktopLink) {
+            const padX = 14;
+            const prevRect = prevEl.getBoundingClientRect();
+            const currRect = activeBar.getBoundingClientRect();
+            const prevBarLeft = prevRect.left + padX;
+            const prevBarWidth = Math.max(16, prevRect.width - padX * 2);
+            if (currRect.width > 0) {
+              const dx = prevBarLeft - currRect.left;
+              const sx = prevBarWidth / currRect.width;
+              activeBar.style.transformOrigin = 'left center';
+              activeBar.animate(
+                [
+                  { transform: `translateX(${dx.toFixed(1)}px) scaleX(${sx.toFixed(3)})` },
+                  { transform: 'translateX(0) scaleX(1)' }
+                ],
+                { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+              );
+            }
+          } else {
+            activeBar.animate(
+              [
+                { opacity: 0, transform: 'scaleX(0.3)' },
+                { opacity: 1, transform: 'scaleX(1)' }
+              ],
+              { duration: 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            );
+          }
+        }
+
+        const sweepBar = document.getElementById('nav-sweep-line');
+        if (sweepBar && isNavigation) {
+          sweepBar.style.transformOrigin = 'left center';
+          sweepBar.animate(
+            [
+              { transform: 'scaleX(0)', opacity: 1 },
+              { transform: 'scaleX(1)', opacity: 0.9, offset: 0.75 },
+              { transform: 'scaleX(1)', opacity: 0 }
+            ],
+            { duration: 350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+        }
+      } catch {}
+    }
   }
 
   setupNavHandlers();
