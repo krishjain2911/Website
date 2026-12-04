@@ -2,16 +2,17 @@ node_modules/
 dist/
 .astro/
 .env*
-lighthouse-report.json
+lighthouse*.json
 lh-*.json
+scratch-lh-*.json
 *.log
 .DS_Store
 Thumbs.db
-scratch/
-scratch-screenshots/
-
-before-screenshots/
-after-screenshots/
+scratch*/
+*-screenshots/
+ref-*/
+final-*/
+local-notes/
 
 # Raw media videos (heavy, not committed to git)
 public/media/raw/*.mp4
