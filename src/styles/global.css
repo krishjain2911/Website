@@ -868,7 +868,6 @@ html[data-theme="dark"] .stage-desc {
 html[data-theme="dark"] .chunk-letter.letter-r,
 html[data-theme="dark"] .chunk-letter.letter-h,
 html[data-theme="dark"] .theory-card-step[style*="#1E4B8F"]:not([style*="background"]),
-html[data-theme="dark"] .theory-card-link-btn[style*="#1E4B8F"]:not([style*="background"]),
 html[data-theme="dark"] .mandate-card-step[style*="#1E4B8F"]:not([style*="background"]),
 html[data-theme="dark"] .badge-engineer,
 html[data-theme="dark"] .navy-check-icon,

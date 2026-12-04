@@ -147,14 +147,6 @@ function formatMandateText(text: string) {
                   <h2 class="theory-card-title">{card.title}</h2>
                 </div>
                 <p class="theory-card-copy">{card.text}</p>
-                <button
-                  type="button"
-                  class="theory-card-link-btn"
-                  data-beat-target={card.beat}
-                  style={`color: ${card.color};`}
-                >
-                  <span>Highlight in architecture &rarr;</span>
-                </button>
               </article>
             ))}
           </div>
@@ -623,26 +615,7 @@ function formatMandateText(text: string) {
     font-size: 0.925rem;
     color: var(--color-text-secondary);
     line-height: 1.55;
-    margin: 0 0 1.25rem 0;
-    flex: 1;
-  }
-
-  .theory-card-link-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    font-family: var(--font-sans);
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: left;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-
-  .theory-card-link-btn:hover {
-    text-decoration: underline;
+    margin: 0;
   }
 
   /* 3. Apollo block (Same container) */
@@ -1012,7 +985,6 @@ function formatMandateText(text: string) {
   }
 
   :global(html[data-theme="dark"]) .theory-card-step[style*="#1E4B8F"]:not([style*="background"]),
-  :global(html[data-theme="dark"]) .theory-card-link-btn[style*="#1E4B8F"]:not([style*="background"]),
   :global(html[data-theme="dark"]) .mandate-card-step[style*="#1E4B8F"]:not([style*="background"]) {
     color: var(--brand-blue-on-dark, #6FA3F5) !important;
   }
@@ -1222,17 +1194,7 @@ function formatMandateText(text: string) {
       });
     });
 
-    // 3. Highlight in architecture links on cards & timeline steps
-    const highlightBtns = Array.from(document.querySelectorAll<HTMLElement>('.theory-card-link-btn'));
-    highlightBtns.forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const targetBeat = Number(btn.getAttribute('data-beat-target') || '1');
-        setBeat(targetBeat);
-        document.getElementById('apollo-block')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
-    });
-
+    // 3. Timeline steps
     const timelineItems = Array.from(document.querySelectorAll<HTMLElement>('.apollo-timeline-item'));
     timelineItems.forEach((item) => {
       item.addEventListener('click', () => {

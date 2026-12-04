@@ -11,7 +11,6 @@ const currentPath = Astro.url.pathname;
 const isAboutActive = currentPath === '/about' || currentPath.startsWith('/about/');
 const isPegBoardActive = currentPath === '/peg-board' || currentPath.startsWith('/peg-board/');
 const isEventsActive = currentPath === '/events' || currentPath.startsWith('/events/');
-const isCareersActive = currentPath === '/careers' || currentPath.startsWith('/careers/');
 const isSolutionsActive = currentPath.startsWith('/solutions');
 
 const allProducts = await getCollection('products');
@@ -113,7 +112,12 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
           </a>
         </li>
 
-        <!-- 4. Events -->
+        <!-- 4. Contact -->
+        <li>
+          <a href="/#contact" class="nav-link">Contact</a>
+        </li>
+
+        <!-- 5. Events -->
         <li>
           <a
             href="/events"
@@ -123,24 +127,6 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
             <span>Events</span>
             {isEventsActive && <span class="nav-active-bar" aria-hidden="true"></span>}
           </a>
-        </li>
-
-        <!-- 5. Careers -->
-        <li>
-          <a
-            href="/careers"
-            class={`nav-link ${isCareersActive ? 'is-active' : ''}`}
-            aria-current={isCareersActive ? 'page' : undefined}
-            data-track="nav_careers_click"
-          >
-            <span>Careers</span>
-            {isCareersActive && <span class="nav-active-bar" aria-hidden="true"></span>}
-          </a>
-        </li>
-
-        <!-- 5. Contact -->
-        <li>
-          <a href="/#contact" class="nav-link">Contact</a>
         </li>
       </ul>
     </nav>
@@ -232,6 +218,9 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
         </a>
       </li>
       <li class="mobile-nav-item">
+        <a href="/#contact" class="mobile-nav-link">Contact</a>
+      </li>
+      <li class="mobile-nav-item">
         <a
           href="/events"
           class={`mobile-nav-link ${isEventsActive ? 'is-active' : ''}`}
@@ -240,20 +229,6 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
           <span>Events</span>
           {isEventsActive && <span class="mobile-active-bar" aria-hidden="true"></span>}
         </a>
-      </li>
-      <li class="mobile-nav-item">
-        <a
-          href="/careers"
-          class={`mobile-nav-link ${isCareersActive ? 'is-active' : ''}`}
-          aria-current={isCareersActive ? 'page' : undefined}
-          data-track="mobile_nav_careers_click"
-        >
-          <span>Careers</span>
-          {isCareersActive && <span class="mobile-active-bar" aria-hidden="true"></span>}
-        </a>
-      </li>
-      <li class="mobile-nav-item">
-        <a href="/#contact" class="mobile-nav-link">Contact</a>
       </li>
     </ul>
   </nav>

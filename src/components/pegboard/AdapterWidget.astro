@@ -73,7 +73,7 @@ import Icon from '../Icon.astro';
 
     const isDark = () => {
       const t = document.documentElement.getAttribute('data-theme');
-      return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
+      return t === 'dark';
     };
     const css = (name: string, fallback: string) =>
       getComputedStyle(elModal).getPropertyValue(name).trim() || fallback;

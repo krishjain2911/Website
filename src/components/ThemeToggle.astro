@@ -139,8 +139,7 @@ import Icon from './Icon.astro';
     refreshedBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         try {
-          const currentTheme = document.documentElement.getAttribute('data-theme') || 
-            (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
           const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
           
           document.documentElement.setAttribute('data-theme', nextTheme);
