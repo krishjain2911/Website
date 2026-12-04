@@ -32,15 +32,13 @@ interface Props {
 
 const { event } = Astro.props;
 const endpoint = (event.leadEndpoint ?? '').trim();
-const isDevSimulated = import.meta.env.DEV && !endpoint;
-const canShowForm = Boolean(endpoint) || isDevSimulated;
+const showDevBanner = import.meta.env.DEV && !endpoint;
 const storageKey = getLuckyDrawStorageKey(event.slug);
 const initialWindow = getLuckyDrawWindow(event);
 const eventHref = `/events/${event.slug}`;
 
-const initialScreen = !canShowForm
-  ? 'not-open'
-  : initialWindow.state === 'before-open'
+const initialScreen =
+  initialWindow.state === 'before-open'
     ? 'not-open'
     : initialWindow.state === 'closed'
       ? 'closed'
@@ -54,7 +52,6 @@ const initialScreen = !canShowForm
   data-slug={event.slug}
   data-storage-key={storageKey}
   data-endpoint={endpoint}
-  data-dev-sim={isDevSimulated ? 'true' : 'false'}
   data-opens-at={event.entryOpensAt ?? ''}
   data-opens-label={initialWindow.opensLabel ?? ''}
   data-closes-at={event.entryClosesAt ?? ''}
@@ -70,9 +67,9 @@ const initialScreen = !canShowForm
 
   <!-- State 1: Active Entry Form -->
   <form id="lucky-draw-form" class="ld-form ld-panel" novalidate>
-    {isDevSimulated && (
+    {showDevBanner && (
       <div id="ld-dev-banner" class="ld-dev-banner" role="note">
-        DEV MODE: not saving anywhere
+        Not saving entries
       </div>
     )}
     <div id="ld-form-alert" class="ld-form-alert" role="alert" hidden></div>
@@ -221,8 +218,6 @@ const initialScreen = !canShowForm
     var root = document.getElementById('lucky-draw-root');
     if (!root) return;
     var key = root.getAttribute('data-storage-key') || '';
-    var endpoint = root.getAttribute('data-endpoint') || '';
-    var isDevSim = root.getAttribute('data-dev-sim') === 'true';
     try {
       if (key && window.localStorage.getItem(key) === '1') {
         root.setAttribute('data-ld-screen', 'entered');
@@ -231,10 +226,6 @@ const initialScreen = !canShowForm
         return;
       }
     } catch {}
-    if (!endpoint && !isDevSim) {
-      root.setAttribute('data-ld-screen', 'not-open');
-      return;
-    }
     var now = Date.now();
     var opensAt = root.getAttribute('data-opens-at');
     var closesAt = root.getAttribute('data-closes-at');
@@ -354,7 +345,6 @@ const initialScreen = !canShowForm
   if (root && form && nameInput && mobileInput && emailInput && consentInput) {
     const slug = root.getAttribute('data-slug') || '';
     const endpoint = (root.getAttribute('data-endpoint') || '').trim();
-    const isDevSim = root.getAttribute('data-dev-sim') === 'true';
 
     if (isEventEnteredOnDevice(slug)) {
       setScreen('entered', "You're already entered");
@@ -386,11 +376,6 @@ const initialScreen = !canShowForm
         return;
       }
 
-      if (!endpoint && !isDevSim) {
-        setScreen('not-open');
-        return;
-      }
-
       setLoading(true);
       const device = getOrCreateDeviceId();
       const src = getQuerySourceParam();
@@ -405,12 +390,12 @@ const initialScreen = !canShowForm
         website: websiteInput?.value ?? '',
       };
 
-      if (!endpoint && isDevSim) {
-        console.log('[LuckyDraw DEV MODE] Simulated submit (not saving anywhere):', payload);
-        await new Promise((resolve) => window.setTimeout(resolve, 800));
+      // Local-only flow when no backend endpoint is configured
+      if (!endpoint) {
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
         setLoading(false);
         markEventEnteredOnDevice(slug);
-        setScreen('entered', "You're in! Good luck");
+        setScreen('entered', "You're in! Good luck.");
         return;
       }
 
@@ -420,7 +405,7 @@ const initialScreen = !canShowForm
 
       if (result.outcome === 'entered') {
         markEventEnteredOnDevice(slug);
-        setScreen('entered', "You're in! Good luck");
+        setScreen('entered', "You're in! Good luck.");
         return;
       }
 

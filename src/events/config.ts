@@ -67,7 +67,7 @@ export const events: EventItem[] = [
     venue: 'Ginger Mumbai Airport, Mumbai',
     organizer: 'Inventicon',
     url: 'https://manufacturingleadersummit.com/',
-    leadEndpoint: 'https://script.google.com/macros/s/AKfycbyjGLvELxTxCnAxP7RbG9ejQeyNt2clN7RQ6G3H8JrY8D6HlJPTVXHosuaBh6bNpYPR/exec',
+    leadEndpoint: '',
     summitThemes: [
       'Smart Manufacturing',
       'AI & Industry 4.0',
