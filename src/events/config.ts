@@ -19,6 +19,8 @@ export interface EventItem {
   entryOpensAt?: string;
   /** Optional ISO-8601 datetime (with timezone offset) when lucky draw entries close. */
   entryClosesAt?: string;
+  /** Live Apps Script / webhook endpoint URL for lucky draw submissions. */
+  leadEndpoint?: string;
 }
 
 export function getLuckyDrawStorageKey(slug: string): string {
@@ -65,6 +67,7 @@ export const events: EventItem[] = [
     venue: 'Ginger Mumbai Airport, Mumbai',
     organizer: 'Inventicon',
     url: 'https://manufacturingleadersummit.com/',
+    leadEndpoint: 'https://script.google.com/macros/s/AKfycbyjGLvELxTxCnAxP7RbG9ejQeyNt2clN7RQ6G3H8JrY8D6HlJPTVXHosuaBh6bNpYPR/exec',
     summitThemes: [
       'Smart Manufacturing',
       'AI & Industry 4.0',

@@ -2,7 +2,7 @@
 /**
  * LuckyDrawForm.astro
  *
- * Client POST contract for `import.meta.env.PUBLIC_LUCKY_DRAW_ENDPOINT`:
+ * Client POST contract for `event.leadEndpoint` (from `src/events/config.ts`):
  * - Request: `fetch(endpoint, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' })`
  *   with NO custom headers (keeps default `text/plain` to avoid CORS preflight).
  * - Payload JSON:
@@ -31,7 +31,7 @@ interface Props {
 }
 
 const { event } = Astro.props;
-const endpoint = (import.meta.env.PUBLIC_LUCKY_DRAW_ENDPOINT ?? '').trim();
+const endpoint = (event.leadEndpoint ?? '').trim();
 const storageKey = getLuckyDrawStorageKey(event.slug);
 const initialWindow = getLuckyDrawWindow(event);
 const eventHref = `/events/${event.slug}`;
