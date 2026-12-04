@@ -1,4 +1,5 @@
 export type DerivedEventStatus = 'upcoming' | 'today' | 'ended';
+export type LuckyDrawWindowState = 'before-open' | 'open' | 'closed';
 
 export interface EventItem {
   slug: string;
@@ -14,6 +15,45 @@ export interface EventItem {
   summitThemes?: string[];
   rhspShowcase?: string[];
   lumaOrRegisterUrl?: string;
+  /** Optional ISO-8601 datetime (with timezone offset) when lucky draw entries open. */
+  entryOpensAt?: string;
+  /** Optional ISO-8601 datetime (with timezone offset) when lucky draw entries close. */
+  entryClosesAt?: string;
+}
+
+export function getLuckyDrawStorageKey(slug: string): string {
+  return `rhsp:ld:${slug}`;
+}
+
+export function formatEntryOpenDateTime(isoDateTime: string): string {
+  const ms = Date.parse(isoDateTime);
+  if (Number.isNaN(ms)) return isoDateTime;
+  return new Date(ms).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+export function getLuckyDrawWindow(
+  event: Pick<EventItem, 'entryOpensAt' | 'entryClosesAt'>,
+  nowMs: number = Date.now(),
+): { state: LuckyDrawWindowState; opensLabel?: string } {
+  const opensMs = event.entryOpensAt ? Date.parse(event.entryOpensAt) : NaN;
+  if (!Number.isNaN(opensMs) && nowMs < opensMs) {
+    return {
+      state: 'before-open',
+      opensLabel: formatEntryOpenDateTime(event.entryOpensAt!),
+    };
+  }
+  const closesMs = event.entryClosesAt ? Date.parse(event.entryClosesAt) : NaN;
+  if (!Number.isNaN(closesMs) && nowMs > closesMs) {
+    return { state: 'closed' };
+  }
+  return { state: 'open' };
 }
 
 export const events: EventItem[] = [

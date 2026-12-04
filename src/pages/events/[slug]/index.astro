@@ -1,9 +1,8 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import Nav from '../../components/Nav.astro';
-import Footer from '../../components/Footer.astro';
-import Icon from '../../components/Icon.astro';
-import LuckyDrawCard from '../../events/LuckyDrawCard.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Nav from '../../../components/Nav.astro';
+import Footer from '../../../components/Footer.astro';
+import Icon from '../../../components/Icon.astro';
 import {
   buildEventIcsContent,
   events,
@@ -12,8 +11,10 @@ import {
   getEventStatus,
   getEventStatusLabel,
   getGoogleCalendarUrl,
+  getLuckyDrawStorageKey,
+  getLuckyDrawWindow,
   type EventItem,
-} from '../../events/config';
+} from '../../../events/config';
 
 export function getStaticPaths() {
   return events.map((event) => ({
@@ -34,6 +35,17 @@ const mapsUrl = getEventMapsUrl(event.venue);
 const googleCalUrl = getGoogleCalendarUrl(event);
 const icsContent = buildEventIcsContent(event);
 const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsContent)}`;
+
+const luckyDrawHref = `/events/${event.slug}/lucky-draw`;
+const luckyDrawStorageKey = getLuckyDrawStorageKey(event.slug);
+const initialWindow = getLuckyDrawWindow(event);
+const initialClosed = initialWindow.state === 'closed';
+const initialBeforeOpen = initialWindow.state === 'before-open';
+const initialDisabledLabel = initialBeforeOpen
+  ? `Entries open ${initialWindow.opensLabel}`
+  : initialClosed
+    ? 'Entries closed'
+    : 'Entries closed';
 ---
 
 <BaseLayout
@@ -56,7 +68,6 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
       <!-- Hero -->
       <section class="event-hero card-mastercard event-enter" aria-labelledby="event-detail-heading">
         <div class="event-hero-top">
-          
           <span
             class="event-status-chip"
             id="event-detail-status-chip"
@@ -68,7 +79,47 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
           <span class="event-role-note">Organized by {event.organizer}</span>
         </div>
 
-        <h1 id="event-detail-heading" class="event-detail-title">{event.title}</h1>
+        <div class="event-hero-head">
+          <h1 id="event-detail-heading" class="event-detail-title">{event.title}</h1>
+          <p class="event-hero-summary">
+            <time datetime={event.date}>{formattedDate}</time>
+            <span aria-hidden="true"> · </span>
+            <span>{event.venue}</span>
+          </p>
+        </div>
+
+        <!-- Primary Lucky Draw CTA (first focal action above the fold) -->
+        <div
+          class="lucky-draw-hero-cta"
+          id="lucky-draw-hero-cta"
+          data-storage-key={luckyDrawStorageKey}
+          data-opens-at={event.entryOpensAt ?? ''}
+          data-opens-label={initialWindow.opensLabel ?? ''}
+          data-closes-at={event.entryClosesAt ?? ''}
+        >
+          <a
+            href={luckyDrawHref}
+            class="lucky-draw-cta-btn"
+            id="lucky-draw-hero-link"
+            hidden={initialWindow.state !== 'open'}
+          >
+            <Icon name="sparkles" size={18} />
+            <span id="lucky-draw-hero-link-label">Enter the lucky draw</span>
+            <Icon name="arrow-right" size={17} />
+          </a>
+
+          <button
+            type="button"
+            class="lucky-draw-cta-btn is-disabled"
+            id="lucky-draw-hero-disabled"
+            disabled
+            aria-disabled="true"
+            hidden={initialWindow.state === 'open'}
+          >
+            <Icon name="sparkles" size={18} />
+            <span id="lucky-draw-hero-disabled-label">{initialDisabledLabel}</span>
+          </button>
+        </div>
 
         <!-- 3 Tidy Fact Cards (+ optional Time / Booth cards only when configured) -->
         <dl class="event-facts-grid">
@@ -130,7 +181,7 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
           </div>
         </div>
 
-        <!-- Action Buttons -->
+        <!-- Secondary Action Buttons -->
         <div class="event-actions-row">
           <details class="calendar-menu" id="calendar-menu">
             <summary class="btn btn-primary event-action-btn">
@@ -231,11 +282,6 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
         )}
       </section>
 
-      <!-- Lucky Draw -->
-      <div class="event-enter">
-        <LuckyDrawCard event={event} />
-      </div>
-
       <!-- Bottom Back Link -->
       <nav class="event-bottom-back" aria-label="Events navigation">
         <a href="/events" class="event-back-link">
@@ -243,6 +289,34 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
           <span>Back to events</span>
         </a>
       </nav>
+    </div>
+
+    <!-- Mobile Sticky Bottom Lucky Draw Bar (appears when hero CTA scrolls out of view) -->
+    <div class="lucky-draw-sticky-bar" id="lucky-draw-sticky-bar" aria-hidden="true">
+      <a
+        href={luckyDrawHref}
+        class="lucky-draw-cta-btn lucky-draw-sticky-btn"
+        id="lucky-draw-sticky-link"
+        tabindex="-1"
+        hidden={initialWindow.state !== 'open'}
+      >
+        <Icon name="sparkles" size={17} />
+        <span id="lucky-draw-sticky-link-label">Enter the lucky draw</span>
+        <Icon name="arrow-right" size={16} />
+      </a>
+
+      <button
+        type="button"
+        class="lucky-draw-cta-btn lucky-draw-sticky-btn is-disabled"
+        id="lucky-draw-sticky-disabled"
+        disabled
+        aria-disabled="true"
+        tabindex="-1"
+        hidden={initialWindow.state === 'open'}
+      >
+        <Icon name="sparkles" size={17} />
+        <span id="lucky-draw-sticky-disabled-label">{initialDisabledLabel}</span>
+      </button>
     </div>
   </main>
 
@@ -252,8 +326,8 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
 <style>
   .event-detail-main {
     background-color: var(--color-bg);
-    padding-top: clamp(2rem, 5vw, 3.25rem);
-    padding-bottom: clamp(3rem, 7vw, 5.5rem);
+    padding-top: clamp(1.25rem, 3vw, 2.25rem);
+    padding-bottom: clamp(4.5rem, 8vw, 5.5rem);
     min-height: 75vh;
   }
 
@@ -261,7 +335,7 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
     max-width: 960px;
     display: flex;
     flex-direction: column;
-    gap: clamp(1.5rem, 3.5vw, 2.25rem);
+    gap: clamp(1.25rem, 3vw, 2rem);
   }
 
   .event-breadcrumb {
@@ -291,11 +365,11 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
     border: 1px solid var(--color-border);
     border-top: 3px solid #F7941D;
     border-radius: 24px;
-    padding: clamp(1.35rem, 3.5vw, 2.5rem);
+    padding: clamp(1.25rem, 3vw, 2.25rem);
     box-shadow: var(--shadow-subtle);
     display: flex;
     flex-direction: column;
-    gap: 1.35rem;
+    gap: 1.15rem;
     overflow: visible;
   }
 
@@ -351,13 +425,148 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
     color: var(--brand-blue-on-dark, #6FA3F5);
   }
 
+  .event-hero-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
   .event-detail-title {
-    font-size: clamp(1.6rem, 3.6vw, 2.45rem);
+    font-size: clamp(1.5rem, 3.4vw, 2.35rem);
     font-weight: 700;
     line-height: 1.16;
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
     margin: 0;
+  }
+
+  .event-hero-summary {
+    font-size: var(--fs-body);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  /* Primary Lucky Draw CTA */
+  .lucky-draw-hero-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .lucky-draw-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 54px;
+    padding: 0.75rem 1.75rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid transparent;
+    background: var(--rhsp-peg-gradient, linear-gradient(135deg, #F7941D 0%, #EE4B2B 100%));
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: clamp(1rem, 1.4vw, 1.0625rem);
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    box-shadow: 0 10px 24px -8px rgba(238, 75, 43, 0.48);
+    cursor: pointer;
+    transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s ease, opacity 0.2s ease;
+  }
+
+  .lucky-draw-cta-btn[hidden] {
+    display: none;
+  }
+
+  @media (min-width: 680px) {
+    .lucky-draw-cta-btn:not(.lucky-draw-sticky-btn) {
+      width: auto;
+      min-width: 270px;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lucky-draw-cta-btn:not(.is-disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -8px rgba(238, 75, 43, 0.56);
+      color: #FFFFFF;
+    }
+  }
+
+  .lucky-draw-cta-btn:active:not(.is-disabled) {
+    transform: scale(0.985);
+  }
+
+  .lucky-draw-cta-btn.is-entered {
+    background: linear-gradient(135deg, #16794F 0%, #0F5C3B 100%);
+    box-shadow: 0 8px 20px -8px rgba(22, 121, 79, 0.45);
+  }
+
+  .lucky-draw-cta-btn.is-disabled,
+  .lucky-draw-cta-btn:disabled {
+    background: var(--color-surface-alt);
+    color: var(--color-text-muted);
+    border-color: var(--color-border);
+    box-shadow: none;
+    opacity: 0.78;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Mobile Sticky Bottom Bar */
+  .lucky-draw-sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    background: var(--header-bg, rgba(255, 255, 255, 0.92));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--color-border);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(100%);
+    transition: transform 0.25s var(--ease-out-expo), opacity 0.2s ease, visibility 0.25s ease;
+  }
+
+  :global(html[data-theme="dark"]) .lucky-draw-sticky-bar {
+    background: rgba(15, 16, 18, 0.9);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.42);
+  }
+
+  .lucky-draw-sticky-bar.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  .lucky-draw-sticky-btn {
+    min-height: 50px;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.95rem;
+  }
+
+  @media (min-width: 680px) {
+    .lucky-draw-sticky-bar {
+      display: none !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lucky-draw-sticky-bar,
+    .lucky-draw-cta-btn {
+      transition: none !important;
+      transform: none !important;
+    }
   }
 
   /* Fact Cards */
@@ -457,7 +666,7 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
     color: var(--color-text-muted);
   }
 
-  /* Hero Action Buttons */
+  /* Secondary Action Buttons */
   .event-actions-row {
     display: flex;
     flex-wrap: wrap;
@@ -660,7 +869,92 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
     window.setInterval(updateCountdown, 30000);
   }
 
-  // 2. Web Share API with clipboard copy fallback
+  // 2. Lucky Draw button state (entered flag + open/closed window) + mobile sticky bar
+  const heroCtaWrap = document.getElementById('lucky-draw-hero-cta');
+  const heroLink = document.getElementById('lucky-draw-hero-link') as HTMLAnchorElement | null;
+  const heroLinkLabel = document.getElementById('lucky-draw-hero-link-label');
+  const heroDisabled = document.getElementById('lucky-draw-hero-disabled') as HTMLButtonElement | null;
+  const heroDisabledLabel = document.getElementById('lucky-draw-hero-disabled-label');
+
+  const stickyBar = document.getElementById('lucky-draw-sticky-bar');
+  const stickyLink = document.getElementById('lucky-draw-sticky-link') as HTMLAnchorElement | null;
+  const stickyLinkLabel = document.getElementById('lucky-draw-sticky-link-label');
+  const stickyDisabled = document.getElementById('lucky-draw-sticky-disabled') as HTMLButtonElement | null;
+  const stickyDisabledLabel = document.getElementById('lucky-draw-sticky-disabled-label');
+
+  function applyLuckyDrawCtaState() {
+    if (!heroCtaWrap) return;
+    const storageKey = heroCtaWrap.getAttribute('data-storage-key') || '';
+    const opensAt = heroCtaWrap.getAttribute('data-opens-at') || '';
+    const opensLabel = heroCtaWrap.getAttribute('data-opens-label') || '';
+    const closesAt = heroCtaWrap.getAttribute('data-closes-at') || '';
+
+    let isEntered = false;
+    try {
+      isEntered = Boolean(storageKey && window.localStorage.getItem(storageKey) === '1');
+    } catch {
+      isEntered = false;
+    }
+
+    const nowMs = Date.now();
+    const opensMs = opensAt ? Date.parse(opensAt) : NaN;
+    const closesMs = closesAt ? Date.parse(closesAt) : NaN;
+    const isBeforeOpen = !Number.isNaN(opensMs) && nowMs < opensMs;
+    const isClosed = !Number.isNaN(closesMs) && nowMs > closesMs;
+
+    const showLink = isEntered || (!isBeforeOpen && !isClosed);
+    const activeText = isEntered ? "You're entered \u2713" : 'Enter the lucky draw';
+    const disabledText = isBeforeOpen ? `Entries open ${opensLabel || opensAt}` : 'Entries closed';
+
+    // Preserve any incoming ?src= param when navigating to /lucky-draw
+    const pageSrc = new URLSearchParams(window.location.search).get('src');
+    if (heroLink && pageSrc) {
+      const targetUrl = new URL(heroLink.getAttribute('href') || '', window.location.origin);
+      targetUrl.searchParams.set('src', pageSrc);
+      heroLink.href = targetUrl.pathname + targetUrl.search;
+      if (stickyLink) stickyLink.href = heroLink.href;
+    }
+
+    if (heroLink && heroDisabled) {
+      heroLink.hidden = !showLink;
+      heroLink.classList.toggle('is-entered', isEntered);
+      heroDisabled.hidden = showLink;
+      if (heroLinkLabel) heroLinkLabel.textContent = activeText;
+      if (heroDisabledLabel) heroDisabledLabel.textContent = disabledText;
+    }
+
+    if (stickyLink && stickyDisabled) {
+      stickyLink.hidden = !showLink;
+      stickyLink.classList.toggle('is-entered', isEntered);
+      stickyDisabled.hidden = showLink;
+      if (stickyLinkLabel) stickyLinkLabel.textContent = activeText;
+      if (stickyDisabledLabel) stickyDisabledLabel.textContent = disabledText;
+    }
+  }
+
+  applyLuckyDrawCtaState();
+
+  if (heroCtaWrap && stickyBar && 'IntersectionObserver' in window) {
+    const syncStickyFocusability = (visible: boolean) => {
+      stickyBar.classList.toggle('is-visible', visible);
+      stickyBar.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      if (stickyLink) stickyLink.tabIndex = visible ? 0 : -1;
+      if (stickyDisabled) stickyDisabled.tabIndex = visible ? 0 : -1;
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const scrolledPast = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        syncStickyFocusability(scrolledPast);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(heroCtaWrap);
+  }
+
+  // 3. Web Share API with clipboard copy fallback
   const shareBtn = document.getElementById('event-share-btn');
   const shareLabel = document.getElementById('event-share-label');
   if (shareBtn && shareLabel) {
@@ -690,7 +984,7 @@ const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsCon
     });
   }
 
-  // 3. Close calendar dropdown on outside click or Escape
+  // 4. Close calendar dropdown on outside click or Escape
   const calMenu = document.getElementById('calendar-menu');
   if (calMenu) {
     document.addEventListener('click', (e) => {
