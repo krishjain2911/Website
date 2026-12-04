@@ -1,5 +1,5 @@
 // Draft copy: founders to review before launch
-import { events, formatEventDate } from '../events/config';
+import { events, formatEventDate, getEventStatus, getEventStatusLabel } from '../events/config';
 
 export const FEATURES = {
   arrival: true,
@@ -76,6 +76,7 @@ export interface BoardTileItem {
   iconName: IconName;
   pegColor: string;
   searchTerms?: string;
+  eventDate?: string;
 }
 
 export interface ComparisonRow {
@@ -408,11 +409,12 @@ export const tiles: BoardTileItem[] = [
     zoneId: 'events',
     title: ev.shortTitle,
     description: `${formatEventDate(ev.date)} · ${ev.venue}`,
-    tag: ev.status === 'coming-soon' ? 'Coming soon' : 'Event',
+    tag: getEventStatusLabel(getEventStatus(ev.date)),
+    eventDate: ev.date,
     href: `/events/${ev.slug}`,
     iconName: 'map-pin',
     pegColor: '#F7941D',
-    searchTerms: `${ev.title} ${ev.organizer} ${ev.date} events RHSP attending`
+    searchTerms: `${ev.title} ${ev.organizer} ${ev.date} ${ev.venue} ${ev.summitThemes?.join(' ') || ''} events summit upcoming RHSP attending`
   }))
 ];
 

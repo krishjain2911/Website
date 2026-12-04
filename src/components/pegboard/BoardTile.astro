@@ -69,6 +69,7 @@ const tileAriaLabel = tile.quickTake
       <span
         class={`tile-tag ${tile.tag === 'Coming soon' ? 'tile-tag--soon' : ''}`}
         data-tile-tag
+        data-event-date={tile.eventDate}
       >
         {isPlayground ? 'Try it' : tile.tag}
       </span>
