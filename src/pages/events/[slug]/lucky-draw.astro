@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Nav from '../../../components/Nav.astro';
+import Footer from '../../../components/Footer.astro';
+import Icon from '../../../components/Icon.astro';
+import LuckyDrawForm from '../../../events/LuckyDrawForm.astro';
+import { events, type EventItem } from '../../../events/config';
+
+export function getStaticPaths() {
+  return events.map((event) => ({
+    params: { slug: event.slug },
+    props: { event },
+  }));
+}
+
+interface Props {
+  event: EventItem;
+}
+
+const { event } = Astro.props;
+---
+
+<BaseLayout
+  title={`Lucky Draw | ${event.shortTitle} | Round Hole Square Peg (RHSP)`}
+  description={`Enter the RHSP Lucky Draw for ${event.title}.`}
+  noindex={true}
+>
+  <Nav />
+
+  <main id="main-content" tabindex="-1" class="ld-page-main">
+    <div class="container ld-page-container">
+      <nav class="ld-breadcrumb" aria-label="Event navigation">
+        <a href={`/events/${event.slug}`} class="ld-top-back">
+          <Icon name="arrow-left" size={16} />
+          <span>Back to event</span>
+        </a>
+      </nav>
+
+      <LuckyDrawForm event={event} />
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .ld-page-main {
+    background-color: var(--color-bg);
+    padding-top: clamp(1.25rem, 4vw, 2.5rem);
+    padding-bottom: clamp(3rem, 7vw, 5rem);
+    min-height: 75vh;
+  }
+
+  .ld-page-container {
+    max-width: 580px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .ld-top-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 48px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .ld-top-back:hover,
+  .ld-top-back:focus-visible {
+    color: #F7941D;
+  }
+</style>

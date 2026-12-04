@@ -1,0 +1,756 @@
+---
+/**
+ * LuckyDrawForm.astro
+ *
+ * Client POST contract for `import.meta.env.PUBLIC_LUCKY_DRAW_ENDPOINT`:
+ * - Request: `fetch(endpoint, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' })`
+ *   with NO custom headers (keeps default `text/plain` to avoid CORS preflight).
+ * - Payload JSON:
+ *     {
+ *       name: string,      // trimmed full name
+ *       mobile: string,    // normalized 10-digit Indian mobile ([6-9]\d{9})
+ *       email: string,     // normalized lowercase email
+ *       src: string,       // optional `?src=` query param (e.g. "standee", "pamphlet", or "")
+ *       device: string,    // persistent random UUID stored in localStorage ("rhsp:ld:device")
+ *       ua: string,        // navigator.userAgent
+ *       t: number,         // page-load epoch timestamp in ms
+ *       website: string,   // honeypot input value (empty for human submissions)
+ *     }
+ * - Expected JSON responses:
+ *     - `{ ok: true, status: 'entered' }`      -> sets `localStorage['rhsp:ld:<slug>'] = '1'` & shows "You're in! Good luck"
+ *     - `{ status: 'duplicate' }`              -> sets `localStorage['rhsp:ld:<slug>'] = '1'` & shows "You're already entered. Good luck!" (never reveals which field matched)
+ *     - `{ error: 'closed' }`                  -> shows "Entries are closed"
+ *     - `{ error: 'invalid', fields?: ... }`   -> highlights invalid field(s) while preserving typed input
+ *     - Any network or server error            -> shows retry message and preserves typed input
+ */
+import Icon from '../components/Icon.astro';
+import { getLuckyDrawStorageKey, getLuckyDrawWindow, type EventItem } from './config';
+
+interface Props {
+  event: EventItem;
+}
+
+const { event } = Astro.props;
+const endpoint = (import.meta.env.PUBLIC_LUCKY_DRAW_ENDPOINT ?? '').trim();
+const storageKey = getLuckyDrawStorageKey(event.slug);
+const initialWindow = getLuckyDrawWindow(event);
+const eventHref = `/events/${event.slug}`;
+
+const initialScreen = !endpoint
+  ? 'not-open'
+  : initialWindow.state === 'before-open'
+    ? 'not-open'
+    : initialWindow.state === 'closed'
+      ? 'closed'
+      : 'form';
+---
+
+<section
+  class="ld-card card-mastercard"
+  id="lucky-draw-root"
+  data-ld-screen={initialScreen}
+  data-slug={event.slug}
+  data-storage-key={storageKey}
+  data-endpoint={endpoint}
+  data-opens-at={event.entryOpensAt ?? ''}
+  data-opens-label={initialWindow.opensLabel ?? ''}
+  data-closes-at={event.entryClosesAt ?? ''}
+  aria-labelledby="ld-heading"
+>
+  <header class="ld-header">
+    <span class="eyebrow">RHSP Lucky Draw</span>
+    <h1 id="ld-heading" class="ld-title">{event.title}</h1>
+    <p class="ld-reassurance" id="ld-reassurance">
+      Quick entry — winner announced at the summit; details are used only for this draw.
+    </p>
+  </header>
+
+  <!-- State 1: Active Entry Form -->
+  <form id="lucky-draw-form" class="ld-form ld-panel" novalidate>
+    <div id="ld-form-alert" class="ld-form-alert" role="alert" hidden></div>
+
+    <div class="ld-field">
+      <label class="ld-label" for="ld-name">Full name</label>
+      <input
+        id="ld-name"
+        name="name"
+        type="text"
+        class="ld-input"
+        autocomplete="name"
+        enterkeyhint="next"
+        placeholder="Your full name"
+        required
+        aria-required="true"
+        aria-invalid="false"
+        aria-describedby="ld-name-error"
+      />
+      <p id="ld-name-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <div class="ld-field">
+      <label class="ld-label" for="ld-mobile">Mobile number</label>
+      <input
+        id="ld-mobile"
+        name="mobile"
+        type="tel"
+        class="ld-input"
+        inputmode="numeric"
+        autocomplete="tel"
+        enterkeyhint="next"
+        placeholder="10-digit Indian mobile number"
+        maxlength="15"
+        required
+        aria-required="true"
+        aria-invalid="false"
+        aria-describedby="ld-mobile-error"
+      />
+      <p id="ld-mobile-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <div class="ld-field">
+      <label class="ld-label" for="ld-email">Email</label>
+      <input
+        id="ld-email"
+        name="email"
+        type="email"
+        class="ld-input"
+        autocomplete="email"
+        enterkeyhint="go"
+        placeholder="you@company.com"
+        required
+        aria-required="true"
+        aria-invalid="false"
+        aria-describedby="ld-email-error"
+      />
+      <p id="ld-email-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <!-- Visually hidden honeypot -->
+    <div class="ld-hp" aria-hidden="true">
+      <label for="ld-website">Website</label>
+      <input
+        id="ld-website"
+        name="website"
+        type="text"
+        tabindex="-1"
+        aria-hidden="true"
+        autocomplete="off"
+        value=""
+      />
+    </div>
+
+    <div class="ld-consent-group">
+      <label class="ld-consent-label" for="ld-consent">
+        <input
+          id="ld-consent"
+          name="consent"
+          type="checkbox"
+          class="ld-checkbox"
+          required
+          aria-required="true"
+          aria-invalid="false"
+          aria-describedby="ld-consent-error"
+        />
+        <span class="ld-consent-text">
+          I agree to RHSP contacting me about my entry (<a href="/privacy" class="ld-privacy-link">Privacy Policy</a>).
+        </span>
+      </label>
+      <p id="ld-consent-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <button type="submit" id="ld-submit-btn" class="ld-submit-btn" data-loading="false">
+      <span class="ld-spinner" aria-hidden="true"></span>
+      <span id="ld-submit-label">Enter now</span>
+    </button>
+  </form>
+
+  <!-- State 2: Success / Duplicate / Revisit -->
+  <div id="ld-panel-success" class="ld-panel ld-state-box" role="status" aria-live="polite">
+    <div class="ld-state-badge is-success" aria-hidden="true">
+      <Icon name="check" size={24} />
+    </div>
+    <h2 id="ld-success-heading" class="ld-state-heading">You're already entered</h2>
+    <p class="ld-state-event">{event.title}</p>
+    <a href={eventHref} class="btn btn-secondary ld-back-btn">
+      <Icon name="arrow-left" size={16} />
+      <span>Back to event</span>
+    </a>
+  </div>
+
+  <!-- State 3: Not Open Yet (missing endpoint or before entryOpensAt) -->
+  <div id="ld-panel-not-open" class="ld-panel ld-state-box" role="status">
+    <div class="ld-state-badge" aria-hidden="true">
+      <Icon name="sparkles" size={22} />
+    </div>
+    <h2 class="ld-state-heading">Entries are not open yet</h2>
+    <p id="ld-not-open-note" class="ld-state-note">
+      {initialWindow.state === 'before-open' && initialWindow.opensLabel
+        ? `Entries open ${initialWindow.opensLabel}.`
+        : 'Please check back at our stand on event day.'}
+    </p>
+    <a href={eventHref} class="btn btn-secondary ld-back-btn">
+      <Icon name="arrow-left" size={16} />
+      <span>Back to event</span>
+    </a>
+  </div>
+
+  <!-- State 4: Entries Closed -->
+  <div id="ld-panel-closed" class="ld-panel ld-state-box" role="status">
+    <h2 class="ld-state-heading">Entries are closed</h2>
+    <p class="ld-state-note">
+      Thank you for your interest in {event.shortTitle}.
+    </p>
+    <a href={eventHref} class="btn btn-secondary ld-back-btn">
+      <Icon name="arrow-left" size={16} />
+      <span>Back to event</span>
+    </a>
+  </div>
+</section>
+
+<!-- Sync initial screen before first paint on revisit (no flicker) -->
+<script is:inline>
+  (function () {
+    var root = document.getElementById('lucky-draw-root');
+    if (!root) return;
+    var key = root.getAttribute('data-storage-key') || '';
+    var endpoint = root.getAttribute('data-endpoint') || '';
+    try {
+      if (key && window.localStorage.getItem(key) === '1') {
+        root.setAttribute('data-ld-screen', 'entered');
+        var heading = document.getElementById('ld-success-heading');
+        if (heading) heading.textContent = "You're already entered";
+        return;
+      }
+    } catch {}
+    if (!endpoint) {
+      root.setAttribute('data-ld-screen', 'not-open');
+      return;
+    }
+    var now = Date.now();
+    var opensAt = root.getAttribute('data-opens-at');
+    var closesAt = root.getAttribute('data-closes-at');
+    if (opensAt) {
+      var oMs = Date.parse(opensAt);
+      if (!Number.isNaN(oMs) && now < oMs) {
+        root.setAttribute('data-ld-screen', 'not-open');
+        return;
+      }
+    }
+    if (closesAt) {
+      var cMs = Date.parse(closesAt);
+      if (!Number.isNaN(cMs) && now > cMs) {
+        root.setAttribute('data-ld-screen', 'closed');
+        return;
+      }
+    }
+  })();
+</script>
+
+<script>
+  import {
+    getOrCreateDeviceId,
+    getQuerySourceParam,
+    isEventEnteredOnDevice,
+    markEventEnteredOnDevice,
+    submitLuckyDrawEntry,
+    validateLuckyDrawFields,
+  } from './luckyDraw';
+
+  const root = document.getElementById('lucky-draw-root');
+  const form = document.getElementById('lucky-draw-form') as HTMLFormElement | null;
+  const nameInput = document.getElementById('ld-name') as HTMLInputElement | null;
+  const mobileInput = document.getElementById('ld-mobile') as HTMLInputElement | null;
+  const emailInput = document.getElementById('ld-email') as HTMLInputElement | null;
+  const consentInput = document.getElementById('ld-consent') as HTMLInputElement | null;
+  const websiteInput = document.getElementById('ld-website') as HTMLInputElement | null;
+  const submitBtn = document.getElementById('ld-submit-btn') as HTMLButtonElement | null;
+  const submitLabel = document.getElementById('ld-submit-label');
+  const formAlert = document.getElementById('ld-form-alert');
+  const successHeading = document.getElementById('ld-success-heading');
+
+  const errorEls: Record<'name' | 'mobile' | 'email' | 'consent', HTMLElement | null> = {
+    name: document.getElementById('ld-name-error'),
+    mobile: document.getElementById('ld-mobile-error'),
+    email: document.getElementById('ld-email-error'),
+    consent: document.getElementById('ld-consent-error'),
+  };
+
+  const inputEls: Record<'name' | 'mobile' | 'email' | 'consent', HTMLInputElement | null> = {
+    name: nameInput,
+    mobile: mobileInput,
+    email: emailInput,
+    consent: consentInput,
+  };
+
+  const pageLoadTimestamp = Date.now();
+  let isSubmitting = false;
+
+  function setScreen(screen: 'form' | 'entered' | 'not-open' | 'closed', headingText?: string) {
+    if (!root) return;
+    root.setAttribute('data-ld-screen', screen);
+    if (headingText && successHeading) {
+      successHeading.textContent = headingText;
+    }
+  }
+
+  function setFieldError(field: 'name' | 'mobile' | 'email' | 'consent', message?: string) {
+    const input = inputEls[field];
+    const errEl = errorEls[field];
+    if (input) {
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
+    if (errEl) {
+      if (message) {
+        errEl.textContent = message;
+        errEl.hidden = false;
+      } else {
+        errEl.textContent = '';
+        errEl.hidden = true;
+      }
+    }
+  }
+
+  function clearErrors() {
+    (['name', 'mobile', 'email', 'consent'] as const).forEach((k) => setFieldError(k, undefined));
+    if (formAlert) {
+      formAlert.textContent = '';
+      formAlert.hidden = true;
+    }
+  }
+
+  function showFormAlert(message: string) {
+    if (!formAlert) return;
+    formAlert.textContent = message;
+    formAlert.hidden = false;
+  }
+
+  function setLoading(loading: boolean) {
+    isSubmitting = loading;
+    if (submitBtn) {
+      submitBtn.disabled = loading;
+      submitBtn.setAttribute('aria-busy', loading ? 'true' : 'false');
+      submitBtn.setAttribute('data-loading', loading ? 'true' : 'false');
+    }
+    if (submitLabel) {
+      submitLabel.textContent = loading ? 'Submitting...' : 'Enter now';
+    }
+  }
+
+  // Live clear field error on edit
+  (['name', 'mobile', 'email'] as const).forEach((key) => {
+    inputEls[key]?.addEventListener('input', () => setFieldError(key, undefined));
+  });
+  consentInput?.addEventListener('change', () => setFieldError('consent', undefined));
+
+  if (root && form && nameInput && mobileInput && emailInput && consentInput) {
+    const slug = root.getAttribute('data-slug') || '';
+    const endpoint = (root.getAttribute('data-endpoint') || '').trim();
+
+    if (isEventEnteredOnDevice(slug)) {
+      setScreen('entered', "You're already entered");
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      clearErrors();
+
+      const validation = validateLuckyDrawFields({
+        name: nameInput.value,
+        mobile: mobileInput.value,
+        email: emailInput.value,
+        consent: consentInput.checked,
+      });
+
+      if (!validation.valid) {
+        let firstKey: 'name' | 'mobile' | 'email' | 'consent' | null = null;
+        for (const key of ['name', 'mobile', 'email', 'consent'] as const) {
+          const msg = validation.errors[key];
+          if (msg) {
+            setFieldError(key, msg);
+            if (!firstKey) firstKey = key;
+          }
+        }
+        if (firstKey) inputEls[firstKey]?.focus();
+        return;
+      }
+
+      if (!endpoint) {
+        setScreen('not-open');
+        return;
+      }
+
+      setLoading(true);
+      const device = getOrCreateDeviceId();
+      const src = getQuerySourceParam();
+
+      const result = await submitLuckyDrawEntry(endpoint, {
+        name: validation.normalized.name,
+        mobile: validation.normalized.mobile,
+        email: validation.normalized.email,
+        src,
+        device,
+        ua: navigator.userAgent,
+        t: pageLoadTimestamp,
+        website: websiteInput?.value ?? '',
+      });
+
+      setLoading(false);
+
+      if (result.outcome === 'entered') {
+        markEventEnteredOnDevice(slug);
+        setScreen('entered', "You're in! Good luck");
+        return;
+      }
+
+      if (result.outcome === 'duplicate') {
+        markEventEnteredOnDevice(slug);
+        setScreen('entered', "You're already entered. Good luck!");
+        return;
+      }
+
+      if (result.outcome === 'closed') {
+        setScreen('closed');
+        return;
+      }
+
+      if (result.outcome === 'invalid') {
+        const targetFields =
+          result.fields.length > 0 ? result.fields : (['name', 'mobile', 'email'] as const);
+        targetFields.forEach((f) => {
+          setFieldError(f, result.message || 'Please check this field');
+        });
+        showFormAlert(result.message || 'Please check the highlighted fields and try again.');
+        inputEls[targetFields[0]]?.focus();
+        return;
+      }
+
+      showFormAlert("Couldn't submit your entry right now. Your details are still here — please try again.");
+    });
+  }
+</script>
+
+<style>
+  .ld-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid #F7941D;
+    border-radius: 24px;
+    padding: clamp(1.35rem, 4vw, 2.25rem);
+    box-shadow: var(--shadow-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+  }
+
+  .ld-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .ld-title {
+    font-size: clamp(1.4rem, 3.2vw, 1.95rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+    margin: 0;
+  }
+
+  .ld-reassurance {
+    font-size: var(--fs-sm);
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+    margin: 0.1rem 0 0 0;
+  }
+
+  /* Screen visibility */
+  .ld-panel {
+    display: none;
+  }
+
+  .ld-card[data-ld-screen="form"] #lucky-draw-form,
+  .ld-card[data-ld-screen="entered"] #ld-panel-success,
+  .ld-card[data-ld-screen="not-open"] #ld-panel-not-open,
+  .ld-card[data-ld-screen="closed"] #ld-panel-closed {
+    display: flex;
+  }
+
+  .ld-form {
+    flex-direction: column;
+    gap: 1.05rem;
+  }
+
+  .ld-form-alert {
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.45;
+    color: #9A1B12;
+    background: rgba(238, 75, 43, 0.09);
+    border: 1px solid rgba(238, 75, 43, 0.35);
+  }
+
+  .ld-form-alert[hidden] {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .ld-form-alert {
+    color: #FF9482;
+    background: rgba(238, 75, 43, 0.14);
+  }
+
+  .ld-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .ld-label {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .ld-input {
+    width: 100%;
+    min-height: 54px;
+    padding: 0.8rem 1rem;
+    border-radius: 14px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-alt);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 16px; /* Prevents iOS auto-zoom on focus */
+    font-weight: 500;
+    line-height: 1.4;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+
+  .ld-input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .ld-input:focus-visible {
+    outline: none;
+    border-color: #F7941D;
+    background-color: var(--color-surface);
+    box-shadow: 0 0 0 3px rgba(247, 148, 29, 0.22);
+  }
+
+  .ld-input[aria-invalid="true"] {
+    border-color: #D92D20;
+    box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.16);
+  }
+
+  .ld-field-error {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #B42318;
+    line-height: 1.35;
+  }
+
+  .ld-field-error[hidden] {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .ld-field-error {
+    color: #FF8A70;
+  }
+
+  /* Visually hidden honeypot */
+  .ld-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Consent Row (>= 48px touch target) */
+  .ld-consent-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .ld-consent-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 50px;
+    padding: 0.65rem 0.75rem;
+    margin: 0 -0.25rem;
+    border-radius: 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+  }
+
+  .ld-consent-label:hover {
+    background-color: var(--color-surface-alt);
+  }
+
+  .ld-checkbox {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    accent-color: #F7941D;
+    cursor: pointer;
+  }
+
+  .ld-checkbox:focus-visible {
+    outline: 2px solid #F7941D;
+    outline-offset: 2px;
+  }
+
+  .ld-consent-text {
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    color: var(--color-text-secondary);
+  }
+
+  .ld-privacy-link {
+    color: var(--brand-blue-text, #1E4B8F);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  :global(html[data-theme="dark"]) .ld-privacy-link {
+    color: var(--brand-blue-on-dark, #6FA3F5);
+  }
+
+  /* Primary Submit Button */
+  .ld-submit-btn {
+    margin-top: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 54px;
+    padding: 0 1.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid transparent;
+    background: var(--rhsp-peg-gradient, linear-gradient(135deg, #F7941D 0%, #EE4B2B 100%));
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px -8px rgba(238, 75, 43, 0.48);
+    transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s ease, opacity 0.2s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ld-submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -8px rgba(238, 75, 43, 0.56);
+    }
+  }
+
+  .ld-submit-btn:disabled {
+    opacity: 0.72;
+    cursor: wait;
+  }
+
+  .ld-spinner {
+    display: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #FFFFFF;
+    animation: ldSpin 0.7s linear infinite;
+  }
+
+  .ld-submit-btn[data-loading="true"] .ld-spinner {
+    display: inline-block;
+  }
+
+  @keyframes ldSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* State Panels (Success / Not Open / Closed) */
+  .ld-state-box {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.75rem 0 0.25rem 0;
+  }
+
+  .ld-state-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(247, 148, 29, 0.14);
+    color: #B86200;
+  }
+
+  .ld-state-badge.is-success {
+    background: rgba(22, 121, 79, 0.14);
+    color: #16794F;
+  }
+
+  :global(html[data-theme="dark"]) .ld-state-badge {
+    color: #FFAE4A;
+  }
+
+  :global(html[data-theme="dark"]) .ld-state-badge.is-success {
+    background: rgba(52, 211, 153, 0.15);
+    color: #34D399;
+  }
+
+  .ld-state-heading {
+    font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+    font-weight: 700;
+    color: var(--color-text-primary);
+    margin: 0;
+    line-height: 1.22;
+  }
+
+  .ld-state-event {
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin: 0;
+  }
+
+  .ld-state-note {
+    font-size: var(--fs-body);
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .ld-back-btn {
+    margin-top: 0.35rem;
+    min-height: 50px;
+    padding: 0 1.35rem;
+    gap: 0.45rem;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ld-submit-btn,
+    .ld-spinner {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>
