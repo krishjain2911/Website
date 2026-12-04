@@ -24,7 +24,7 @@ const headlineWords = approach.headline.split(' ');
       <a href="#solutions" class="skip-link skip-journey-link" id="skip-journey-link">Skip journey to solutions</a>
       <h2 id="approach-heading" class="approach-title staged-word-heading">
         {headlineWords.map((word, wIdx) => (
-          <span class="staged-word" style={`--word-idx: ${wIdx};`}>{word}{' '}</span>
+          <span class="staged-word" style={`--word-idx: ${wIdx};`}>{word}</span>
         ))}
       </h2>
       <p class="approach-subline">{approach.subline}</p>
@@ -347,7 +347,7 @@ const headlineWords = approach.headline.split(' ');
     z-index: 5;
   }
 
-  /* Staggered Word Reveal on Headings */
+  /* Staggered Word Reveal on Headings (reserves full final layout, GPU-only) */
   .staged-word-heading {
     display: flex;
     flex-wrap: wrap;
@@ -359,14 +359,27 @@ const headlineWords = approach.headline.split(' ');
   .staged-word {
     display: inline-block;
     opacity: 0;
-    transform: translateY(12px);
-    transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    transition-delay: calc(var(--word-idx, 0) * 35ms);
+    transform: translateY(10px);
+    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--word-idx, 0) * 32ms);
+  }
+
+  .staged-word-heading.is-animating .staged-word {
+    will-change: transform, opacity;
   }
 
   .staged-word-heading.is-revealed .staged-word {
     opacity: 1;
     transform: translateY(0);
+  }
+
+  @media (max-width: 768px) {
+    .staged-word {
+      transform: translateY(6px);
+      transition-duration: 240ms;
+      transition-delay: calc(min(var(--word-idx, 0), 10) * 22ms);
+    }
   }
 
   .approach-title {
@@ -1055,6 +1068,8 @@ const headlineWords = approach.headline.split(' ');
     .staged-word {
       opacity: 1 !important;
       transform: none !important;
+      transition: none !important;
+      will-change: auto !important;
     }
     .journey-bg-parallax {
       display: none !important;
@@ -1117,6 +1132,10 @@ const headlineWords = approach.headline.split(' ');
     path.style.strokeDasharray = `${totalPathLength}`;
 
     if (prefersReducedMotion) {
+      if (heading) {
+        heading.classList.add('is-revealed');
+        heading.dataset.wordRevealed = '1';
+      }
       if (desktopPath) {
         const len = desktopPath.getTotalLength();
         desktopPath.style.strokeDasharray = `${len}`;
@@ -1190,12 +1209,33 @@ const headlineWords = approach.headline.split(' ');
       return rawY;
     }
 
+    // Trigger word reveal once with IntersectionObserver (never inside scroll loop, never re-triggers on toolbar/resize)
+    if (heading && heading.dataset.wordRevealed !== '1') {
+      if ('IntersectionObserver' in window) {
+        const wordObs = new IntersectionObserver((entries, obs) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            heading.dataset.wordRevealed = '1';
+            heading.classList.add('is-animating', 'is-revealed');
+            obs.disconnect();
+            const isMobileWidth = window.innerWidth <= 768;
+            window.setTimeout(() => {
+              heading.classList.remove('is-animating');
+            }, isMobileWidth ? 520 : 800);
+            break;
+          }
+        }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+        wordObs.observe(heading);
+      } else {
+        heading.dataset.wordRevealed = '1';
+        heading.classList.add('is-revealed');
+      }
+    }
+
     let sectionTop = 0;
     let stageTop = 0;
-    let headingTop = 0;
     let unit = 1; // screen px per SVG/stage CSS unit (html zoom 0.9 makes this 0.9)
     let pinYList: number[] = [];
-    let headingRevealed = false;
     let currentDistance = 0;
     let lastMobileLayoutKey = '';
 
@@ -1286,10 +1326,6 @@ const headlineWords = approach.headline.split(' ');
         const stRect = stage.getBoundingClientRect();
         stageTop = stRect.top + vp.scrollY;
 
-        if (!headingRevealed && heading) {
-          headingTop = heading.getBoundingClientRect().top + vp.scrollY;
-        }
-
         // Screen px per SVG/stage CSS unit: accounts for html { zoom: 0.9 } on both desktop & mobile
         if (isDesktop && desktopSvg && desktopSvg.getBoundingClientRect().height > 0) {
           unit = desktopSvg.getBoundingClientRect().height / 2680;
@@ -1318,12 +1354,6 @@ const headlineWords = approach.headline.split(' ');
       },
       update: (vp) => {
         if (!path || !cube) return false;
-
-        // Trigger word reveal on section heading using cached headingTop (no layout read)
-        if (!headingRevealed && heading && vp.scrollY + vp.viewportHeight * 0.85 >= headingTop) {
-          heading.classList.add('is-revealed');
-          headingRevealed = true;
-        }
 
         // Background Parallax Drift
         if (vp.viewportWidth >= 900) {

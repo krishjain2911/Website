@@ -606,12 +606,22 @@ button:disabled,
   opacity: 0;
   transform: translateY(16px);
   transition: opacity 0.6s var(--ease-out-expo), transform 0.6s var(--ease-out-expo);
+}
+
+.reveal-on-scroll.is-animating {
   will-change: opacity, transform;
 }
 
 .reveal-on-scroll.is-revealed {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (max-width: 768px) {
+  .reveal-on-scroll {
+    transform: translateY(8px);
+    transition-duration: 0.35s;
+  }
 }
 
 /* Curved Arc motif drawing */
@@ -637,6 +647,8 @@ button:disabled,
   .reveal-on-scroll {
     opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
   }
 
   .curved-arc-path {

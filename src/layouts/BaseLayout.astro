@@ -210,23 +210,35 @@ const orgSchema = {
     <!-- Global Scroll Reveal & Arc Observer -->
     <script>
       function setupScrollObserver() {
-        const revealElements = document.querySelectorAll('.reveal-on-scroll:not(.is-revealed)');
+        const revealElements = document.querySelectorAll<HTMLElement>('.reveal-on-scroll:not([data-revealed="1"])');
         const arcElements = document.querySelectorAll('.curved-arc-path:not(.is-drawn)');
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         if (revealElements.length) {
-          const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-revealed');
-                observer.unobserve(entry.target);
-              }
+          if (reduced) {
+            revealElements.forEach((el) => {
+              el.dataset.revealed = '1';
+              el.classList.add('is-revealed');
             });
-          }, {
-            threshold: 0.12,
-            rootMargin: '0px 0px -40px 0px'
-          });
+          } else {
+            const observer = new IntersectionObserver((entries) => {
+              entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                const el = entry.target as HTMLElement;
+                el.dataset.revealed = '1';
+                el.classList.add('is-animating', 'is-revealed');
+                observer.unobserve(el);
+                window.setTimeout(() => {
+                  el.classList.remove('is-animating');
+                }, window.innerWidth <= 768 ? 420 : 680);
+              });
+            }, {
+              threshold: 0.12,
+              rootMargin: '0px 0px -40px 0px'
+            });
 
-          revealElements.forEach(el => observer.observe(el));
+            revealElements.forEach(el => observer.observe(el));
+          }
         }
 
         if (arcElements.length) {
