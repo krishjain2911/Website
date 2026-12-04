@@ -327,7 +327,7 @@ async function main() {
   }
 
   // Also optimize aboutus.png to aboutus.webp in public/media/about/ if aboutus.png exists
-  const aboutusPng = path.resolve('public/media/raw/aboutus.png');
+  const aboutusPng = path.resolve('media-src/aboutus.png');
   const aboutDir = path.resolve('public/media/about');
   fs.mkdirSync(aboutDir, { recursive: true });
   if (fs.existsSync(aboutusPng)) {

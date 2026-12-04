@@ -103,21 +103,7 @@ if (!directImagePath) {
   }
 }
 
-// 3. Check public/media/raw/
-if (!directImagePath) {
-  const rawCandidateKeys = [assetKey, `product-${cleanSlug}`, cleanSlug];
-  for (const k of rawCandidateKeys) {
-    for (const ext of imageExtensions) {
-      if (fs.existsSync(path.resolve(`public/media/raw/${k}${ext}`))) {
-        directImagePath = `/media/raw/${k}${ext}`;
-        break;
-      }
-    }
-    if (directImagePath) break;
-  }
-}
-
-// 4. Check public/media/ directly
+// 3. Check public/media/ directly
 if (!directImagePath) {
   for (const ext of imageExtensions) {
     if (fs.existsSync(path.resolve(`public/media/${assetKey}${ext}`))) {
@@ -241,7 +227,7 @@ const containerStyle = [
         />
       )}
       <img
-        src={directImagePath || imageEntry?.raw || (imageEntry?.formats?.webp ? Object.values(imageEntry.formats.webp)[0] : '')}
+        src={directImagePath || (imageEntry?.formats?.webp ? (imageEntry.formats.webp['960'] || Object.values(imageEntry.formats.webp)[0]) : '') || ''}
         alt={alt}
         loading={loading}
         decoding="async"

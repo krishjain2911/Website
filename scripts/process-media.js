@@ -3,7 +3,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import sharp from 'sharp';
 
-const RAW_DIR = path.resolve('public/media/raw');
+const RAW_DIR = path.resolve('media-src');
 const OUT_DIR = path.resolve('public/media');
 const HERO_SEQ_DIR = path.resolve('public/media/hero-seq');
 const MANIFEST_PATH = path.resolve('public/media/manifest.json');
@@ -372,7 +372,7 @@ async function processMedia() {
           key: path.parse(entry.name).name,
           file: entry.name,
           subfolder,
-          url: `/media/raw/${curRel}`
+          url: `/media/${curRel}`
         });
       }
     }
@@ -483,8 +483,7 @@ async function processMedia() {
     console.log(`Processing video: ${file} (key: ${key})`);
 
     manifest.videos[key] = {
-      raw: `/media/raw/${file}`,
-      mp4: `/media/raw/${file}`
+      mp4: `/media/${key}.mp4`
     };
 
     if (ffmpegCmd) {

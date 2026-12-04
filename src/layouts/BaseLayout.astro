@@ -14,7 +14,7 @@ interface Props {
 const {
   title = `${siteConfig.name} - ${siteConfig.tagline}`,
   description = siteConfig.description,
-  ogImage = '/og-image.png',
+  ogImage = siteConfig.ogDefault,
   noindex = false,
   breadcrumbs
 } = Astro.props;

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
 
-const RAW = 'public/media/raw';
+const RAW = 'media-src';
 const OUT = 'public/images/solutions/sonakshi';
 const LOOPS = path.join(OUT, 'loops');
 fs.mkdirSync(LOOPS, { recursive: true });

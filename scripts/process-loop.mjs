@@ -1,4 +1,4 @@
-// Usage: node scripts/process-loop.mjs <solution-slug> <loop-name> <file-in-public/media/raw>
+// Usage: node scripts/process-loop.mjs <solution-slug> <loop-name> <file-in-media-src>
 // Example: node scripts/process-loop.mjs vernacular-documents vernacular-template-flow vernacular-template-flow.mp4
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,9 +9,9 @@ if (!slug || !name || !input) {
   console.error('Usage: node scripts/process-loop.mjs <slug> <loop-name> <raw-file-name>');
   process.exit(1);
 }
-const src = path.join('public/media/raw', input);
+const src = path.join('media-src', input);
 if (!fs.existsSync(src)) {
-  console.error(`Not found: ${src}\nFiles in public/media/raw:\n  ` + fs.readdirSync('public/media/raw').join('\n  '));
+  console.error(`Not found: ${src}\nFiles in media-src:\n  ` + fs.readdirSync('media-src').join('\n  '));
   process.exit(1);
 }
 const dir = path.join('public/images/solutions', slug, 'loops');

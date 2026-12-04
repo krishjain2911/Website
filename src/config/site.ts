@@ -639,6 +639,5 @@ export const siteConfig = {
     instagram: "https://www.instagram.com/theroundholesquarepeg"
   },
 
-  // TODO og-default: replace with 1200x630 asset when delivered
-  ogDefault: "/media/raw/social/og-default.png"
+  ogDefault: "/brand/og-default.png"
 };
