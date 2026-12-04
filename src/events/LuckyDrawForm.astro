@@ -32,11 +32,13 @@ interface Props {
 
 const { event } = Astro.props;
 const endpoint = (event.leadEndpoint ?? '').trim();
+const isDevSimulated = import.meta.env.DEV && !endpoint;
+const canShowForm = Boolean(endpoint) || isDevSimulated;
 const storageKey = getLuckyDrawStorageKey(event.slug);
 const initialWindow = getLuckyDrawWindow(event);
 const eventHref = `/events/${event.slug}`;
 
-const initialScreen = !endpoint
+const initialScreen = !canShowForm
   ? 'not-open'
   : initialWindow.state === 'before-open'
     ? 'not-open'
@@ -52,6 +54,7 @@ const initialScreen = !endpoint
   data-slug={event.slug}
   data-storage-key={storageKey}
   data-endpoint={endpoint}
+  data-dev-sim={isDevSimulated ? 'true' : 'false'}
   data-opens-at={event.entryOpensAt ?? ''}
   data-opens-label={initialWindow.opensLabel ?? ''}
   data-closes-at={event.entryClosesAt ?? ''}
@@ -67,6 +70,11 @@ const initialScreen = !endpoint
 
   <!-- State 1: Active Entry Form -->
   <form id="lucky-draw-form" class="ld-form ld-panel" novalidate>
+    {isDevSimulated && (
+      <div id="ld-dev-banner" class="ld-dev-banner" role="note">
+        DEV MODE: not saving anywhere
+      </div>
+    )}
     <div id="ld-form-alert" class="ld-form-alert" role="alert" hidden></div>
 
     <div class="ld-field">
@@ -214,6 +222,7 @@ const initialScreen = !endpoint
     if (!root) return;
     var key = root.getAttribute('data-storage-key') || '';
     var endpoint = root.getAttribute('data-endpoint') || '';
+    var isDevSim = root.getAttribute('data-dev-sim') === 'true';
     try {
       if (key && window.localStorage.getItem(key) === '1') {
         root.setAttribute('data-ld-screen', 'entered');
@@ -222,7 +231,7 @@ const initialScreen = !endpoint
         return;
       }
     } catch {}
-    if (!endpoint) {
+    if (!endpoint && !isDevSim) {
       root.setAttribute('data-ld-screen', 'not-open');
       return;
     }
@@ -345,6 +354,7 @@ const initialScreen = !endpoint
   if (root && form && nameInput && mobileInput && emailInput && consentInput) {
     const slug = root.getAttribute('data-slug') || '';
     const endpoint = (root.getAttribute('data-endpoint') || '').trim();
+    const isDevSim = root.getAttribute('data-dev-sim') === 'true';
 
     if (isEventEnteredOnDevice(slug)) {
       setScreen('entered', "You're already entered");
@@ -376,7 +386,7 @@ const initialScreen = !endpoint
         return;
       }
 
-      if (!endpoint) {
+      if (!endpoint && !isDevSim) {
         setScreen('not-open');
         return;
       }
@@ -384,8 +394,7 @@ const initialScreen = !endpoint
       setLoading(true);
       const device = getOrCreateDeviceId();
       const src = getQuerySourceParam();
-
-      const result = await submitLuckyDrawEntry(endpoint, {
+      const payload = {
         name: validation.normalized.name,
         mobile: validation.normalized.mobile,
         email: validation.normalized.email,
@@ -394,7 +403,18 @@ const initialScreen = !endpoint
         ua: navigator.userAgent,
         t: pageLoadTimestamp,
         website: websiteInput?.value ?? '',
-      });
+      };
+
+      if (!endpoint && isDevSim) {
+        console.log('[LuckyDraw DEV MODE] Simulated submit (not saving anywhere):', payload);
+        await new Promise((resolve) => window.setTimeout(resolve, 800));
+        setLoading(false);
+        markEventEnteredOnDevice(slug);
+        setScreen('entered', "You're in! Good luck");
+        return;
+      }
+
+      const result = await submitLuckyDrawEntry(endpoint, payload);
 
       setLoading(false);
 
@@ -481,6 +501,22 @@ const initialScreen = !endpoint
   .ld-form {
     flex-direction: column;
     gap: 1.05rem;
+  }
+
+  .ld-dev-banner {
+    padding: 0.65rem 0.9rem;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #9A4E00;
+    background: rgba(247, 148, 29, 0.14);
+    border: 1px dashed rgba(247, 148, 29, 0.55);
+  }
+
+  :global(html[data-theme="dark"]) .ld-dev-banner {
+    color: #FFAE4A;
+    background: rgba(247, 148, 29, 0.16);
   }
 
   .ld-form-alert {
