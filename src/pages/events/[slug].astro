@@ -34,38 +34,11 @@ const mapsUrl = getEventMapsUrl(event.venue);
 const googleCalUrl = getGoogleCalendarUrl(event);
 const icsContent = buildEventIcsContent(event);
 const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsContent)}`;
-
-const pegCards = [
-  {
-    letter: 'P',
-    title: 'Plan',
-    color: '#1E4B8F',
-    desc: 'Objective platform selection, architecture blueprints, and founder-led advisory before writing code.',
-    href: '/solutions/clm',
-    linkLabel: 'Explore CLM (Contracts)',
-  },
-  {
-    letter: 'E',
-    title: 'Engineer',
-    color: '#F7941D',
-    desc: 'OutSystems speed or custom MERN engineering, built around enterprise workflows.',
-    href: '/solutions/sonakshi',
-    linkLabel: 'Explore Sonakshi Voice AI',
-  },
-  {
-    letter: 'G',
-    title: 'Govern',
-    color: '#EE4B2B',
-    desc: 'Proactive governance is key to scaling any platform / application at the pace of business.',
-    href: '/solutions/vernacular-documents',
-    linkLabel: 'Explore Vernacular Documents',
-  },
-];
 ---
 
 <BaseLayout
   title={`${event.shortTitle} | Events | Round Hole Square Peg (RHSP)`}
-  description={`RHSP is attending ${event.title} on ${formattedDate} at ${event.venue}.`}
+  description={`Team RHSP is attending ${event.title} on ${formattedDate} at ${event.venue}.`}
   noindex={true}
 >
   <Nav />
@@ -83,7 +56,7 @@ const pegCards = [
       <!-- Hero -->
       <section class="event-hero card-mastercard event-enter" aria-labelledby="event-detail-heading">
         <div class="event-hero-top">
-          <span class="eyebrow">RHSP AT</span>
+          
           <span
             class="event-status-chip"
             id="event-detail-status-chip"
@@ -92,7 +65,7 @@ const pegCards = [
           >
             {initialStatusLabel}
           </span>
-          <span class="event-role-note">RHSP is attending · Organized by {event.organizer}</span>
+          <span class="event-role-note">Organized by {event.organizer}</span>
         </div>
 
         <h1 id="event-detail-heading" class="event-detail-title">{event.title}</h1>
@@ -203,7 +176,7 @@ const pegCards = [
             id="event-share-btn"
             data-share-title={event.title}
           >
-            <Icon name="copy" size={15} />
+            <Icon name="share-2" size={15} />
             <span id="event-share-label">Share</span>
           </button>
 
@@ -239,7 +212,7 @@ const pegCards = [
           The {event.title} brings manufacturing executives together around smart manufacturing, AI, Industry 4.0, digital transformation, sustainability, operational excellence, and resilient supply chains.
         </p>
         <p class="section-copy">
-          Round Hole Square Peg (RHSP) is attending to meet manufacturing teams and discuss practical enterprise engineering. This summit is organized independently by {event.organizer}, not by RHSP.
+          Round Hole Square Peg (RHSP) is attending to meet manufacturing teams and discuss practical enterprise engineering.
         </p>
 
         {event.summitThemes && event.summitThemes.length > 0 && (
@@ -249,33 +222,6 @@ const pegCards = [
             ))}
           </ul>
         )}
-      </section>
-
-      <!-- What RHSP Brings (Plan / Engineer / Govern) -->
-      <section class="event-section event-enter" aria-labelledby="what-rhsp-brings-heading">
-        <div class="brings-header">
-          <span class="eyebrow">HOW WE HELP</span>
-          <h2 id="what-rhsp-brings-heading" class="section-heading">What RHSP brings</h2>
-        </div>
-
-        <div class="peg-brings-grid">
-          {pegCards.map((item) => (
-            <article class="peg-bring-card card-mastercard" style={`border-top: 3px solid ${item.color};`}>
-              <div class="bring-card-top">
-                <span class="bring-letter" style={`background-color: ${item.color};`} aria-hidden="true">
-                  {item.letter}
-                </span>
-                <h3 class="bring-title">{item.title}</h3>
-              </div>
-              <p class="bring-desc">{item.desc}</p>
-              <a href={item.href} class="bring-link">
-                <span>{item.linkLabel}</span>
-                <Icon name="arrow-right" size={15} />
-              </a>
-            </article>
-          ))}
-        </div>
-
         {event.rhspShowcase && event.rhspShowcase.length > 0 && (
           <ul class="showcase-list" aria-label="Featured showcase items">
             {event.rhspShowcase.map((item) => (
@@ -290,27 +236,13 @@ const pegCards = [
         <LuckyDrawCard event={event} />
       </div>
 
-      <!-- Bottom CTA & Back to Events -->
-      <section class="event-bottom-cta" aria-label="Summit follow-up">
-        <div class="bottom-cta-card">
-          <div class="bottom-cta-copy">
-            <h2 class="bottom-cta-heading">Meet us at the summit</h2>
-            <p class="bottom-cta-sub">
-              Planning to attend in Mumbai? Reach out and we will arrange time with our founders.
-            </p>
-          </div>
-          <div class="bottom-cta-actions">
-            <a href="/#contact" class="btn btn-primary event-action-btn">
-              <span>Let's talk</span>
-              <Icon name="arrow-right" size={16} />
-            </a>
-            <a href="/events" class="event-back-link">
-              <Icon name="arrow-left" size={16} />
-              <span>Back to events</span>
-            </a>
-          </div>
-        </div>
-      </section>
+      <!-- Bottom Back Link -->
+      <nav class="event-bottom-back" aria-label="Events navigation">
+        <a href="/events" class="event-back-link">
+          <Icon name="arrow-left" size={16} />
+          <span>Back to events</span>
+        </a>
+      </nav>
     </div>
   </main>
 
@@ -644,134 +576,6 @@ const pegCards = [
     background-color: var(--color-surface-alt);
     border: 1px solid var(--color-border);
     color: var(--color-text-primary);
-  }
-
-  /* What RHSP Brings (Plan / Engineer / Govern) */
-  .brings-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .peg-brings-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  @media (min-width: 768px) {
-    .peg-brings-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.15rem;
-    }
-  }
-
-  .peg-bring-card {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 18px;
-    padding: 1.25rem 1.35rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-    box-shadow: var(--shadow-subtle);
-  }
-
-  .bring-card-top {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-  }
-
-  .bring-letter {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 800;
-    color: #FFFFFF;
-    flex-shrink: 0;
-  }
-
-  .bring-title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--color-text-primary);
-    margin: 0;
-  }
-
-  .bring-desc {
-    font-size: var(--fs-sm);
-    line-height: 1.55;
-    color: var(--color-text-secondary);
-    margin: 0;
-    flex: 1;
-  }
-
-  .bring-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 50px;
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    color: var(--brand-blue-text, #1E4B8F);
-    text-decoration: none;
-  }
-
-  :global(html[data-theme="dark"]) .bring-link {
-    color: var(--brand-blue-on-dark, #6FA3F5);
-  }
-
-  .bring-link:hover,
-  .bring-link:focus-visible {
-    color: #F7941D;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  /* Bottom CTA */
-  .bottom-cta-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 1.25rem;
-    padding: clamp(1.35rem, 3.5vw, 2rem);
-    border-radius: 22px;
-    background-color: var(--color-surface-alt);
-    border: 1px solid var(--color-border);
-  }
-
-  @media (min-width: 768px) {
-    .bottom-cta-card {
-      flex-direction: row;
-      align-items: center;
-    }
-  }
-
-  .bottom-cta-heading {
-    font-size: clamp(1.25rem, 2.4vw, 1.5rem);
-    font-weight: 700;
-    color: var(--color-text-primary);
-    margin: 0 0 0.3rem 0;
-  }
-
-  .bottom-cta-sub {
-    font-size: var(--fs-sm);
-    color: var(--color-text-secondary);
-    margin: 0;
-    line-height: 1.5;
-  }
-
-  .bottom-cta-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.25rem;
-    flex-shrink: 0;
   }
 
   @media (prefers-reduced-motion: no-preference) {

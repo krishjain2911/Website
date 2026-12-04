@@ -42,7 +42,8 @@ interface Props {
     | 'bookmark'
     | 'folder-git-2'
     | 'cloud'
-    | 'server';
+    | 'server'
+    | 'share-2';
   size?: number | string;
   strokeWidth?: number | string;
   class?: string;
@@ -344,6 +345,16 @@ const {
       <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
       <line x1="6" x2="6.01" y1="6" y2="6" />
       <line x1="6" x2="6.01" y1="18" y2="18" />
+    </>
+  )}
+
+  {name === 'share-2' && (
+    <>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+      <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
     </>
   )}
 
