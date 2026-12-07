@@ -200,6 +200,7 @@ const orgSchema = {
       <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
     )}
     <script defer src="/rhsp-track.js"></script>
+    <slot name="head" />
   </head>
   <body>
     <!-- Accessibility Skip Link -->

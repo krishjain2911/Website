@@ -1,0 +1,931 @@
+---
+import '../../../styles/global.css';
+import LogoMark from '../../../components/brand/LogoMark.astro';
+import { events, type EventItem } from '../../../events/config';
+import { LIVE_POLLS } from '../../../events/luckyDraw';
+
+export function getStaticPaths() {
+  return events.map((event) => ({
+    params: { slug: event.slug },
+    props: { event },
+  }));
+}
+
+interface Props {
+  event: EventItem;
+}
+
+const { event } = Astro.props;
+const sheetEndpoint = (
+  import.meta.env.NEXT_PUBLIC_SHEET_URL ??
+  process.env.NEXT_PUBLIC_SHEET_URL ??
+  ''
+).trim();
+const liveKey = (
+  import.meta.env.PUBLIC_LIVE_KEY ??
+  process.env.PUBLIC_LIVE_KEY ??
+  ''
+).trim();
+---
+
+<!doctype html>
+<html lang="en" data-theme="light" data-live-auth={liveKey ? 'pending' : 'granted'}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Room Check | {event.shortTitle} | RHSP</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      href="/fonts/raleway-latin-var.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!-- Theme Inline Script (Matches BaseLayout.astro) -->
+    <script is:inline>
+      (function () {
+        try {
+          const urlTheme = new URLSearchParams(window.location.search).get('theme');
+          if (urlTheme === 'dark' || urlTheme === 'light') {
+            document.documentElement.setAttribute('data-theme', urlTheme);
+            return;
+          }
+          const stored = localStorage.getItem('rhsp-theme');
+          if (stored === 'dark' || stored === 'light') {
+            document.documentElement.setAttribute('data-theme', stored);
+          } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script is:inline define:vars={{ liveKey }}>
+      (function () {
+        if (!liveKey) {
+          document.documentElement.setAttribute('data-live-auth', 'granted');
+          return;
+        }
+        try {
+          var provided = new URLSearchParams(window.location.search).get('key') || '';
+          document.documentElement.setAttribute(
+            'data-live-auth',
+            provided === liveKey ? 'granted' : 'denied',
+          );
+        } catch {
+          document.documentElement.setAttribute('data-live-auth', 'denied');
+        }
+      })();
+    </script>
+  </head>
+  <body class="live-body">
+    <!-- Optional PUBLIC_LIVE_KEY mismatch screen -->
+    <main class="live-not-found" id="live-not-found">
+      <p>Not found</p>
+    </main>
+
+    <!-- Projector-First 16:9 Live Room Check Stage (Site Theme & Tokens) -->
+    <main
+      id="live-stage"
+      class="live-stage"
+      data-active-question="1"
+      data-endpoint={sheetEndpoint}
+      data-has-key-gate={liveKey ? '1' : '0'}
+    >
+      <div class="live-frame">
+        <!-- Top Bar: Real Site Logo Left + Quiet Secondary Controls Right -->
+        <header class="live-topbar">
+          <div class="live-brand-cluster">
+            <a href="/" class="brand-logo-link live-logo-link" aria-label="Round Hole Square Peg (RHSP)">
+              <LogoMark size="md" showText={true} />
+            </a>
+
+            <span id="live-demo-badge" class="live-status-chip live-demo-badge" hidden>DEMO</span>
+
+            <span
+              id="live-reconnecting-badge"
+              class="live-status-chip live-reconnecting-badge"
+              role="status"
+              aria-live="polite"
+              hidden
+            >
+              <span class="live-reconnecting-dot" aria-hidden="true"></span>
+              <span>reconnecting</span>
+            </span>
+          </div>
+
+          <div class="live-controls" role="toolbar" aria-label="Presentation controls">
+            <div class="live-tabs" role="tablist" aria-label="Poll questions">
+              {LIVE_POLLS.map((poll) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`live-tab-${poll.index}`}
+                  class="btn btn-secondary btn-pill-sm live-tab-btn"
+                  data-question-tab={poll.index}
+                  aria-selected={poll.index === 1 ? 'true' : 'false'}
+                  aria-controls={`live-panel-${poll.index}`}
+                >
+                  <span>{poll.index}. {poll.tabLabel.replace(/^0[12]\s·\s/, '')}</span>
+                </button>
+              ))}
+            </div>
+
+            <div class="live-utility-btns">
+              <button
+                type="button"
+                id="live-auto-btn"
+                class="btn btn-secondary btn-pill-sm live-util-btn"
+                aria-pressed="false"
+                title="Toggle 15s auto-rotate (A)"
+              >
+                <span class="live-util-dot" aria-hidden="true"></span>
+                <span>Auto</span>
+              </button>
+
+              <button
+                type="button"
+                id="live-fullscreen-btn"
+                class="btn btn-secondary btn-pill-sm live-util-btn"
+                aria-pressed="false"
+                title="Toggle fullscreen (F)"
+              >
+                <span>Fullscreen</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Event Name + Page Heading -->
+        <div class="live-hero-header" role="region" aria-label="Live Room Check">
+          <span class="eyebrow live-event-eyebrow">{event.title}</span>
+          <h1 class="live-title">Live Room Check: Your AI Readiness</h1>
+        </div>
+
+        <!-- Single Card Containing the Active Question & Bars -->
+        <div class="live-questions-wrap" aria-live="polite">
+          {LIVE_POLLS.map((poll) => (
+            <article
+              id={`live-panel-${poll.index}`}
+              class="live-question-card card-mastercard"
+              role="tabpanel"
+              aria-labelledby={`live-tab-${poll.index}`}
+              hidden={poll.index !== 1}
+            >
+              <div class="live-q-header">
+                <div class="live-q-heading-group">
+                  <span class="live-q-step">Question {poll.index} of {LIVE_POLLS.length}</span>
+                  <h2 class="live-q-title">{poll.question}</h2>
+                </div>
+
+                <div class="live-q-meta">
+                  <span
+                    id={`live-waiting-${poll.index}`}
+                    class="live-waiting-pill"
+                  >
+                    Waiting for votes...
+                  </span>
+                  <span class="live-total-caption tabular-nums">
+                    TOTAL VOTES: <span id={`live-total-${poll.index}`}>0</span>
+                  </span>
+                </div>
+              </div>
+
+              <ul class="live-options-list">
+                {poll.options.map((opt) => (
+                  <li class="live-option-row" data-option-id={opt.id}>
+                    <div class="live-option-top">
+                      <span class="live-option-label">{opt.label}</span>
+                      <span class="live-option-stat tabular-nums" data-stat-for={opt.id}>
+                        <span class="live-stat-pct">0%</span>
+                        <span class="live-stat-count">(0)</span>
+                      </span>
+                    </div>
+                    <div class="live-bar-track" aria-hidden="true">
+                      <div
+                        class="live-bar-fill"
+                        data-bar-for={opt.id}
+                        style="width: 0%;"
+                      ></div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+
+        <!-- Quiet Footer Key Hint -->
+        <footer class="live-footer">
+          <span>{event.shortTitle}</span>
+          <span class="live-footer-keys">
+            Keys: 1 / 2 or ← → switch · A auto · F fullscreen
+          </span>
+        </footer>
+      </div>
+    </main>
+
+    <script>
+      import {
+        LIVE_POLLS,
+        computePollPercentages,
+        createEmptyLiveResults,
+        fetchLivePollResults,
+        type LivePollResults,
+      } from '../../../events/luckyDraw';
+
+      const authState = document.documentElement.getAttribute('data-live-auth');
+      if (authState !== 'denied') {
+        const stage = document.getElementById('live-stage');
+        const demoBadge = document.getElementById('live-demo-badge');
+        const reconnectingBadge = document.getElementById('live-reconnecting-badge');
+        const autoBtn = document.getElementById('live-auto-btn') as HTMLButtonElement | null;
+        const fullscreenBtn = document.getElementById(
+          'live-fullscreen-btn',
+        ) as HTMLButtonElement | null;
+        const tabBtns = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('[data-question-tab]'),
+        );
+
+        const params = new URLSearchParams(window.location.search);
+        const isDemoMode = params.get('demo') === '1';
+        const endpoint = (stage?.getAttribute('data-endpoint') || '').trim();
+        const prefersReducedMotion =
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+        let activeQuestion: 1 | 2 = 1;
+        let autoRotate = false;
+        let autoTimerId: number | null = null;
+        let pollTimerId: number | null = null;
+        let demoTimerId: number | null = null;
+        let isFetching = false;
+
+        let lastGoodData: LivePollResults = createEmptyLiveResults();
+        if (isDemoMode) {
+          lastGoodData = {
+            ok: true,
+            total: 42,
+            poll1: { p1_exploring: 14, p1_pilot: 20, p1_production: 8 },
+            poll2: { p2_supply: 11, p2_shopfloor: 15, p2_backoffice: 10, p2_quality: 6 },
+          };
+          if (demoBadge) demoBadge.hidden = false;
+        }
+
+        // Track rendered values per option/total for smooth numeric count-up
+        const displayedValues: Record<string, number> = {};
+        const tweenFrames: Record<string, number> = {};
+
+        function animateNumber(
+          key: string,
+          targetVal: number,
+          onUpdate: (val: number) => void,
+          durationMs: number = 420,
+        ) {
+          const prev = displayedValues[key] ?? targetVal;
+          if (tweenFrames[key]) {
+            window.cancelAnimationFrame(tweenFrames[key]);
+            delete tweenFrames[key];
+          }
+          if (prefersReducedMotion || prev === targetVal) {
+            displayedValues[key] = targetVal;
+            onUpdate(targetVal);
+            return;
+          }
+          const start = performance.now();
+          const step = (now: number) => {
+            const elapsed = now - start;
+            const t = Math.min(1, elapsed / durationMs);
+            const eased = 1 - Math.pow(1 - t, 3);
+            const current = Math.round(prev + (targetVal - prev) * eased);
+            displayedValues[key] = current;
+            onUpdate(current);
+            if (t < 1) {
+              tweenFrames[key] = window.requestAnimationFrame(step);
+            } else {
+              displayedValues[key] = targetVal;
+              onUpdate(targetVal);
+              delete tweenFrames[key];
+            }
+          };
+          tweenFrames[key] = window.requestAnimationFrame(step);
+        }
+
+        function setReconnecting(reconnecting: boolean) {
+          if (reconnectingBadge) {
+            reconnectingBadge.hidden = !reconnecting;
+          }
+        }
+
+        function renderResults(data: LivePollResults) {
+          for (const poll of LIVE_POLLS) {
+            const countsMap = data[poll.key] as Record<string, number>;
+            const counts = poll.options.map((opt) => countsMap[opt.id] ?? 0);
+            const { total, percentages } = computePollPercentages(counts);
+
+            const totalEl = document.getElementById(`live-total-${poll.index}`);
+            const waitingEl = document.getElementById(`live-waiting-${poll.index}`);
+            if (waitingEl) {
+              waitingEl.hidden = total > 0;
+            }
+            if (totalEl) {
+              animateNumber(`total-${poll.index}`, total, (val) => {
+                totalEl.textContent = String(val);
+              });
+            }
+
+            poll.options.forEach((opt, idx) => {
+              const targetCount = counts[idx] ?? 0;
+              const targetPct = percentages[idx] ?? 0;
+              const statEl = document.querySelector<HTMLElement>(`[data-stat-for="${opt.id}"]`);
+              const pctEl = statEl?.querySelector<HTMLElement>('.live-stat-pct');
+              const cntEl = statEl?.querySelector<HTMLElement>('.live-stat-count');
+              const barEl = document.querySelector<HTMLElement>(`[data-bar-for="${opt.id}"]`);
+
+              if (barEl) {
+                barEl.style.width = `${targetPct}%`;
+              }
+              if (pctEl) {
+                animateNumber(`pct-${opt.id}`, targetPct, (val) => {
+                  pctEl.textContent = `${val}%`;
+                });
+              }
+              if (cntEl) {
+                animateNumber(`cnt-${opt.id}`, targetCount, (val) => {
+                  cntEl.textContent = `(${val})`;
+                });
+              }
+            });
+          }
+        }
+
+        function switchQuestion(next: 1 | 2) {
+          activeQuestion = next;
+          if (stage) {
+            stage.setAttribute('data-active-question', String(next));
+          }
+          for (const poll of LIVE_POLLS) {
+            const panel = document.getElementById(`live-panel-${poll.index}`);
+            const tab = document.getElementById(`live-tab-${poll.index}`);
+            const isActive = poll.index === next;
+            if (panel) panel.hidden = !isActive;
+            if (tab) tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          }
+        }
+
+        function toggleAutoRotate(force?: boolean) {
+          autoRotate = force !== undefined ? force : !autoRotate;
+          if (autoBtn) {
+            autoBtn.setAttribute('aria-pressed', autoRotate ? 'true' : 'false');
+          }
+          if (autoTimerId !== null) {
+            window.clearInterval(autoTimerId);
+            autoTimerId = null;
+          }
+          if (autoRotate) {
+            autoTimerId = window.setInterval(() => {
+              switchQuestion(activeQuestion === 1 ? 2 : 1);
+            }, 15000);
+          }
+        }
+
+        async function toggleFullscreen() {
+          try {
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+            } else {
+              await document.exitFullscreen();
+            }
+          } catch {
+            // Fullscreen API unavailable or blocked
+          }
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+          if (fullscreenBtn) {
+            fullscreenBtn.setAttribute(
+              'aria-pressed',
+              document.fullscreenElement ? 'true' : 'false',
+            );
+          }
+        });
+
+        tabBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const q = Number(btn.getAttribute('data-question-tab'));
+            if (q === 1 || q === 2) switchQuestion(q);
+          });
+        });
+
+        autoBtn?.addEventListener('click', () => toggleAutoRotate());
+        fullscreenBtn?.addEventListener('click', () => {
+          void toggleFullscreen();
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          const tag = (e.target as HTMLElement | null)?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+          if (e.key === '1') {
+            switchQuestion(1);
+          } else if (e.key === '2') {
+            switchQuestion(2);
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            switchQuestion(activeQuestion === 1 ? 2 : 1);
+          } else if (e.key === 'f' || e.key === 'F') {
+            e.preventDefault();
+            void toggleFullscreen();
+          } else if (e.key === 'a' || e.key === 'A') {
+            e.preventDefault();
+            toggleAutoRotate();
+          }
+        });
+
+        async function pollOnce() {
+          if (isDemoMode || document.hidden || isFetching) return;
+          isFetching = true;
+          const next = await fetchLivePollResults(endpoint || undefined);
+          isFetching = false;
+          if (next) {
+            lastGoodData = next;
+            setReconnecting(false);
+            renderResults(lastGoodData);
+          } else {
+            setReconnecting(true);
+          }
+        }
+
+        function startPolling() {
+          if (pollTimerId !== null) window.clearInterval(pollTimerId);
+          if (isDemoMode) return;
+          void pollOnce();
+          pollTimerId = window.setInterval(() => {
+            void pollOnce();
+          }, 3000);
+        }
+
+        function startDemoLoop() {
+          if (demoTimerId !== null) window.clearInterval(demoTimerId);
+          renderResults(lastGoodData);
+          demoTimerId = window.setInterval(() => {
+            if (document.hidden) return;
+            const p1Keys = ['p1_exploring', 'p1_pilot', 'p1_production'] as const;
+            const p2Keys = ['p2_supply', 'p2_shopfloor', 'p2_backoffice', 'p2_quality'] as const;
+            const k1 = p1Keys[Math.floor(Math.random() * p1Keys.length)];
+            const k2 = p2Keys[Math.floor(Math.random() * p2Keys.length)];
+            lastGoodData.poll1[k1] += Math.random() < 0.7 ? 1 : 2;
+            lastGoodData.poll2[k2] += Math.random() < 0.7 ? 1 : 2;
+            lastGoodData.total =
+              lastGoodData.poll1.p1_exploring +
+              lastGoodData.poll1.p1_pilot +
+              lastGoodData.poll1.p1_production;
+            renderResults(lastGoodData);
+          }, 1000);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && !isDemoMode) {
+            void pollOnce();
+          }
+        });
+
+        // Initial paint
+        renderResults(lastGoodData);
+        if (isDemoMode) {
+          startDemoLoop();
+        } else {
+          startPolling();
+        }
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  .live-body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  :global(html[data-live-auth="denied"]) .live-stage,
+  :global(html[data-live-auth="pending"]) .live-stage {
+    display: none;
+  }
+
+  .live-not-found {
+    display: none;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--fs-body);
+    color: var(--color-text-muted);
+  }
+
+  :global(html[data-live-auth="denied"]) .live-not-found {
+    display: flex;
+  }
+
+  .live-stage {
+    min-height: 100vh;
+    width: 100%;
+    background-color: var(--color-bg);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .live-frame {
+    flex: 1;
+    width: 100%;
+    max-width: 1760px;
+    margin: 0 auto;
+    padding: clamp(1rem, 2.2vh, 2rem) clamp(1.25rem, 3.8vw, 4.5rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(0.85rem, 1.8vh, 1.5rem);
+  }
+
+  /* Topbar */
+  .live-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.85rem 1.25rem;
+  }
+
+  .live-brand-cluster {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .live-logo-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    border-radius: 8px;
+  }
+
+  .live-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.24rem 0.65rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .live-demo-badge {
+    background: rgba(247, 148, 29, 0.14);
+    color: #9A4E00;
+    border: 1px solid rgba(247, 148, 29, 0.4);
+  }
+
+  :global(html[data-theme="dark"]) .live-demo-badge {
+    color: #FFAE4A;
+    background: rgba(247, 148, 29, 0.18);
+  }
+
+  .live-demo-badge[hidden],
+  .live-reconnecting-badge[hidden] {
+    display: none;
+  }
+
+  .live-reconnecting-badge {
+    background-color: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .live-reconnecting-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #F7941D;
+    animation: livePulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes livePulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.35;
+      transform: scale(0.8);
+    }
+  }
+
+  /* Quiet Secondary / Ghost Controls */
+  .live-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .live-tabs,
+  .live-utility-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .live-tab-btn,
+  .live-util-btn {
+    min-height: 36px;
+    padding: 0 0.9rem;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    border-color: var(--color-border);
+    background-color: transparent;
+  }
+
+  :global(html[data-theme="dark"]) .live-tab-btn,
+  :global(html[data-theme="dark"]) .live-util-btn {
+    color: var(--color-text-muted);
+    border-color: var(--color-border);
+    background-color: transparent;
+  }
+
+  .live-tab-btn:hover,
+  .live-util-btn:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-hover, var(--color-text-muted));
+    background-color: var(--color-surface-hover);
+    transform: none;
+    box-shadow: none;
+  }
+
+  :global(html[data-theme="dark"]) .live-tab-btn:hover,
+  :global(html[data-theme="dark"]) .live-util-btn:hover {
+    color: var(--color-text-primary);
+    border-color: rgba(255, 255, 255, 0.24);
+    background-color: var(--color-surface-hover);
+    box-shadow: none;
+  }
+
+  .live-tab-btn[aria-selected="true"],
+  .live-util-btn[aria-pressed="true"],
+  :global(html[data-theme="dark"]) .live-tab-btn[aria-selected="true"],
+  :global(html[data-theme="dark"]) .live-util-btn[aria-pressed="true"] {
+    color: var(--color-text-primary);
+    border-color: var(--color-brand-primary);
+    background-color: var(--color-surface-alt);
+  }
+
+  .live-util-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--color-text-muted);
+  }
+
+  .live-util-btn[aria-pressed="true"] .live-util-dot {
+    background-color: var(--color-brand-primary);
+  }
+
+  /* Header Block (Matches Event & Lucky Draw Pages) */
+  .live-hero-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .live-event-eyebrow {
+    margin-bottom: 0;
+  }
+
+  .live-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: clamp(2rem, 3.6vw, 4.4rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--color-text-primary);
+    max-width: none;
+  }
+
+  /* Single Question Card (Matches .ld-card & .card-mastercard) */
+  .live-questions-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .live-question-card {
+    width: 100%;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid #F7941D;
+    border-radius: 24px;
+    padding: clamp(1.25rem, 2.5vh, 2.25rem) clamp(1.35rem, 2.8vw, 2.75rem);
+    box-shadow: var(--shadow-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1rem, 2vh, 1.65rem);
+    overflow: visible;
+  }
+
+  .live-question-card:hover,
+  :global(html[data-theme="dark"]) .live-question-card:hover {
+    transform: none;
+    border-color: var(--color-border);
+    border-top-color: #F7941D;
+    box-shadow: var(--shadow-subtle);
+  }
+
+  .live-question-card[hidden] {
+    display: none;
+  }
+
+  .live-q-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.85rem 2rem;
+  }
+
+  .live-q-heading-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    flex: 1 1 520px;
+  }
+
+  .live-q-step {
+    font-family: var(--font-sans);
+    font-size: clamp(0.8rem, 0.9vw, 0.95rem);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    line-height: 1.3;
+  }
+
+  .live-q-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: clamp(1.4rem, 2.3vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--color-text-primary);
+    max-width: none;
+  }
+
+  .live-q-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .live-waiting-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+
+  .live-waiting-pill[hidden] {
+    display: none;
+  }
+
+  .live-total-caption {
+    font-family: var(--font-sans);
+    font-size: clamp(0.875rem, 1vw, 1.05rem);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+
+  /* Option Rows (Matches .ld-input / .ld-poll-option family, scaled for projector) */
+  .live-options-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.75rem, 1.35vh, 1.1rem);
+  }
+
+  .live-option-row {
+    padding: clamp(0.9rem, 1.5vh, 1.35rem) clamp(1.1rem, 2vw, 1.75rem);
+    border-radius: 16px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-alt);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.55rem, 1vh, 0.85rem);
+  }
+
+  :global(html[data-theme="dark"]) .live-option-row {
+    background-color: var(--color-bg-alt, #131417);
+  }
+
+  .live-option-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .live-option-label {
+    font-family: var(--font-sans);
+    font-size: clamp(1.15rem, 2vw, 2.35rem);
+    font-weight: 600;
+    line-height: 1.28;
+    color: var(--color-text-primary);
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: break-word;
+  }
+
+  .live-option-stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-family: var(--font-sans);
+  }
+
+  .live-stat-pct {
+    font-size: clamp(1.25rem, 2.15vw, 2.5rem);
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .live-stat-count {
+    font-size: clamp(1rem, 1.55vw, 1.75rem);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+
+  /* Progress Bars (Neutral track + single brand accent token for both questions) */
+  .live-bar-track {
+    width: 100%;
+    height: clamp(18px, 2.3vh, 28px);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-hover);
+    border: 1px solid var(--color-border-subtle);
+    overflow: hidden;
+  }
+
+  :global(html[data-theme="dark"]) .live-bar-track {
+    background-color: var(--color-surface-raised, #22232A);
+  }
+
+  .live-bar-fill {
+    height: 100%;
+    min-width: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-brand-primary);
+    transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Quiet Footer */
+  .live-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .live-bar-fill,
+    .live-reconnecting-dot {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>

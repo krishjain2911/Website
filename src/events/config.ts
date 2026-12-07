@@ -24,7 +24,11 @@ export interface EventItem {
 }
 
 export function getLuckyDrawStorageKey(slug: string): string {
-  return `rhsp:ld:${slug}`;
+  return `rhsp_entered:${slug}`;
+}
+
+export function getLegacyLuckyDrawStorageKeys(slug: string): string[] {
+  return ['rhsp_entered', `rhsp:ld:${slug}`];
 }
 
 export function formatEntryOpenDateTime(isoDateTime: string): string {

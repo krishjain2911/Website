@@ -1,4 +1,4 @@
-import { getLuckyDrawStorageKey } from './config';
+import { getLegacyLuckyDrawStorageKeys, getLuckyDrawStorageKey } from './config';
 
 export const POLL_1_OPTIONS = [
   { id: 'p1_exploring', label: 'Exploring & Evaluating Use Cases' },
@@ -52,7 +52,6 @@ export type LuckyDrawOutcome =
   | { outcome: 'server' };
 
 export const DEVICE_STORAGE_KEY = 'rhsp_device';
-export const ENTERED_STORAGE_KEY = 'rhsp_entered';
 const SUBMIT_TIMEOUT_MS = 10000;
 
 const VALID_POLL1_IDS = new Set<string>(POLL_1_OPTIONS.map((o) => o.id));
@@ -224,10 +223,20 @@ export async function submitEntry(
 
 export function isEventEnteredOnDevice(slug: string): boolean {
   try {
-    return (
-      window.localStorage.getItem(ENTERED_STORAGE_KEY) === '1' ||
-      window.localStorage.getItem(getLuckyDrawStorageKey(slug)) === '1'
-    );
+    const primaryKey = getLuckyDrawStorageKey(slug);
+    if (window.localStorage.getItem(primaryKey) === '1') {
+      return true;
+    }
+    // Fallback read for legacy keys once; migrate to the per-event key if present
+    for (const legacyKey of getLegacyLuckyDrawStorageKeys(slug)) {
+      if (window.localStorage.getItem(legacyKey) === '1') {
+        try {
+          window.localStorage.setItem(primaryKey, '1');
+        } catch {}
+        return true;
+      }
+    }
+    return false;
   } catch {
     return false;
   }
@@ -235,11 +244,167 @@ export function isEventEnteredOnDevice(slug: string): boolean {
 
 export function markEventEnteredOnDevice(slug: string): void {
   try {
-    window.localStorage.setItem(ENTERED_STORAGE_KEY, '1');
     if (slug) {
       window.localStorage.setItem(getLuckyDrawStorageKey(slug), '1');
     }
   } catch {
     // Ignore storage errors in restricted browsing contexts
+  }
+}
+
+export function clearEventEnteredOnDevice(slug: string): void {
+  try {
+    if (slug) {
+      window.localStorage.removeItem(getLuckyDrawStorageKey(slug));
+    }
+    for (const legacyKey of getLegacyLuckyDrawStorageKeys(slug)) {
+      window.localStorage.removeItem(legacyKey);
+    }
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
+}
+
+export interface LivePollQuestion {
+  index: 1 | 2;
+  key: 'poll1' | 'poll2';
+  tabLabel: string;
+  shortCode: string;
+  question: string;
+  accent: 'cyan' | 'orange';
+  options: ReadonlyArray<{ id: string; label: string }>;
+}
+
+/** Shared question titles, option IDs, and labels consumed by the live room display. */
+export const LIVE_POLLS: readonly [LivePollQuestion, LivePollQuestion] = [
+  {
+    index: 1,
+    key: 'poll1',
+    tabLabel: '01 · AI Journey',
+    shortCode: 'QUESTION 01',
+    question: 'Where are you currently in your AI journey?',
+    accent: 'cyan',
+    options: POLL_1_OPTIONS,
+  },
+  {
+    index: 2,
+    key: 'poll2',
+    tabLabel: '02 · Agentic Impact',
+    shortCode: 'QUESTION 02',
+    question: 'Where do you expect Agentic AI to drive highest impact?',
+    accent: 'orange',
+    options: POLL_2_OPTIONS,
+  },
+] as const;
+
+export interface LivePollResults {
+  ok: true;
+  total: number;
+  poll1: Record<Poll1OptionId, number>;
+  poll2: Record<Poll2OptionId, number>;
+}
+
+function toSafeCount(val: unknown): number {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.floor(n);
+}
+
+/** Return an empty zeroed LivePollResults snapshot. */
+export function createEmptyLiveResults(): LivePollResults {
+  return {
+    ok: true,
+    total: 0,
+    poll1: {
+      p1_exploring: 0,
+      p1_pilot: 0,
+      p1_production: 0,
+    },
+    poll2: {
+      p2_supply: 0,
+      p2_shopfloor: 0,
+      p2_backoffice: 0,
+      p2_quality: 0,
+    },
+  };
+}
+
+/** Validate and normalize a GET ?action=results response, or return null on failure. */
+export function parseLivePollResults(rawData: unknown): LivePollResults | null {
+  if (!rawData || typeof rawData !== 'object') return null;
+  const data = rawData as Record<string, unknown>;
+  if (data.ok !== true) return null;
+
+  const rawPoll1 = (data.poll1 && typeof data.poll1 === 'object' ? data.poll1 : {}) as Record<
+    string,
+    unknown
+  >;
+  const rawPoll2 = (data.poll2 && typeof data.poll2 === 'object' ? data.poll2 : {}) as Record<
+    string,
+    unknown
+  >;
+
+  return {
+    ok: true,
+    total: toSafeCount(data.total),
+    poll1: {
+      p1_exploring: toSafeCount(rawPoll1.p1_exploring),
+      p1_pilot: toSafeCount(rawPoll1.p1_pilot),
+      p1_production: toSafeCount(rawPoll1.p1_production),
+    },
+    poll2: {
+      p2_supply: toSafeCount(rawPoll2.p2_supply),
+      p2_shopfloor: toSafeCount(rawPoll2.p2_shopfloor),
+      p2_backoffice: toSafeCount(rawPoll2.p2_backoffice),
+      p2_quality: toSafeCount(rawPoll2.p2_quality),
+    },
+  };
+}
+
+/** Compute rounded percentages in option order; returns 0% for every option when total is 0. */
+export function computePollPercentages(counts: readonly number[]): {
+  total: number;
+  percentages: number[];
+} {
+  const total = counts.reduce((sum, n) => sum + toSafeCount(n), 0);
+  if (total <= 0) {
+    return { total: 0, percentages: counts.map(() => 0) };
+  }
+  return {
+    total,
+    percentages: counts.map((n) => Math.round((toSafeCount(n) / total) * 100)),
+  };
+}
+
+/** Fetch live poll counts directly from Apps Script (?action=results) with no custom headers. */
+export async function fetchLivePollResults(
+  endpointOverride?: string,
+  timeoutMs: number = 8000,
+): Promise<LivePollResults | null> {
+  const endpoint = (endpointOverride ?? import.meta.env.NEXT_PUBLIC_SHEET_URL ?? '').trim();
+  if (!endpoint) return null;
+
+  const sep = endpoint.includes('?') ? '&' : '?';
+  const url = `${endpoint}${sep}action=results`;
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timerId = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      redirect: 'follow',
+      cache: 'no-store',
+      signal: controller?.signal,
+    });
+    if (!response.ok) return null;
+    const parsed = await response.json().catch(() => null);
+    return parseLivePollResults(parsed);
+  } catch {
+    return null;
+  } finally {
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+    }
   }
 }

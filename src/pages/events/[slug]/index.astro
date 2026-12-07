@@ -53,6 +53,24 @@ const initialDisabledLabel = initialBeforeOpen
   description={`Team RHSP is attending ${event.title} on ${formattedDate} at ${event.venue}.`}
   noindex={true}
 >
+  <script
+    is:inline
+    slot="head"
+    define:vars={{ luckyDrawStorageKey, eventSlug: event.slug }}
+  >
+    (function () {
+      try {
+        var ls = window.localStorage;
+        if (
+          ls.getItem(luckyDrawStorageKey) === '1' ||
+          ls.getItem('rhsp_entered') === '1' ||
+          ls.getItem('rhsp:ld:' + eventSlug) === '1'
+        ) {
+          document.documentElement.setAttribute('data-entered', '1');
+        }
+      } catch {}
+    })();
+  </script>
   <Nav />
 
   <main id="main-content" tabindex="-1" class="event-detail-main">
@@ -92,6 +110,7 @@ const initialDisabledLabel = initialBeforeOpen
         <div
           class="lucky-draw-hero-cta"
           id="lucky-draw-hero-cta"
+          data-slug={event.slug}
           data-storage-key={luckyDrawStorageKey}
           data-opens-at={event.entryOpensAt ?? ''}
           data-opens-label={initialWindow.opensLabel ?? ''}
@@ -99,7 +118,7 @@ const initialDisabledLabel = initialBeforeOpen
         >
           <a
             href={luckyDrawHref}
-            class="lucky-draw-cta-btn"
+            class="lucky-draw-cta-btn ld-cta"
             id="lucky-draw-hero-link"
             hidden={initialWindow.state !== 'open'}
           >
@@ -110,7 +129,7 @@ const initialDisabledLabel = initialBeforeOpen
 
           <button
             type="button"
-            class="lucky-draw-cta-btn is-disabled"
+            class="lucky-draw-cta-btn is-disabled ld-cta"
             id="lucky-draw-hero-disabled"
             disabled
             aria-disabled="true"
@@ -119,6 +138,16 @@ const initialDisabledLabel = initialBeforeOpen
             <Icon name="sparkles" size={18} />
             <span id="lucky-draw-hero-disabled-label">{initialDisabledLabel}</span>
           </button>
+
+          <div class="ld-entered" id="lucky-draw-hero-entered">
+            <div class="ld-entered-pill" aria-disabled="true">
+              <Icon name="check" size={18} />
+              <span>You're already in the draw</span>
+            </div>
+            <a href={luckyDrawHref} class="ld-view-entry-link" id="lucky-draw-hero-view">
+              View my entry
+            </a>
+          </div>
         </div>
 
         <!-- 3 Tidy Fact Cards (+ optional Time / Booth cards only when configured) -->
@@ -302,7 +331,7 @@ const initialDisabledLabel = initialBeforeOpen
     <div class="lucky-draw-sticky-bar" id="lucky-draw-sticky-bar" aria-hidden="true">
       <a
         href={luckyDrawHref}
-        class="lucky-draw-cta-btn lucky-draw-sticky-btn"
+        class="lucky-draw-cta-btn lucky-draw-sticky-btn ld-cta"
         id="lucky-draw-sticky-link"
         tabindex="-1"
         hidden={initialWindow.state !== 'open'}
@@ -314,7 +343,7 @@ const initialDisabledLabel = initialBeforeOpen
 
       <button
         type="button"
-        class="lucky-draw-cta-btn lucky-draw-sticky-btn is-disabled"
+        class="lucky-draw-cta-btn lucky-draw-sticky-btn is-disabled ld-cta"
         id="lucky-draw-sticky-disabled"
         disabled
         aria-disabled="true"
@@ -324,6 +353,21 @@ const initialDisabledLabel = initialBeforeOpen
         <Icon name="sparkles" size={17} />
         <span id="lucky-draw-sticky-disabled-label">{initialDisabledLabel}</span>
       </button>
+
+      <div class="ld-entered ld-entered-sticky" id="lucky-draw-sticky-entered">
+        <div class="ld-entered-pill is-sticky" aria-disabled="true">
+          <Icon name="check" size={17} />
+          <span>You're already in the draw</span>
+        </div>
+        <a
+          href={luckyDrawHref}
+          class="ld-view-entry-link"
+          id="lucky-draw-sticky-view"
+          tabindex="-1"
+        >
+          View my entry
+        </a>
+      </div>
     </div>
   </main>
 
@@ -585,6 +629,106 @@ const initialDisabledLabel = initialBeforeOpen
     background-color: #0F5C3B;
     color: #FFFFFF;
     transform: translateY(0) scale(0.985);
+  }
+
+  .ld-entered {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.65rem;
+    margin: 0;
+  }
+
+  .ld-entered-sticky {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem 0.65rem;
+  }
+
+  :global(html[data-entered="1"]) .ld-cta {
+    display: none !important;
+  }
+
+  :global(html[data-entered="1"]) .ld-entered {
+    display: flex;
+  }
+
+  .ld-entered-pill[aria-disabled="true"] {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 54px;
+    margin: 0;
+    padding: 0.75rem 1.05rem;
+    border-radius: var(--radius-pill);
+    background-color: rgba(22, 121, 79, 0.1);
+    border: 1px solid rgba(22, 121, 79, 0.32);
+    color: #0F5C3B;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    opacity: 1 !important;
+    cursor: default;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  @media (min-width: 680px) {
+    .ld-entered {
+      gap: 0.65rem 1rem;
+    }
+
+    .ld-entered-pill[aria-disabled="true"] {
+      gap: 0.55rem;
+      min-width: 270px;
+      padding: 0.75rem 1.75rem;
+      font-size: clamp(1rem, 1.4vw, 1.0625rem);
+    }
+  }
+
+  .ld-entered-pill.is-sticky[aria-disabled="true"] {
+    min-height: 50px;
+    padding: 0.65rem 1rem;
+    font-size: 0.9375rem;
+  }
+
+  :global(html[data-theme="dark"]) .ld-entered-pill[aria-disabled="true"] {
+    background-color: rgba(52, 211, 153, 0.12);
+    border-color: rgba(52, 211, 153, 0.35);
+    color: #6EE7B7;
+  }
+
+  .ld-view-entry-link {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--brand-blue-text, #1E4B8F);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    min-height: 36px;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 680px) {
+    .ld-view-entry-link {
+      font-size: var(--fs-sm);
+      min-height: 40px;
+      padding: 0.25rem 0.15rem;
+    }
+  }
+
+  :global(html[data-theme="dark"]) .ld-view-entry-link {
+    color: var(--brand-blue-on-dark, #6FA3F5);
   }
 
   .lucky-draw-cta-btn.is-disabled,
@@ -994,6 +1138,8 @@ const initialDisabledLabel = initialBeforeOpen
 </style>
 
 <script>
+  import { isEventEnteredOnDevice } from '../../../events/luckyDraw';
+
   // 1. Live countdown + live date-based status chip
   const statusChip = document.getElementById('event-detail-status-chip');
   const countdownEl = document.getElementById('event-countdown');
@@ -1052,28 +1198,28 @@ const initialDisabledLabel = initialBeforeOpen
   // 2. Lucky Draw button state (entered flag + open/closed window) + mobile sticky bar
   const heroCtaWrap = document.getElementById('lucky-draw-hero-cta');
   const heroLink = document.getElementById('lucky-draw-hero-link') as HTMLAnchorElement | null;
-  const heroLinkLabel = document.getElementById('lucky-draw-hero-link-label');
   const heroDisabled = document.getElementById('lucky-draw-hero-disabled') as HTMLButtonElement | null;
   const heroDisabledLabel = document.getElementById('lucky-draw-hero-disabled-label');
+  const heroViewLink = document.getElementById('lucky-draw-hero-view') as HTMLAnchorElement | null;
 
   const stickyBar = document.getElementById('lucky-draw-sticky-bar');
   const stickyLink = document.getElementById('lucky-draw-sticky-link') as HTMLAnchorElement | null;
-  const stickyLinkLabel = document.getElementById('lucky-draw-sticky-link-label');
   const stickyDisabled = document.getElementById('lucky-draw-sticky-disabled') as HTMLButtonElement | null;
   const stickyDisabledLabel = document.getElementById('lucky-draw-sticky-disabled-label');
+  const stickyViewLink = document.getElementById('lucky-draw-sticky-view') as HTMLAnchorElement | null;
 
   function applyLuckyDrawCtaState() {
     if (!heroCtaWrap) return;
-    const storageKey = heroCtaWrap.getAttribute('data-storage-key') || '';
+    const slug = heroCtaWrap.getAttribute('data-slug') || '';
     const opensAt = heroCtaWrap.getAttribute('data-opens-at') || '';
     const opensLabel = heroCtaWrap.getAttribute('data-opens-label') || '';
     const closesAt = heroCtaWrap.getAttribute('data-closes-at') || '';
 
-    let isEntered = false;
-    try {
-      isEntered = Boolean(storageKey && window.localStorage.getItem(storageKey) === '1');
-    } catch {
-      isEntered = false;
+    const isEntered = isEventEnteredOnDevice(slug);
+    if (isEntered) {
+      document.documentElement.setAttribute('data-entered', '1');
+    } else {
+      document.documentElement.removeAttribute('data-entered');
     }
 
     const nowMs = Date.now();
@@ -1082,8 +1228,7 @@ const initialDisabledLabel = initialBeforeOpen
     const isBeforeOpen = !Number.isNaN(opensMs) && nowMs < opensMs;
     const isClosed = !Number.isNaN(closesMs) && nowMs > closesMs;
 
-    const showLink = isEntered || (!isBeforeOpen && !isClosed);
-    const activeText = isEntered ? "You're entered \u2713" : 'Enter the lucky draw';
+    const showLink = !isBeforeOpen && !isClosed;
     const disabledText = isBeforeOpen ? `Entries open ${opensLabel || opensAt}` : 'Entries closed';
 
     // Preserve any incoming ?src= param when navigating to /lucky-draw
@@ -1091,28 +1236,28 @@ const initialDisabledLabel = initialBeforeOpen
     if (heroLink && pageSrc) {
       const targetUrl = new URL(heroLink.getAttribute('href') || '', window.location.origin);
       targetUrl.searchParams.set('src', pageSrc);
-      heroLink.href = targetUrl.pathname + targetUrl.search;
-      if (stickyLink) stickyLink.href = heroLink.href;
+      const nextHref = targetUrl.pathname + targetUrl.search;
+      heroLink.href = nextHref;
+      if (stickyLink) stickyLink.href = nextHref;
+      if (heroViewLink) heroViewLink.href = nextHref;
+      if (stickyViewLink) stickyViewLink.href = nextHref;
     }
 
     if (heroLink && heroDisabled) {
       heroLink.hidden = !showLink;
-      heroLink.classList.toggle('is-entered', isEntered);
       heroDisabled.hidden = showLink;
-      if (heroLinkLabel) heroLinkLabel.textContent = activeText;
       if (heroDisabledLabel) heroDisabledLabel.textContent = disabledText;
     }
 
     if (stickyLink && stickyDisabled) {
       stickyLink.hidden = !showLink;
-      stickyLink.classList.toggle('is-entered', isEntered);
       stickyDisabled.hidden = showLink;
-      if (stickyLinkLabel) stickyLinkLabel.textContent = activeText;
       if (stickyDisabledLabel) stickyDisabledLabel.textContent = disabledText;
     }
   }
 
   applyLuckyDrawCtaState();
+  window.addEventListener('pageshow', applyLuckyDrawCtaState);
 
   if (heroCtaWrap && stickyBar && 'IntersectionObserver' in window) {
     const syncStickyFocusability = (visible: boolean) => {
@@ -1120,6 +1265,7 @@ const initialDisabledLabel = initialBeforeOpen
       stickyBar.setAttribute('aria-hidden', visible ? 'false' : 'true');
       if (stickyLink) stickyLink.tabIndex = visible ? 0 : -1;
       if (stickyDisabled) stickyDisabled.tabIndex = visible ? 0 : -1;
+      if (stickyViewLink) stickyViewLink.tabIndex = visible ? 0 : -1;
     };
 
     const observer = new IntersectionObserver(
