@@ -880,7 +880,7 @@ html[data-theme="dark"] .hero-pinned-viewport::before {
 
 
 /* Single accent for highlights and hovers: #F7941D */
-html[data-theme="dark"] a:hover:not(.btn-primary):not([class*="badge"]),
+html[data-theme="dark"] a:hover:not(.btn-primary):not(.lucky-draw-cta-btn):not([class*="badge"]),
 html[data-theme="dark"] .footer-link:hover,
 html[data-theme="dark"] .footer-bottom-link:hover,
 html[data-theme="dark"] .footer-address-link:hover {

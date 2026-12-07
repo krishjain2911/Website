@@ -184,11 +184,11 @@ const initialDisabledLabel = initialBeforeOpen
         <!-- Secondary Action Buttons -->
         <div class="event-actions-row">
           <details class="calendar-menu" id="calendar-menu">
-            <summary class="btn btn-primary event-action-btn">
+            <summary class="btn btn-primary event-action-btn calendar-trigger">
               <span>Add to calendar</span>
-              <Icon name="chevron-down" size={15} />
+              <Icon name="chevron-down" size={15} class="calendar-chevron" />
             </summary>
-            <div class="calendar-dropdown" role="menu">
+            <div class="calendar-dropdown" role="menu" aria-label="Calendar options">
               <a
                 href={googleCalUrl}
                 target="_blank"
@@ -196,17 +196,24 @@ const initialDisabledLabel = initialBeforeOpen
                 class="calendar-option"
                 role="menuitem"
               >
-                <span>Google Calendar</span>
-                <Icon name="external-link" size={14} />
+                <span class="calendar-option-copy">
+                  <span class="calendar-option-title">Google Calendar</span>
+                  <span class="calendar-option-sub">Opens in Google Calendar</span>
+                </span>
+                <Icon name="external-link" size={15} class="calendar-option-icon" />
               </a>
+              <div class="calendar-divider" aria-hidden="true"></div>
               <a
                 href={icsDataUri}
                 download={`${event.slug}.ics`}
                 class="calendar-option"
                 role="menuitem"
               >
-                <span>Download .ics</span>
-                <Icon name="arrow-right" size={14} />
+                <span class="calendar-option-copy">
+                  <span class="calendar-option-title">Download .ics</span>
+                  <span class="calendar-option-sub">Apple Calendar, Outlook &amp; others</span>
+                </span>
+                <Icon name="file-text" size={15} class="calendar-option-icon" />
               </a>
             </div>
           </details>
@@ -361,6 +368,8 @@ const initialDisabledLabel = initialBeforeOpen
 
   /* Hero Card */
   .event-hero {
+    position: relative;
+    z-index: 10;
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-top: 3px solid #F7941D;
@@ -371,6 +380,10 @@ const initialDisabledLabel = initialBeforeOpen
     flex-direction: column;
     gap: 1.15rem;
     overflow: visible;
+  }
+
+  .event-hero:has(.calendar-menu[open]) {
+    z-index: 40;
   }
 
   .event-hero-top {
@@ -466,16 +479,20 @@ const initialDisabledLabel = initialBeforeOpen
     padding: 0.75rem 1.75rem;
     border-radius: var(--radius-pill);
     border: 1px solid transparent;
-    background: var(--rhsp-peg-gradient, linear-gradient(135deg, #F7941D 0%, #EE4B2B 100%));
-    color: #FFFFFF;
+    background-color: #F7941D;
+    color: #141413;
     font-family: var(--font-sans);
     font-size: clamp(1rem, 1.4vw, 1.0625rem);
     font-weight: 700;
     letter-spacing: -0.005em;
     text-decoration: none;
-    box-shadow: 0 10px 24px -8px rgba(238, 75, 43, 0.48);
+    box-shadow: 0 10px 24px -8px rgba(247, 148, 29, 0.44);
     cursor: pointer;
-    transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s ease, opacity 0.2s ease;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease,
+      transform 150ms ease;
   }
 
   .lucky-draw-cta-btn[hidden] {
@@ -490,20 +507,84 @@ const initialDisabledLabel = initialBeforeOpen
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .lucky-draw-cta-btn:not(.is-disabled):hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 28px -8px rgba(238, 75, 43, 0.56);
-      color: #FFFFFF;
+    .lucky-draw-cta-btn:not(.is-disabled):not(.is-entered):hover {
+      background-color: #FF6A13;
+      color: #141413;
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(247, 148, 29, 0.45), 0 12px 26px -6px rgba(255, 106, 19, 0.52);
     }
   }
 
-  .lucky-draw-cta-btn:active:not(.is-disabled) {
-    transform: scale(0.985);
+  .lucky-draw-cta-btn:focus-visible {
+    outline: 2px solid #141413;
+    outline-offset: 3px;
+    color: #141413;
+    box-shadow: 0 0 0 4px rgba(247, 148, 29, 0.38), 0 10px 24px -8px rgba(247, 148, 29, 0.44);
   }
 
-  .lucky-draw-cta-btn.is-entered {
-    background: linear-gradient(135deg, #16794F 0%, #0F5C3B 100%);
+  .lucky-draw-cta-btn:active:not(.is-disabled):not(.is-entered) {
+    background-color: #EE4B2B;
+    color: #141413;
+    transform: translateY(0) scale(0.985);
+    box-shadow: 0 6px 16px -6px rgba(238, 75, 43, 0.48);
+  }
+
+  :global(html[data-theme="dark"]) .lucky-draw-cta-btn {
+    background-color: #F7941D;
+    color: #0F1012;
+    box-shadow: 0 10px 24px -8px rgba(247, 148, 29, 0.36);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :global(html[data-theme="dark"]) .lucky-draw-cta-btn:not(.is-disabled):not(.is-entered):hover {
+      background-color: #FF6A13;
+      color: #0F1012;
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(247, 148, 29, 0.45), 0 12px 28px -6px rgba(255, 106, 19, 0.55);
+    }
+  }
+
+  :global(html[data-theme="dark"]) .lucky-draw-cta-btn:focus-visible {
+    outline: 2px solid #F7941D;
+    outline-offset: 3px;
+    color: #0F1012;
+    box-shadow: 0 0 14px rgba(247, 148, 29, 0.45), 0 10px 24px -8px rgba(247, 148, 29, 0.36);
+  }
+
+  :global(html[data-theme="dark"]) .lucky-draw-cta-btn:active:not(.is-disabled):not(.is-entered) {
+    background-color: #EE4B2B;
+    color: #0F1012;
+    transform: translateY(0) scale(0.985);
+    box-shadow: 0 6px 16px -6px rgba(238, 75, 43, 0.48);
+  }
+
+  .lucky-draw-cta-btn.is-entered,
+  :global(html[data-theme="dark"]) .lucky-draw-cta-btn.is-entered {
+    background-color: #16794F;
+    color: #FFFFFF;
     box-shadow: 0 8px 20px -8px rgba(22, 121, 79, 0.45);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .lucky-draw-cta-btn.is-entered:hover,
+    :global(html[data-theme="dark"]) .lucky-draw-cta-btn.is-entered:hover {
+      background-color: #0F5C3B;
+      color: #FFFFFF;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px -8px rgba(22, 121, 79, 0.55);
+    }
+  }
+
+  .lucky-draw-cta-btn.is-entered:focus-visible,
+  :global(html[data-theme="dark"]) .lucky-draw-cta-btn.is-entered:focus-visible {
+    color: #FFFFFF;
+  }
+
+  .lucky-draw-cta-btn.is-entered:active,
+  :global(html[data-theme="dark"]) .lucky-draw-cta-btn.is-entered:active {
+    background-color: #0F5C3B;
+    color: #FFFFFF;
+    transform: translateY(0) scale(0.985);
   }
 
   .lucky-draw-cta-btn.is-disabled,
@@ -685,6 +766,11 @@ const initialDisabledLabel = initialBeforeOpen
   .calendar-menu {
     position: relative;
     display: inline-block;
+    z-index: 20;
+  }
+
+  .calendar-menu[open] {
+    z-index: 50;
   }
 
   .calendar-menu > summary {
@@ -697,35 +783,93 @@ const initialDisabledLabel = initialBeforeOpen
     display: none;
   }
 
+  .calendar-trigger :global(.calendar-chevron) {
+    transition: transform 150ms ease;
+  }
+
+  .calendar-menu[open] .calendar-trigger :global(.calendar-chevron) {
+    transform: rotate(180deg);
+  }
+
   .calendar-dropdown {
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 8px);
     left: 0;
-    min-width: 200px;
-    padding: 0.4rem;
-    border-radius: 14px;
-    background: var(--color-surface);
+    min-width: 256px;
+    max-width: calc(100vw - 48px);
+    padding: 0.45rem;
+    border-radius: 16px;
+    background-color: var(--color-surface);
     border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-dropdown);
+    box-shadow: 0 20px 44px -12px rgba(20, 20, 19, 0.2), 0 4px 12px -4px rgba(20, 20, 19, 0.08);
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
-    z-index: 30;
+    z-index: 60;
+    animation: calendarDropIn 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  :global(html[data-theme="dark"]) .calendar-dropdown {
+    background-color: var(--color-surface-raised, #22232A);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  @keyframes calendarDropIn {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .calendar-divider {
+    height: 1px;
+    margin: 0.15rem 0.5rem;
+    background-color: var(--color-border-subtle);
   }
 
   .calendar-option {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem;
-    min-height: 50px;
-    padding: 0 0.85rem;
-    border-radius: 10px;
-    font-size: var(--fs-sm);
-    font-weight: 600;
+    gap: 0.85rem;
+    min-height: 52px;
+    padding: 0.65rem 0.85rem;
+    border-radius: 12px;
     color: var(--color-text-primary);
     text-decoration: none;
-    transition: background-color 0.15s ease;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .calendar-option-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+  }
+
+  .calendar-option-title {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-primary);
+  }
+
+  .calendar-option-sub {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-text-muted);
+  }
+
+  .calendar-option :global(.calendar-option-icon) {
+    flex-shrink: 0;
+    color: var(--color-text-muted);
+    transition: color 150ms ease, transform 150ms ease;
   }
 
   .calendar-option:hover,
@@ -733,8 +877,44 @@ const initialDisabledLabel = initialBeforeOpen
     background-color: var(--color-surface-hover);
   }
 
+  .calendar-option:hover .calendar-option-title,
+  .calendar-option:focus-visible .calendar-option-title {
+    color: var(--color-brand-primary, #EE4B2B);
+  }
+
+  .calendar-option:hover :global(.calendar-option-icon),
+  .calendar-option:focus-visible :global(.calendar-option-icon) {
+    color: var(--color-brand-primary, #EE4B2B);
+    transform: translateX(1px);
+  }
+
+  :global(html[data-theme="dark"]) .calendar-option:hover,
+  :global(html[data-theme="dark"]) .calendar-option:focus-visible {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  :global(html[data-theme="dark"]) .calendar-option:hover .calendar-option-title,
+  :global(html[data-theme="dark"]) .calendar-option:focus-visible .calendar-option-title {
+    color: #F7941D;
+  }
+
+  :global(html[data-theme="dark"]) .calendar-option:hover .calendar-option-sub,
+  :global(html[data-theme="dark"]) .calendar-option:focus-visible .calendar-option-sub {
+    color: var(--color-text-secondary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .calendar-dropdown,
+    .calendar-trigger :global(.calendar-chevron) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
   /* About the Summit */
   .event-section {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 0.85rem;

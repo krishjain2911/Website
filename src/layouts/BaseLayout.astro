@@ -333,7 +333,12 @@ const orgSchema = {
         const konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
         let konamiIdx = 0;
         window.addEventListener('keydown', function(e) {
-          if (e.key.toLowerCase() === konami[konamiIdx].toLowerCase()) {
+          var key = String(e.key ?? '').toLowerCase();
+          if (!key) {
+            konamiIdx = 0;
+            return;
+          }
+          if (key === konami[konamiIdx].toLowerCase()) {
             konamiIdx++;
             if (konamiIdx === konami.length) {
               konamiIdx = 0;

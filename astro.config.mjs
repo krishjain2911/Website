@@ -18,6 +18,7 @@ export default defineConfig({
     inlineStylesheets: 'auto'
   },
   vite: {
+    envPrefix: ['PUBLIC_', 'NEXT_PUBLIC_'],
     build: {
       modulePreload: {
         polyfill: false,

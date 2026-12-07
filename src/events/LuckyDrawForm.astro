@@ -2,37 +2,24 @@
 /**
  * LuckyDrawForm.astro
  *
- * Client POST contract for `event.leadEndpoint` (from `src/events/config.ts`):
- * - Request: `fetch(endpoint, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' })`
- *   with NO custom headers (keeps default `text/plain` to avoid CORS preflight).
- * - Payload JSON:
- *     {
- *       name: string,      // trimmed full name
- *       mobile: string,    // normalized 10-digit Indian mobile ([6-9]\d{9})
- *       email: string,     // normalized lowercase email
- *       src: string,       // optional `?src=` query param (e.g. "standee", "pamphlet", or "")
- *       device: string,    // persistent random UUID stored in localStorage ("rhsp:ld:device")
- *       ua: string,        // navigator.userAgent
- *       t: number,         // page-load epoch timestamp in ms
- *       website: string,   // honeypot input value (empty for human submissions)
- *     }
- * - Expected JSON responses:
- *     - `{ ok: true, status: 'entered' }`      -> sets `localStorage['rhsp:ld:<slug>'] = '1'` & shows "You're in! Good luck"
- *     - `{ status: 'duplicate' }`              -> sets `localStorage['rhsp:ld:<slug>'] = '1'` & shows "You're already entered. Good luck!" (never reveals which field matched)
- *     - `{ error: 'closed' }`                  -> shows "Entries are closed"
- *     - `{ error: 'invalid', fields?: ... }`   -> highlights invalid field(s) while preserving typed input
- *     - Any network or server error            -> shows retry message and preserves typed input
+ * Unified mobile-first entry & live room poll form for /events/<slug>/lucky-draw.
+ * Serves both the lucky-draw QR code and the on-screen live-vote QR code.
+ * Currently submits via the placeholder `submitEntry(payload)` in `./luckyDraw`.
  */
 import Icon from '../components/Icon.astro';
 import { getLuckyDrawStorageKey, getLuckyDrawWindow, type EventItem } from './config';
+import { POLL_1_OPTIONS, POLL_2_OPTIONS } from './luckyDraw';
 
 interface Props {
   event: EventItem;
 }
 
 const { event } = Astro.props;
-const endpoint = (event.leadEndpoint ?? '').trim();
-const showDevBanner = import.meta.env.DEV && !endpoint;
+const sheetEndpoint = (
+  import.meta.env.NEXT_PUBLIC_SHEET_URL ??
+  process.env.NEXT_PUBLIC_SHEET_URL ??
+  ''
+).trim();
 const storageKey = getLuckyDrawStorageKey(event.slug);
 const initialWindow = getLuckyDrawWindow(event);
 const eventHref = `/events/${event.slug}`;
@@ -51,31 +38,33 @@ const initialScreen =
   data-ld-screen={initialScreen}
   data-slug={event.slug}
   data-storage-key={storageKey}
-  data-endpoint={endpoint}
+  data-endpoint={sheetEndpoint}
   data-opens-at={event.entryOpensAt ?? ''}
   data-opens-label={initialWindow.opensLabel ?? ''}
   data-closes-at={event.entryClosesAt ?? ''}
   aria-labelledby="ld-heading"
 >
   <header class="ld-header">
-    <span class="eyebrow">RHSP Lucky Draw</span>
+    <span class="eyebrow">RHSP Lucky Draw &amp; Live Room Check</span>
     <h1 id="ld-heading" class="ld-title">{event.title}</h1>
     <p class="ld-reassurance" id="ld-reassurance">
-      Quick entry — winner announced at the summit; details are used only for this draw.
+      Enter the lucky draw and cast your live room votes — winner announced at the summit.
     </p>
   </header>
 
-  <!-- State 1: Active Entry Form -->
+  <!-- State 1: Active Entry + Live Poll Form -->
   <form id="lucky-draw-form" class="ld-form ld-panel" novalidate>
-    {showDevBanner && (
-      <div id="ld-dev-banner" class="ld-dev-banner" role="note">
-        Not saving entries
-      </div>
-    )}
-    <div id="ld-form-alert" class="ld-form-alert" role="alert" hidden></div>
+    <div id="ld-form-alert" class="ld-form-alert" role="alert" hidden>
+      <span id="ld-form-alert-text"></span>
+      <button type="button" id="ld-retry-btn" class="ld-retry-btn" hidden>Retry</button>
+    </div>
 
+    <!-- 1. Name -->
     <div class="ld-field">
-      <label class="ld-label" for="ld-name">Full name</label>
+      <label class="ld-label" for="ld-name">
+        <span>Name</span>
+        <span class="ld-required" aria-hidden="true">*</span>
+      </label>
       <input
         id="ld-name"
         name="name"
@@ -92,11 +81,37 @@ const initialScreen =
       <p id="ld-name-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
 
+    <!-- 2. Email -->
     <div class="ld-field">
-      <label class="ld-label" for="ld-mobile">Mobile number</label>
+      <label class="ld-label" for="ld-email">
+        <span>Email</span>
+        <span class="ld-required" aria-hidden="true">*</span>
+      </label>
       <input
-        id="ld-mobile"
-        name="mobile"
+        id="ld-email"
+        name="email"
+        type="email"
+        class="ld-input"
+        autocomplete="email"
+        enterkeyhint="next"
+        placeholder="you@company.com"
+        required
+        aria-required="true"
+        aria-invalid="false"
+        aria-describedby="ld-email-error"
+      />
+      <p id="ld-email-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <!-- 3. Phone number -->
+    <div class="ld-field">
+      <label class="ld-label" for="ld-phone">
+        <span>Phone number</span>
+        <span class="ld-required" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="ld-phone"
+        name="phone"
         type="tel"
         class="ld-input"
         inputmode="numeric"
@@ -107,28 +122,89 @@ const initialScreen =
         required
         aria-required="true"
         aria-invalid="false"
-        aria-describedby="ld-mobile-error"
+        aria-describedby="ld-phone-error"
       />
-      <p id="ld-mobile-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+      <p id="ld-phone-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
 
-    <div class="ld-field">
-      <label class="ld-label" for="ld-email">Email</label>
-      <input
-        id="ld-email"
-        name="email"
-        type="email"
-        class="ld-input"
-        autocomplete="email"
-        enterkeyhint="go"
-        placeholder="you@company.com"
-        required
-        aria-required="true"
-        aria-invalid="false"
-        aria-describedby="ld-email-error"
-      />
-      <p id="ld-email-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+    <!-- Section divider before polls -->
+    <div class="ld-section-divider">
+      <p class="ld-section-caption">2 quick questions</p>
     </div>
+
+    <!-- 4. Poll 1 -->
+    <fieldset
+      id="ld-poll1-fieldset"
+      class="ld-field ld-poll-fieldset"
+      aria-required="true"
+      aria-invalid="false"
+      aria-describedby="ld-poll1-error"
+    >
+      <legend class="ld-poll-legend">
+        <span class="ld-poll-step">Question 1 of 2</span>
+        <span class="ld-label">
+          <span>Where are you currently in your AI journey?</span>
+          <span class="ld-required" aria-hidden="true">*</span>
+        </span>
+      </legend>
+
+      <div class="ld-poll-options">
+        {POLL_1_OPTIONS.map((opt) => (
+          <label class="ld-poll-option">
+            <input
+              type="radio"
+              name="poll1"
+              value={opt.id}
+              class="ld-poll-radio"
+              required
+            />
+            <span class="ld-poll-radio-mark" aria-hidden="true">
+              <span class="ld-poll-radio-dot"></span>
+            </span>
+            <span class="ld-poll-option-text">{opt.label}</span>
+          </label>
+        ))}
+      </div>
+
+      <p id="ld-poll1-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+    </fieldset>
+
+    <!-- 5. Poll 2 -->
+    <fieldset
+      id="ld-poll2-fieldset"
+      class="ld-field ld-poll-fieldset"
+      aria-required="true"
+      aria-invalid="false"
+      aria-describedby="ld-poll2-error"
+    >
+      <legend class="ld-poll-legend">
+        <span class="ld-poll-step">Question 2 of 2</span>
+        <span class="ld-label">
+          <span>Where do you expect Agentic AI to drive highest impact?</span>
+          <span class="ld-required" aria-hidden="true">*</span>
+        </span>
+      </legend>
+
+      <div class="ld-poll-options">
+        {POLL_2_OPTIONS.map((opt) => (
+          <label class="ld-poll-option">
+            <input
+              type="radio"
+              name="poll2"
+              value={opt.id}
+              class="ld-poll-radio"
+              required
+            />
+            <span class="ld-poll-radio-mark" aria-hidden="true">
+              <span class="ld-poll-radio-dot"></span>
+            </span>
+            <span class="ld-poll-option-text">{opt.label}</span>
+          </label>
+        ))}
+      </div>
+
+      <p id="ld-poll2-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
+    </fieldset>
 
     <!-- Visually hidden honeypot -->
     <div class="ld-hp" aria-hidden="true">
@@ -144,7 +220,8 @@ const initialScreen =
       />
     </div>
 
-    <div class="ld-consent-group">
+    <!-- 6. Privacy Policy & Contact Consent -->
+    <div class="ld-field ld-consent-field">
       <label class="ld-consent-label" for="ld-consent">
         <input
           id="ld-consent"
@@ -157,32 +234,37 @@ const initialScreen =
           aria-describedby="ld-consent-error"
         />
         <span class="ld-consent-text">
-          I agree to RHSP contacting me about my entry (<a href="/privacy" class="ld-privacy-link">Privacy Policy</a>).
+          I agree to the <a href="/privacy" class="ld-privacy-link">Privacy Policy</a> and understand my data may be used to contact me.
+          <span class="ld-required" aria-hidden="true">*</span>
         </span>
       </label>
       <p id="ld-consent-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
 
+    <!-- 7. Submit Button -->
     <button type="submit" id="ld-submit-btn" class="ld-submit-btn" data-loading="false">
       <span class="ld-spinner" aria-hidden="true"></span>
-      <span id="ld-submit-label">Enter now</span>
+      <span id="ld-submit-label">Enter the Draw &amp; Submit Votes</span>
     </button>
   </form>
 
-  <!-- State 2: Success / Duplicate / Revisit -->
+  <!-- State 2: Success / Revisit -->
   <div id="ld-panel-success" class="ld-panel ld-state-box" role="status" aria-live="polite">
     <div class="ld-state-badge is-success" aria-hidden="true">
       <Icon name="check" size={24} />
     </div>
-    <h2 id="ld-success-heading" class="ld-state-heading">You're already entered</h2>
+    <h2 id="ld-success-heading" class="ld-state-heading">You're in the draw. Thanks for voting!</h2>
     <p class="ld-state-event">{event.title}</p>
+    <p class="ld-state-note">
+      Your lucky draw entry and live room votes are recorded on this device.
+    </p>
     <a href={eventHref} class="btn btn-secondary ld-back-btn">
       <Icon name="arrow-left" size={16} />
       <span>Back to event</span>
     </a>
   </div>
 
-  <!-- State 3: Not Open Yet (missing endpoint or before entryOpensAt) -->
+  <!-- State 3: Not Open Yet -->
   <div id="ld-panel-not-open" class="ld-panel ld-state-box" role="status">
     <div class="ld-state-badge" aria-hidden="true">
       <Icon name="sparkles" size={22} />
@@ -219,10 +301,11 @@ const initialScreen =
     if (!root) return;
     var key = root.getAttribute('data-storage-key') || '';
     try {
-      if (key && window.localStorage.getItem(key) === '1') {
+      if (
+        window.localStorage.getItem('rhsp_entered') === '1' ||
+        (key && window.localStorage.getItem(key) === '1')
+      ) {
         root.setAttribute('data-ld-screen', 'entered');
-        var heading = document.getElementById('ld-success-heading');
-        if (heading) heading.textContent = "You're already entered";
         return;
       }
     } catch {}
@@ -252,37 +335,50 @@ const initialScreen =
     getQuerySourceParam,
     isEventEnteredOnDevice,
     markEventEnteredOnDevice,
-    submitLuckyDrawEntry,
+    submitEntry,
     validateLuckyDrawFields,
+    type LuckyDrawEntryPayload,
+    type LuckyDrawFieldKey,
+    type Poll1OptionId,
+    type Poll2OptionId,
   } from './luckyDraw';
 
   const root = document.getElementById('lucky-draw-root');
   const form = document.getElementById('lucky-draw-form') as HTMLFormElement | null;
   const nameInput = document.getElementById('ld-name') as HTMLInputElement | null;
-  const mobileInput = document.getElementById('ld-mobile') as HTMLInputElement | null;
   const emailInput = document.getElementById('ld-email') as HTMLInputElement | null;
+  const phoneInput = document.getElementById('ld-phone') as HTMLInputElement | null;
+  const poll1Fieldset = document.getElementById('ld-poll1-fieldset') as HTMLFieldSetElement | null;
+  const poll2Fieldset = document.getElementById('ld-poll2-fieldset') as HTMLFieldSetElement | null;
   const consentInput = document.getElementById('ld-consent') as HTMLInputElement | null;
   const websiteInput = document.getElementById('ld-website') as HTMLInputElement | null;
   const submitBtn = document.getElementById('ld-submit-btn') as HTMLButtonElement | null;
   const submitLabel = document.getElementById('ld-submit-label');
   const formAlert = document.getElementById('ld-form-alert');
+  const formAlertText = document.getElementById('ld-form-alert-text');
+  const retryBtn = document.getElementById('ld-retry-btn') as HTMLButtonElement | null;
   const successHeading = document.getElementById('ld-success-heading');
 
-  const errorEls: Record<'name' | 'mobile' | 'email' | 'consent', HTMLElement | null> = {
+  const pageLoadTimestamp = Date.now();
+
+  const errorEls: Record<LuckyDrawFieldKey, HTMLElement | null> = {
     name: document.getElementById('ld-name-error'),
-    mobile: document.getElementById('ld-mobile-error'),
     email: document.getElementById('ld-email-error'),
+    phone: document.getElementById('ld-phone-error'),
+    poll1: document.getElementById('ld-poll1-error'),
+    poll2: document.getElementById('ld-poll2-error'),
     consent: document.getElementById('ld-consent-error'),
   };
 
-  const inputEls: Record<'name' | 'mobile' | 'email' | 'consent', HTMLInputElement | null> = {
+  const controlEls: Record<LuckyDrawFieldKey, HTMLElement | null> = {
     name: nameInput,
-    mobile: mobileInput,
     email: emailInput,
+    phone: phoneInput,
+    poll1: poll1Fieldset,
+    poll2: poll2Fieldset,
     consent: consentInput,
   };
 
-  const pageLoadTimestamp = Date.now();
   let isSubmitting = false;
 
   function setScreen(screen: 'form' | 'entered' | 'not-open' | 'closed', headingText?: string) {
@@ -293,11 +389,14 @@ const initialScreen =
     }
   }
 
-  function setFieldError(field: 'name' | 'mobile' | 'email' | 'consent', message?: string) {
-    const input = inputEls[field];
+  function setFieldError(field: LuckyDrawFieldKey, message?: string) {
+    const control = controlEls[field];
     const errEl = errorEls[field];
-    if (input) {
-      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (control) {
+      control.setAttribute('aria-invalid', message ? 'true' : 'false');
+      if (field === 'poll1' || field === 'poll2') {
+        control.classList.toggle('has-error', Boolean(message));
+      }
     }
     if (errEl) {
       if (message) {
@@ -311,17 +410,25 @@ const initialScreen =
   }
 
   function clearErrors() {
-    (['name', 'mobile', 'email', 'consent'] as const).forEach((k) => setFieldError(k, undefined));
-    if (formAlert) {
-      formAlert.textContent = '';
+    (['name', 'email', 'phone', 'poll1', 'poll2', 'consent'] as const).forEach((k) => setFieldError(k, undefined));
+    if (formAlert && formAlertText) {
+      formAlertText.textContent = '';
       formAlert.hidden = true;
+    }
+    if (retryBtn) {
+      retryBtn.hidden = true;
     }
   }
 
-  function showFormAlert(message: string) {
-    if (!formAlert) return;
-    formAlert.textContent = message;
+  function showFormAlert(message: string, showRetry: boolean = false) {
+    if (!formAlert || !formAlertText) return;
+    formAlertText.textContent = message;
     formAlert.hidden = false;
+    if (retryBtn) {
+      retryBtn.hidden = !showRetry;
+    }
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    formAlert.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   }
 
   function setLoading(loading: boolean) {
@@ -332,106 +439,147 @@ const initialScreen =
       submitBtn.setAttribute('data-loading', loading ? 'true' : 'false');
     }
     if (submitLabel) {
-      submitLabel.textContent = loading ? 'Submitting...' : 'Enter now';
+      submitLabel.textContent = loading ? 'Submitting...' : 'Enter the Draw & Submit Votes';
     }
   }
 
-  // Live clear field error on edit
-  (['name', 'mobile', 'email'] as const).forEach((key) => {
-    inputEls[key]?.addEventListener('input', () => setFieldError(key, undefined));
+  function getSelectedRadioValue(name: 'poll1' | 'poll2'): string {
+    if (!form) return '';
+    const checked = form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`);
+    return checked?.value ?? '';
+  }
+
+  function focusAndScrollToField(field: LuckyDrawFieldKey) {
+    const target = controlEls[field];
+    if (!target) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+
+    if (field === 'poll1' || field === 'poll2') {
+      const firstRadio = target.querySelector<HTMLInputElement>('input[type="radio"]');
+      firstRadio?.focus({ preventScroll: true });
+    } else {
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  // Live clear inline errors on input / selection
+  nameInput?.addEventListener('input', () => setFieldError('name', undefined));
+  emailInput?.addEventListener('input', () => setFieldError('email', undefined));
+  phoneInput?.addEventListener('input', () => setFieldError('phone', undefined));
+  form?.querySelectorAll<HTMLInputElement>('input[name="poll1"]').forEach((radio) => {
+    radio.addEventListener('change', () => setFieldError('poll1', undefined));
+  });
+  form?.querySelectorAll<HTMLInputElement>('input[name="poll2"]').forEach((radio) => {
+    radio.addEventListener('change', () => setFieldError('poll2', undefined));
   });
   consentInput?.addEventListener('change', () => setFieldError('consent', undefined));
 
-  if (root && form && nameInput && mobileInput && emailInput && consentInput) {
+  if (root && form && nameInput && emailInput && phoneInput && consentInput) {
     const slug = root.getAttribute('data-slug') || '';
-    const endpoint = (root.getAttribute('data-endpoint') || '').trim();
+    const sheetEndpoint = (root.getAttribute('data-endpoint') || '').trim();
 
     if (isEventEnteredOnDevice(slug)) {
-      setScreen('entered', "You're already entered");
+      setScreen('entered', "You're in the draw. Thanks for voting!");
     }
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (isSubmitting) return;
+    const handleSubmit = async () => {
+      if (isSubmitting || isEventEnteredOnDevice(slug)) return;
 
       clearErrors();
 
       const validation = validateLuckyDrawFields({
         name: nameInput.value,
-        mobile: mobileInput.value,
         email: emailInput.value,
+        phone: phoneInput.value,
+        poll1: getSelectedRadioValue('poll1'),
+        poll2: getSelectedRadioValue('poll2'),
         consent: consentInput.checked,
       });
 
       if (!validation.valid) {
-        let firstKey: 'name' | 'mobile' | 'email' | 'consent' | null = null;
-        for (const key of ['name', 'mobile', 'email', 'consent'] as const) {
+        let firstKey: LuckyDrawFieldKey | null = null;
+        for (const key of ['name', 'email', 'phone', 'poll1', 'poll2', 'consent'] as const) {
           const msg = validation.errors[key];
           if (msg) {
             setFieldError(key, msg);
             if (!firstKey) firstKey = key;
           }
         }
-        if (firstKey) inputEls[firstKey]?.focus();
+        if (firstKey) {
+          focusAndScrollToField(firstKey);
+        }
         return;
       }
 
-      setLoading(true);
-      const device = getOrCreateDeviceId();
-      const src = getQuerySourceParam();
-      const payload = {
+      const payload: LuckyDrawEntryPayload = {
         name: validation.normalized.name,
-        mobile: validation.normalized.mobile,
         email: validation.normalized.email,
-        src,
-        device,
-        ua: navigator.userAgent,
-        t: pageLoadTimestamp,
+        mobile: validation.normalized.mobile,
+        poll1: validation.normalized.poll1 as Poll1OptionId,
+        poll2: validation.normalized.poll2 as Poll2OptionId,
         website: websiteInput?.value ?? '',
+        t: pageLoadTimestamp,
+        src: getQuerySourceParam(),
+        device: getOrCreateDeviceId(),
+        ua: navigator.userAgent,
       };
 
-      // Local-only flow when no backend endpoint is configured
-      if (!endpoint) {
-        await new Promise((resolve) => window.setTimeout(resolve, 700));
-        setLoading(false);
-        markEventEnteredOnDevice(slug);
-        setScreen('entered', "You're in! Good luck.");
-        return;
-      }
-
-      const result = await submitLuckyDrawEntry(endpoint, payload);
-
+      setLoading(true);
+      const result = await submitEntry(payload, sheetEndpoint || undefined);
       setLoading(false);
 
       if (result.outcome === 'entered') {
         markEventEnteredOnDevice(slug);
-        setScreen('entered', "You're in! Good luck.");
+        setScreen('entered', "You're in the draw. Thanks for voting!");
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
 
       if (result.outcome === 'duplicate') {
-        markEventEnteredOnDevice(slug);
-        setScreen('entered', "You're already entered. Good luck!");
+        setScreen('entered', "You've already entered. Your entry is safe.");
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      if (result.outcome === 'too_fast') {
+        showFormAlert('Please give it a second and try again.');
         return;
       }
 
       if (result.outcome === 'closed') {
         setScreen('closed');
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
 
       if (result.outcome === 'invalid') {
-        const targetFields =
-          result.fields.length > 0 ? result.fields : (['name', 'mobile', 'email'] as const);
-        targetFields.forEach((f) => {
-          setFieldError(f, result.message || 'Please check this field');
+        const recheck = validateLuckyDrawFields({
+          name: nameInput.value,
+          email: emailInput.value,
+          phone: phoneInput.value,
+          poll1: getSelectedRadioValue('poll1'),
+          poll2: getSelectedRadioValue('poll2'),
+          consent: consentInput.checked,
         });
-        showFormAlert(result.message || 'Please check the highlighted fields and try again.');
-        inputEls[targetFields[0]]?.focus();
+        for (const key of ['name', 'email', 'phone', 'poll1', 'poll2', 'consent'] as const) {
+          const msg = recheck.errors[key];
+          if (msg) setFieldError(key, msg);
+        }
+        showFormAlert('Please check your details');
         return;
       }
 
-      showFormAlert("Couldn't submit your entry right now. Your details are still here — please try again.");
+      showFormAlert("Couldn't submit. Check your connection and retry.", true);
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      void handleSubmit();
+    });
+
+    retryBtn?.addEventListener('click', () => {
+      void handleSubmit();
     });
   }
 </script>
@@ -442,11 +590,19 @@ const initialScreen =
     border: 1px solid var(--color-border);
     border-top: 3px solid #F7941D;
     border-radius: 24px;
-    padding: clamp(1.35rem, 4vw, 2.25rem);
+    padding: 1rem;
     box-shadow: var(--shadow-subtle);
     display: flex;
     flex-direction: column;
     gap: 1.35rem;
+    height: auto;
+    overflow: visible;
+  }
+
+  @media (min-width: 640px) {
+    .ld-card {
+      padding: clamp(1.35rem, 4vw, 2.25rem);
+    }
   }
 
   .ld-header {
@@ -456,7 +612,7 @@ const initialScreen =
   }
 
   .ld-title {
-    font-size: clamp(1.4rem, 3.2vw, 1.95rem);
+    font-size: clamp(1.35rem, 3.2vw, 1.9rem);
     font-weight: 700;
     line-height: 1.18;
     letter-spacing: -0.02em;
@@ -485,26 +641,15 @@ const initialScreen =
 
   .ld-form {
     flex-direction: column;
-    gap: 1.05rem;
-  }
-
-  .ld-dev-banner {
-    padding: 0.65rem 0.9rem;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: #9A4E00;
-    background: rgba(247, 148, 29, 0.14);
-    border: 1px dashed rgba(247, 148, 29, 0.55);
-  }
-
-  :global(html[data-theme="dark"]) .ld-dev-banner {
-    color: #FFAE4A;
-    background: rgba(247, 148, 29, 0.16);
+    gap: 24px;
   }
 
   .ld-form-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     padding: 0.85rem 1rem;
     border-radius: 14px;
     font-size: var(--fs-sm);
@@ -513,6 +658,7 @@ const initialScreen =
     color: #9A1B12;
     background: rgba(238, 75, 43, 0.09);
     border: 1px solid rgba(238, 75, 43, 0.35);
+    scroll-margin-top: 76px;
   }
 
   .ld-form-alert[hidden] {
@@ -524,22 +670,69 @@ const initialScreen =
     background: rgba(238, 75, 43, 0.14);
   }
 
+  .ld-retry-btn {
+    min-height: 36px;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+
+  .ld-retry-btn[hidden] {
+    display: none;
+  }
+
+  .ld-retry-btn:hover,
+  .ld-retry-btn:focus-visible {
+    background-color: rgba(238, 75, 43, 0.12);
+  }
+
+  /* Visually hidden honeypot */
+  .ld-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .ld-field {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 0.45rem;
+    width: 100%;
+    scroll-margin-top: 76px;
   }
 
   .ld-label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem;
+    font-family: var(--font-sans);
     font-size: var(--fs-sm);
     font-weight: 600;
+    line-height: 1.4;
     color: var(--color-text-primary);
+  }
+
+  .ld-required {
+    color: var(--color-text-accent, #EE4B2B);
+    font-weight: 700;
   }
 
   .ld-input {
     width: 100%;
-    min-height: 54px;
-    padding: 0.8rem 1rem;
+    min-height: 48px;
+    padding: 0.75rem 1rem;
     border-radius: 14px;
     border: 1px solid var(--color-border);
     background-color: var(--color-surface-alt);
@@ -548,7 +741,8 @@ const initialScreen =
     font-size: 16px; /* Prevents iOS auto-zoom on focus */
     font-weight: 500;
     line-height: 1.4;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    scroll-margin-top: 76px;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
   }
 
   .ld-input::placeholder {
@@ -557,9 +751,9 @@ const initialScreen =
 
   .ld-input:focus-visible {
     outline: none;
-    border-color: #F7941D;
+    border-color: var(--color-brand-primary, #EE4B2B);
     background-color: var(--color-surface);
-    box-shadow: 0 0 0 3px rgba(247, 148, 29, 0.22);
+    box-shadow: 0 0 0 3px rgba(247, 148, 29, 0.25);
   }
 
   .ld-input[aria-invalid="true"] {
@@ -583,57 +777,237 @@ const initialScreen =
     color: #FF8A70;
   }
 
-  /* Visually hidden honeypot */
-  .ld-hp {
+  /* Section divider before polls */
+  .ld-section-divider {
+    width: 100%;
+    border-top: 1px solid var(--color-border);
+    padding-top: 16px;
+    margin-bottom: -8px;
+  }
+
+  .ld-section-caption {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+  }
+
+  /* Poll Fieldsets (Inline with Name/Email/Phone — no nested card wrapper) */
+  .ld-poll-fieldset {
+    display: block;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    scroll-margin-top: 76px;
+  }
+
+  @media (min-width: 1100px) {
+    .ld-field,
+    .ld-input,
+    .ld-poll-fieldset {
+      scroll-margin-top: 88px;
+    }
+  }
+
+  .ld-poll-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 100%;
+    padding: 0;
+    margin: 0 0 0.55rem 0;
+    white-space: normal;
+  }
+
+  .ld-poll-step {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-text-muted);
+  }
+
+  .ld-poll-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .ld-poll-fieldset .ld-field-error {
+    margin-top: 0.45rem;
+  }
+
+  .ld-poll-option {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 48px;
+    height: auto;
+    padding: 0.75rem 1rem;
+    border-radius: 14px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-alt);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ld-poll-option:hover {
+      border-color: #B4B4AE;
+    }
+
+    :global(html[data-theme="dark"]) .ld-poll-option:hover {
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+  }
+
+  /* Keep native radio accessible to keyboard and screen readers while styling the row */
+  .ld-poll-radio {
     position: absolute;
-    left: -9999px;
     width: 1px;
     height: 1px;
-    overflow: hidden;
+    margin: 0;
     opacity: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
     pointer-events: none;
   }
 
-  /* Consent Row (>= 48px touch target) */
-  .ld-consent-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+  :global(html[data-theme="dark"]) .ld-poll-radio:focus-visible,
+  .ld-poll-radio:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .ld-poll-radio-mark {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    border-radius: 999px;
+    border: 1.75px solid var(--color-text-muted);
+    background-color: var(--color-surface);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .ld-poll-radio-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: transparent;
+    transform: scale(0);
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+
+  .ld-poll-option-text {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-text-primary);
+    overflow-wrap: break-word;
+  }
+
+  /* Unified Brand Accent Selected & Focus State (both polls) */
+  .ld-poll-option:has(.ld-poll-radio:checked) {
+    border-color: var(--color-brand-primary, #EE4B2B);
+    background-color: rgba(238, 75, 43, 0.08);
+  }
+
+  .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-mark {
+    border-color: var(--color-brand-primary, #EE4B2B);
+    background-color: var(--color-brand-primary, #EE4B2B);
+  }
+
+  .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-dot {
+    background-color: #FFFFFF;
+    transform: scale(1);
+  }
+
+  .ld-poll-option:has(.ld-poll-radio:focus-visible) {
+    outline: 2px solid var(--color-brand-primary, #EE4B2B);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(238, 75, 43, 0.18);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option:has(.ld-poll-radio:checked) {
+    border-color: var(--color-brand-primary, #F7941D);
+    background-color: rgba(247, 148, 29, 0.08);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-mark {
+    border-color: var(--color-brand-primary, #F7941D);
+    background-color: var(--color-brand-primary, #F7941D);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-dot {
+    background-color: #0F1012;
+    transform: scale(1);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option:has(.ld-poll-radio:focus-visible) {
+    outline: 2px solid var(--color-brand-primary, #F7941D);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(247, 148, 29, 0.25);
+  }
+
+  /* Privacy & Contact Consent Checkbox */
+  .ld-consent-field {
+    gap: 0.45rem;
   }
 
   .ld-consent-label {
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
-    min-height: 50px;
-    padding: 0.65rem 0.75rem;
-    margin: 0 -0.25rem;
-    border-radius: 14px;
+    min-height: 48px;
+    padding: 0.5rem 0.25rem;
+    border-radius: 12px;
     cursor: pointer;
     user-select: none;
-    transition: background-color 0.15s ease;
-  }
-
-  .ld-consent-label:hover {
-    background-color: var(--color-surface-alt);
   }
 
   .ld-checkbox {
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    margin-top: 2px;
-    accent-color: #F7941D;
+    width: 18px;
+    height: 18px;
+    margin-top: 3px;
+    accent-color: var(--color-brand-primary, #EE4B2B);
     cursor: pointer;
+    scroll-margin-top: 76px;
   }
 
   .ld-checkbox:focus-visible {
-    outline: 2px solid #F7941D;
+    outline: 2px solid var(--color-brand-primary, #EE4B2B);
     outline-offset: 2px;
   }
 
+  :global(html[data-theme="dark"]) .ld-checkbox {
+    accent-color: var(--color-brand-primary, #F7941D);
+  }
+
   .ld-consent-text {
+    font-family: var(--font-sans);
     font-size: var(--fs-sm);
+    font-weight: 500;
     line-height: 1.45;
     color: var(--color-text-secondary);
   }
@@ -649,38 +1023,91 @@ const initialScreen =
     color: var(--brand-blue-on-dark, #6FA3F5);
   }
 
-  /* Primary Submit Button */
+  /* Primary Submit Button (solid accent + dark ink, >= 4.5:1 contrast, no opacity fades) */
   .ld-submit-btn {
-    margin-top: 0.25rem;
+    margin-top: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.6rem;
     width: 100%;
-    min-height: 54px;
-    padding: 0 1.5rem;
+    min-height: 56px;
+    padding: 0.75rem 1.5rem;
     border-radius: var(--radius-pill);
     border: 1px solid transparent;
-    background: var(--rhsp-peg-gradient, linear-gradient(135deg, #F7941D 0%, #EE4B2B 100%));
-    color: #FFFFFF;
+    background-color: #F7941D;
+    color: #141413;
     font-family: var(--font-sans);
     font-size: 1.0625rem;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 10px 24px -8px rgba(238, 75, 43, 0.48);
-    transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s ease, opacity 0.2s ease;
+    box-shadow: 0 10px 24px -8px rgba(247, 148, 29, 0.44);
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease,
+      transform 150ms ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
     .ld-submit-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 28px -8px rgba(238, 75, 43, 0.56);
+      background-color: #FF6A13;
+      color: #141413;
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(247, 148, 29, 0.45), 0 12px 26px -6px rgba(255, 106, 19, 0.52);
     }
   }
 
-  .ld-submit-btn:disabled {
-    opacity: 0.72;
+  .ld-submit-btn:focus-visible {
+    outline: 2px solid #141413;
+    outline-offset: 3px;
+    color: #141413;
+    box-shadow: 0 0 0 4px rgba(247, 148, 29, 0.38), 0 10px 24px -8px rgba(247, 148, 29, 0.44);
+  }
+
+  .ld-submit-btn:active:not(:disabled) {
+    background-color: #EE4B2B;
+    color: #141413;
+    transform: translateY(0) scale(0.985);
+    box-shadow: 0 6px 16px -6px rgba(238, 75, 43, 0.48);
+  }
+
+  :global(html[data-theme="dark"]) .ld-submit-btn {
+    background-color: #F7941D;
+    color: #0F1012;
+    box-shadow: 0 10px 24px -8px rgba(247, 148, 29, 0.36);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :global(html[data-theme="dark"]) .ld-submit-btn:hover:not(:disabled) {
+      background-color: #FF6A13;
+      color: #0F1012;
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(247, 148, 29, 0.45), 0 12px 28px -6px rgba(255, 106, 19, 0.55);
+    }
+  }
+
+  :global(html[data-theme="dark"]) .ld-submit-btn:focus-visible {
+    outline: 2px solid #F7941D;
+    outline-offset: 3px;
+    color: #0F1012;
+    box-shadow: 0 0 14px rgba(247, 148, 29, 0.45), 0 10px 24px -8px rgba(247, 148, 29, 0.36);
+  }
+
+  :global(html[data-theme="dark"]) .ld-submit-btn:active:not(:disabled) {
+    background-color: #EE4B2B;
+    color: #0F1012;
+    transform: translateY(0) scale(0.985);
+    box-shadow: 0 6px 16px -6px rgba(238, 75, 43, 0.48);
+  }
+
+  .ld-submit-btn:disabled,
+  :global(html[data-theme="dark"]) .ld-submit-btn:disabled {
+    background-color: #D98218;
+    color: #0F1012;
+    opacity: 1;
     cursor: wait;
+    transform: none;
   }
 
   .ld-spinner {
@@ -688,8 +1115,8 @@ const initialScreen =
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    border: 2.5px solid rgba(255, 255, 255, 0.35);
-    border-top-color: #FFFFFF;
+    border: 2.5px solid rgba(15, 16, 18, 0.28);
+    border-top-color: #0F1012;
     animation: ldSpin 0.7s linear infinite;
   }
 
@@ -768,6 +1195,9 @@ const initialScreen =
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .ld-poll-option,
+    .ld-poll-radio-mark,
+    .ld-poll-radio-dot,
     .ld-submit-btn,
     .ld-spinner {
       transition: none !important;
