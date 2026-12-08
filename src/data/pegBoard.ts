@@ -72,7 +72,7 @@ export interface BoardTileItem {
   quickTake?: string;
   tag: string; // "Coming soon" | "Solution" | "Guide" | "Interactive" | "Tool" | "Comparison"
   href: string;
-  action?: 'open-adapter' | 'open-finder';
+  action?: 'open-adapter' | 'open-finder' | 'open-workload-engine';
   iconName: IconName;
   pegColor: string;
   searchTerms?: string;
@@ -280,6 +280,26 @@ export const tiles: BoardTileItem[] = [
     iconName: 'message-square',
     pegColor: '#EE4B2B'
   },
+  {
+    slug: 'enquiry-to-quotation',
+    zoneId: 'solutions',
+    title: 'E2Q – Intelligent Enquiry Triage and Automation',
+    description: 'Reads every customer enquiry, matches your products and prices, and drafts the quotation.',
+    tag: 'Solution',
+    href: '/solutions/enquiry-to-quotation',
+    iconName: 'zap',
+    pegColor: '#EE4B2B'
+  },
+  {
+    slug: 'dispatch-operations-management',
+    zoneId: 'solutions',
+    title: 'Dispatch Operations Management',
+    description: 'End-to-end dispatch control, from invoice export to proof of delivery.',
+    tag: 'Solution',
+    href: '/solutions/dispatch-operations-management',
+    iconName: 'compass',
+    pegColor: '#EE4B2B'
+  },
 
   // Zone 2: Case studies (1 tile)
   {
@@ -361,6 +381,18 @@ export const tiles: BoardTileItem[] = [
     action: 'open-finder',
     iconName: 'compass',
     pegColor: '#F7941D'
+  },
+  {
+    slug: 'ai-workload-qualification-engine',
+    zoneId: 'playground',
+    title: 'AI Workload Qualification Engine',
+    description: 'Score a workflow and see which AI architecture suits it.',
+    tag: 'Try it',
+    href: '#workload-engine-modal',
+    action: 'open-workload-engine',
+    iconName: 'cpu',
+    pegColor: '#F7941D',
+    searchTerms: 'ai workload qualification engine score workflow architecture rpa extraction copilot autonomous agent'
   },
   {
     slug: 'priority-picker',

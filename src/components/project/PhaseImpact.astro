@@ -19,8 +19,9 @@ interface AdminRow {
 
 interface Stage6Data {
   tagline: string;
-  resultsHeadline: string;
-  results: string[];
+  intro?: string;
+  resultsHeadline?: string | null;
+  results?: string[] | null;
 }
 
 interface Props {
@@ -66,6 +67,10 @@ const hasContent = Boolean(
       impactData.points?.length))
 );
 
+const stage6Intro = stage6?.intro?.trim() || '';
+const stage6Headline = stage6?.resultsHeadline?.trim() || '';
+const stage6Results = (stage6?.results || []).filter(Boolean);
+const hasStage6Body = Boolean(stage6Intro || stage6Headline || stage6Results.length > 0 || slug === 'sonakshi');
 const primaryMedia = impactData?.media && impactData.media.length > 0 ? impactData.media[0] : undefined;
 const isVernacularStage = tagline === 'Every request, accounted for.';
 ---
@@ -78,7 +83,7 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
   data-stage-color="#EE4B2B"
   tabindex="-1"
 >
-  <div class="chapter-header">
+  <div class:list={['chapter-header', { 'is-only-header': stage6 && !hasStage6Body }]}>
     <span class="chapter-eyebrow" style="color: #EE4B2B;">Stage 6 of 6</span>
     <h2 id="heading-stage-06" class="chapter-heading">Enable and monitor</h2>
     {tagline && <p class="chapter-tagline" style="color: #EE4B2B;">{tagline}</p>}
@@ -86,13 +91,17 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
   </div>
 
   {stage6 ? (
-    <div class="stage-streamlined-body">
-      <h3 class="results-headline">{stage6.resultsHeadline}</h3>
-      <ul class="blue-bullet-list" aria-label="Results">
-        {stage6.results.map((res) => (
-          <li>{res}</li>
-        ))}
-      </ul>
+    hasStage6Body && (
+      <div class="stage-streamlined-body">
+        {stage6Intro && <p class="chapter-intro-text">{stage6Intro}</p>}
+        {stage6Headline && <h3 class="results-headline">{stage6Headline}</h3>}
+        {stage6Results.length > 0 && (
+          <ul class="blue-bullet-list" aria-label="Results">
+            {stage6Results.map((res) => (
+              <li>{res}</li>
+            ))}
+          </ul>
+        )}
 
       {slug === 'sonakshi' && (
         <>
@@ -139,6 +148,7 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
         </>
       )}
     </div>
+    )
   ) : !hasContent ? (
     <StageComingSoon stageNumber="06" stageTitle="Enable and monitor" color="#EE4B2B" />
   ) : (
@@ -398,6 +408,20 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
     margin: 0;
     overflow: visible;
     padding-left: 1px;
+  }
+
+  .chapter-intro-text {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--color-text-secondary);
+    margin: 0 0 1.25rem 0;
+    max-width: 62ch;
+  }
+
+  .chapter-intro-text:last-child,
+  .results-headline:last-child,
+  .chapter-header.is-only-header {
+    margin-bottom: 0;
   }
 
   .results-headline {

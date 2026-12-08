@@ -48,20 +48,42 @@ const knownDimensions: Record<string, { w: number; h: number }> = {
   'sonakshi-admin-dashboard': { w: 1277, h: 710 },
 };
 
-const dimensions = knownDimensions[baseName] || {
+// Check if image exists in public/images/solutions/<slug>/
+const webpPath = path.resolve(`public/images/solutions/${slug}/${baseName}.webp`);
+const pngPath = path.resolve(`public/images/solutions/${slug}/${baseName}.png`);
+const jpgPath = path.resolve(`public/images/solutions/${slug}/${baseName}.jpg`);
+const jpegPath = path.resolve(`public/images/solutions/${slug}/${baseName}.jpeg`);
+
+let pngDimensions: { w: number; h: number } | undefined;
+if (!propWidth && !knownDimensions[baseName] && fs.existsSync(pngPath)) {
+  try {
+    const fd = fs.openSync(pngPath, 'r');
+    const buf = Buffer.alloc(24);
+    fs.readSync(fd, buf, 0, 24, 0);
+    fs.closeSync(fd);
+    if (buf.toString('ascii', 12, 16) === 'IHDR') {
+      pngDimensions = { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+    }
+  } catch {}
+}
+
+const dimensions = knownDimensions[baseName] || pngDimensions || {
   w: propWidth || 900,
   h: propHeight || 500
 };
 
 const width = propWidth || dimensions.w;
 const height = propHeight || dimensions.h;
-
-// Check if image exists in public/images/solutions/<slug>/
-const webpPath = path.resolve(`public/images/solutions/${slug}/${baseName}.webp`);
-const pngPath = path.resolve(`public/images/solutions/${slug}/${baseName}.png`);
-  const exists = !!src || fs.existsSync(webpPath) || fs.existsSync(pngPath);
-  const has2xWebp = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${baseName}@2x.webp`));
-  const has2xPng = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${baseName}@2x.png`));
+const fallbackPublicSrc = fs.existsSync(pngPath)
+  ? `/images/solutions/${slug}/${baseName}.png`
+  : fs.existsSync(jpgPath)
+    ? `/images/solutions/${slug}/${baseName}.jpg`
+    : fs.existsSync(jpegPath)
+      ? `/images/solutions/${slug}/${baseName}.jpeg`
+      : `/images/solutions/${slug}/${baseName}.webp`;
+const exists = !!src || fs.existsSync(webpPath) || fs.existsSync(pngPath) || fs.existsSync(jpgPath) || fs.existsSync(jpegPath);
+const has2xWebp = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${baseName}@2x.webp`));
+const has2xPng = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${baseName}@2x.png`));
 ---
 
 {exists ? (
@@ -74,7 +96,7 @@ const pngPath = path.resolve(`public/images/solutions/${slug}/${baseName}.png`);
     />
   )}
   <img
-    src={src || `/images/solutions/${slug}/${baseName}.png`}
+    src={src || fallbackPublicSrc}
     srcset={!src && isHero && has2xPng ? `/images/solutions/${slug}/${baseName}@2x.png 2x` : undefined}
         alt={alt}
         width={width}

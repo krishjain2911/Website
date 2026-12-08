@@ -94,25 +94,36 @@ const stageFeatureSchema = z.object({
 
 const stage1Schema = z.object({
   tagline: z.string(),
-  problem: z.string(),
-  painPoints: z.array(z.string())
+  intro: z.string().optional(),
+  problem: z.string().nullish(),
+  painPoints: z.array(z.string()).nullish().default([]),
+  howItWorks: z.array(
+    z.union([
+      z.string(),
+      z.object({
+        title: z.string(),
+        description: z.string()
+      })
+    ])
+  ).optional()
 });
 
 const stage2Schema = z.object({
   tagline: z.string(),
-  intro: z.string(),
-  points: z.array(z.string())
+  intro: z.string().optional(),
+  points: z.array(z.string()).nullish().default([])
 });
 
 const stage3Schema = z.object({
   tagline: z.string(),
+  intro: z.string().optional(),
   features: z.array(stageFeatureSchema),
   builtWith: z.array(z.string()),
   screenshot: z.object({
     file: z.string(),
     alt: z.string(),
     caption: z.string()
-  }),
+  }).optional(),
   loop: z.object({
     name: z.string(),
     caption: z.string()
@@ -122,7 +133,9 @@ const stage3Schema = z.object({
 const stage4Schema = z.object({
   tagline: z.string(),
   intro: z.string(),
-  videoId: z.string().optional()
+  videoId: z.string().optional(),
+  youtubeUrl: z.string().optional(),
+  hideEmptyVideo: z.boolean().optional()
 });
 
 const stage5Schema = z.object({
@@ -132,8 +145,9 @@ const stage5Schema = z.object({
 
 const stage6Schema = z.object({
   tagline: z.string(),
-  resultsHeadline: z.string(),
-  results: z.array(z.string())
+  intro: z.string().optional(),
+  resultsHeadline: z.string().nullish(),
+  results: z.array(z.string()).nullish().default([])
 });
 
 const products = defineCollection({
@@ -181,6 +195,7 @@ const products = defineCollection({
     focus: z.string().default('center').optional(),
     imagePosition: z.string().optional(),
     imageKey: z.string().optional(),
+    cardAlt: z.string().optional(),
     interfaceScreens: z.array(z.object({
       step: z.string(),
       title: z.string(),

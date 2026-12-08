@@ -3,15 +3,17 @@ interface Props {
   id?: string;
   pageName: string;
   class?: string;
+  hideWhenEmpty?: boolean;
 }
 
-const { id, pageName, class: className = '' } = Astro.props;
+const { id, pageName, class: className = '', hideWhenEmpty = false } = Astro.props;
   const raw = (id || '').trim();
   const match = raw.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
   const videoId = match ? match[1] : /^[\w-]{11}$/.test(raw) ? raw : '';
   const hasVideo = videoId.length === 11;
 ---
 
+{(hasVideo || !hideWhenEmpty) && (
 <div class:list={['video-embed-container', className]}>
   {hasVideo ? (
     <div class="video-embed-aspect">
@@ -36,6 +38,7 @@ const { id, pageName, class: className = '' } = Astro.props;
     </div>
   )}
 </div>
+)}
 
 <style>
   .video-embed-container {

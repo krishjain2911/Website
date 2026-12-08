@@ -77,7 +77,7 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
                       >
                         <MediaAsset
                           assetKey={assetKey}
-                          alt={proj.data.shortTitle || proj.data.title}
+                          alt={proj.data.cardAlt || proj.data.shortTitle || proj.data.title}
                           aspectRatio="16/9"
                           imagePosition={proj.data.imagePosition}
                         />

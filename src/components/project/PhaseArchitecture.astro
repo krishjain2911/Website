@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import MediaSlot from './MediaSlot.astro';
 import MediaPicture from './MediaPicture.astro';
 import MediaLoop from './MediaLoop.astro';
@@ -16,9 +18,10 @@ interface FeatureItem {
 
 interface Stage3Data {
   tagline: string;
+  intro?: string;
   features: FeatureItem[];
   builtWith: string[];
-  screenshot: {
+  screenshot?: {
     file: string;
     alt: string;
     caption: string;
@@ -70,6 +73,18 @@ const hasContent = !!(
 );
 
 const primaryMedia = architectureData?.media && architectureData.media.length > 0 ? architectureData.media[0] : undefined;
+
+const dropInScreenshots: string[] = [];
+if (slug && !stage3?.screenshot) {
+  for (const name of ['screenshot-1', 'screenshot-2', 'screenshot-3']) {
+    for (const ext of ['.webp', '.png', '.jpg', '.jpeg']) {
+      if (fs.existsSync(path.resolve(`public/images/solutions/${slug}/${name}${ext}`))) {
+        dropInScreenshots.push(`${name}${ext}`);
+        break;
+      }
+    }
+  }
+}
 
 // Vernacular Languages Data for Interactive Sample Preview Component
 // NOTE: Non-Latin translations provided for Devanagari, Tamil, Bengali, Gujarati, Kannada and Telugu.
@@ -201,7 +216,9 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
 
   {stage3 ? (
     <div class="stage-streamlined-body">
-      <!-- 6 Feature Cards (2 Columns) -->
+      {stage3.intro && <p class="chapter-intro-text">{stage3.intro}</p>}
+
+      <!-- Feature Cards (2 Columns) -->
       <div class="feature-cards-grid" aria-label="Product features">
         {stage3.features.map((feat) => (
           <article class="feature-card">
@@ -226,28 +243,43 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
         </div>
       )}
 
-      <!-- Media: Screenshot and optional loop clip beside it -->
-{!hideScreenshot && (
-  <div class="stage3-media-item">
-    <MediaPicture
-      slug={slug || ''}
-      file={stage3.screenshot.file}
-      alt={stage3.screenshot.alt}
-      caption={stage3.screenshot.caption}
-    />
-  </div>
-)}
-        {stage3.loop && !hideScreenshot && (
-          <div class="stage3-media-item" style={slug === 'sonakshi' ? 'order:-1' : undefined}>
-            <MediaLoop
-              slug={slug || ''}
-              name={stage3.loop.name}
-              caption={stage3.loop.caption}
-              aspectRatio="1280 / 720"
-            />
-          </div>
-        )}
-      </div>
+      <!-- Media: explicit screenshot + loop (legacy rebuilt) OR drop-in screenshot-1..3 if present on disk -->
+      {((stage3.screenshot || stage3.loop) && !hideScreenshot) ? (
+        <div class="stage3-media-grid">
+          {stage3.screenshot && (
+            <div class="stage3-media-item">
+              <MediaPicture
+                slug={slug || ''}
+                file={stage3.screenshot.file}
+                alt={stage3.screenshot.alt}
+                caption={stage3.screenshot.caption}
+              />
+            </div>
+          )}
+          {stage3.loop && (
+            <div class="stage3-media-item" style={slug === 'sonakshi' ? 'order:-1' : undefined}>
+              <MediaLoop
+                slug={slug || ''}
+                name={stage3.loop.name}
+                caption={stage3.loop.caption}
+                aspectRatio="1280 / 720"
+              />
+            </div>
+          )}
+        </div>
+      ) : dropInScreenshots.length > 0 && (
+        <div class:list={['stage3-media-grid', { 'has-single-media': dropInScreenshots.length === 1 }]}>
+          {dropInScreenshots.map((file, idx) => (
+            <div class="stage3-media-item">
+              <MediaPicture
+                slug={slug || ''}
+                file={file}
+                alt={`Solution interface preview ${idx + 1}`}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   ) : !hasContent ? (
     <StageComingSoon stageNumber="03" stageTitle="Design adaptive systems" color="#B86B10" />
@@ -492,6 +524,14 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
     margin: 0.2rem 0 0 0;
   }
 
+  .chapter-intro-text {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--color-text-secondary);
+    margin: 0 0 1.25rem 0;
+    max-width: 62ch;
+  }
+
   /* Rebuilt Feature Cards Grid */
   .feature-cards-grid {
     display: grid;
@@ -562,6 +602,10 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
     margin-bottom: 2rem;
   }
 
+  .built-with-strip:last-child {
+    margin-bottom: 0;
+  }
+
   .built-with-label {
     font-size: 0.78rem;
     font-weight: 700;
@@ -580,11 +624,11 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
   .meta-chip.built-chip {
     display: inline-flex;
     align-items: center;
-    padding: 0.35rem 0.85rem;
+    padding: 0.38rem 0.85rem;
     border-radius: var(--radius-pill, 9999px);
     font-size: 0.8rem;
     font-weight: 600;
-    line-height: 1;
+    line-height: 1.35;
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     color: var(--color-text-secondary);
@@ -603,6 +647,10 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
   @media (min-width: 768px) {
     .stage3-media-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .stage3-media-grid.has-single-media {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 640px;
     }
   }
 

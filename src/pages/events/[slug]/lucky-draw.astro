@@ -65,9 +65,13 @@ const { event } = Astro.props;
     min-height: 48px;
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--color-text-secondary);
+    color: var(--brand-blue-text, #1E4B8F);
     text-decoration: none;
     transition: color 0.2s ease;
+  }
+
+  :global(html[data-theme="dark"]) .ld-top-back {
+    color: var(--brand-blue-on-dark, #6FA3F5);
   }
 
   .ld-top-back:hover,

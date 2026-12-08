@@ -3,12 +3,16 @@ import MediaSlot from './MediaSlot.astro';
 import BeforeAfterSlider from '../BeforeAfterSlider.astro';
 import StageComingSoon from './StageComingSoon.astro';
 
+type Stage1HowStep = string | { title: string; description: string };
+
 interface Props {
   slug?: string;
   stage1?: {
     tagline: string;
-    problem: string;
-    painPoints: string[];
+    intro?: string;
+    problem?: string | null;
+    painPoints?: string[] | null;
+    howItWorks?: Stage1HowStep[];
   };
   problemData?: {
     tagline?: string;
@@ -34,6 +38,12 @@ interface Props {
 const { stage1, problemData, beforeAfterId } = Astro.props;
 const tagline = stage1?.tagline || Astro.props.tagline || problemData?.tagline;
 const story = problemData?.story;
+const stage1Intro = stage1?.intro?.trim() || '';
+const stage1Problem = stage1?.problem?.trim() || '';
+const stage1PainPoints = (stage1?.painPoints || []).filter(Boolean);
+const stage1HowItWorks = (stage1?.howItWorks || []).filter(Boolean);
+const hasStage1Body = Boolean(stage1Intro || stage1Problem || stage1PainPoints.length > 0 || stage1HowItWorks.length > 0);
+const hasDetailedHowSteps = stage1HowItWorks.some((s) => typeof s !== 'string');
 const hasContent = !!(
   stage1 ||
   (problemData &&
@@ -56,7 +66,7 @@ const primaryMedia = problemData?.media && problemData.media.length > 0 ? proble
   data-stage-color="#1E4B8F"
   tabindex="-1"
 >
-  <div class="chapter-header">
+  <div class:list={['chapter-header', { 'is-only-header': stage1 && !hasStage1Body }]}>
     <span class="chapter-eyebrow" style="color: #1E4B8F;">Stage 1 of 6</span>
     <h2 id="heading-stage-01" class="chapter-heading">Understand the business</h2>
     {tagline && <p class="chapter-tagline" style="color: #1E4B8F;">{tagline}</p>}
@@ -64,14 +74,56 @@ const primaryMedia = problemData?.media && problemData.media.length > 0 ? proble
   </div>
 
   {stage1 ? (
-    <div class="stage-streamlined-body">
-      <p class="chapter-problem-text">{stage1.problem}</p>
-      <ul class="blue-bullet-list" aria-label="Pain points">
-        {stage1.painPoints.map((pt) => (
-          <li>{pt}</li>
-        ))}
-      </ul>
-    </div>
+    hasStage1Body && (
+      <div class="stage-streamlined-body">
+        {stage1Intro && <p class="chapter-intro-text">{stage1Intro}</p>}
+        {stage1Problem && <p class="chapter-problem-text">{stage1Problem}</p>}
+        {stage1PainPoints.length > 0 && (
+          <ul class="blue-bullet-list" aria-label="Pain points">
+            {stage1PainPoints.map((pt) => (
+              <li>{pt}</li>
+            ))}
+          </ul>
+        )}
+        {stage1HowItWorks.length > 0 && (
+          <div class="problem-process-block how-it-works-strip">
+            <span class="block-mini-title">HOW IT WORKS</span>
+            {hasDetailedHowSteps ? (
+              <ol class="how-steps-grid" aria-label="How it works">
+                {stage1HowItWorks.map((step, idx) => {
+                  const title = typeof step === 'string' ? step : step.title;
+                  const desc = typeof step === 'string' ? '' : step.description;
+                  return (
+                    <li class="how-step-card">
+                      <div class="how-step-header">
+                        <span class="process-step-num">0{idx + 1}</span>
+                        <span class="how-step-title">{title}</span>
+                      </div>
+                      {desc && <p class="how-step-desc">{desc}</p>}
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <ol class="process-steps-track" aria-label="How it works">
+                {stage1HowItWorks.map((step, idx) => {
+                  const label = typeof step === 'string' ? step : step.title;
+                  return (
+                    <li class="process-step-item how-step-pill">
+                      <span class="process-step-num">0{idx + 1}</span>
+                      <span class="process-step-text">{label}</span>
+                      {idx < stage1HowItWorks.length - 1 && (
+                        <span class="process-step-arrow" aria-hidden="true">&rarr;</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        )}
+      </div>
+    )
   ) : !hasContent ? (
     <StageComingSoon stageNumber="01" stageTitle="Understand the business" color="#1E4B8F" />
   ) : (
@@ -237,6 +289,85 @@ const primaryMedia = problemData?.media && problemData.media.length > 0 ? proble
     color: var(--color-text-secondary);
     margin: 0 0 1.25rem 0;
     max-width: 62ch;
+  }
+
+  .chapter-intro-text {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--color-text-secondary);
+    margin: 0 0 1.25rem 0;
+    max-width: 62ch;
+  }
+
+  .chapter-intro-text:last-child,
+  .chapter-problem-text:last-child,
+  .chapter-header.is-only-header {
+    margin-bottom: 0;
+  }
+
+  .how-step-pill {
+    padding: 0.4rem 0.75rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+  }
+
+  .how-steps-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  @media (min-width: 768px) {
+    .how-steps-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .how-step-card {
+    padding: 1rem 1.25rem;
+    border-radius: 14px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .how-step-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .how-step-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .how-step-desc {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    margin: 0;
+  }
+
+  :global([data-theme="dark"]) .how-step-pill,
+  :global([data-theme="dark"]) .how-step-card {
+    background-color: var(--sd-inner, #131417);
+    border-color: var(--sd-inner-line, rgba(255, 255, 255, 0.09));
+  }
+
+  :global([data-theme="dark"]) .how-step-title {
+    color: var(--sd-text, #ECECEF);
+  }
+
+  :global([data-theme="dark"]) .process-step-num {
+    color: var(--brand-blue-on-dark, #6FA3F5);
   }
 
   .blue-bullet-list {

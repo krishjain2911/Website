@@ -400,9 +400,13 @@ const initialDisabledLabel = initialBeforeOpen
     min-height: 50px;
     font-size: var(--fs-sm);
     font-weight: 600;
-    color: var(--color-text-secondary);
+    color: var(--brand-blue-text, #1E4B8F);
     text-decoration: none;
     transition: color 0.2s ease;
+  }
+
+  :global(html[data-theme="dark"]) .event-back-link {
+    color: var(--brand-blue-on-dark, #6FA3F5);
   }
 
   .event-back-link:hover,
@@ -414,8 +418,8 @@ const initialDisabledLabel = initialBeforeOpen
   .event-hero {
     position: relative;
     z-index: 10;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: linear-gradient(180deg, rgba(247, 148, 29, 0.045) 0%, var(--color-surface) 140px);
+    border: 1px solid rgba(30, 75, 143, 0.16);
     border-top: 3px solid #F7941D;
     border-radius: 24px;
     padding: clamp(1.25rem, 3vw, 2.25rem);
@@ -424,6 +428,12 @@ const initialDisabledLabel = initialBeforeOpen
     flex-direction: column;
     gap: 1.15rem;
     overflow: visible;
+  }
+
+  :global(html[data-theme="dark"]) .event-hero {
+    background: linear-gradient(180deg, rgba(247, 148, 29, 0.065) 0%, var(--color-surface) 160px);
+    border-color: rgba(111, 163, 245, 0.16);
+    border-top: 3px solid #F7941D;
   }
 
   .event-hero:has(.calendar-menu[open]) {
@@ -812,11 +822,18 @@ const initialDisabledLabel = initialBeforeOpen
   .event-fact-card {
     padding: 0.95rem 1.1rem;
     border-radius: 16px;
-    background-color: var(--color-surface-alt);
-    border: 1px solid var(--color-border);
+    background: linear-gradient(180deg, rgba(247, 148, 29, 0.065) 0%, #FFFDF9 100%);
+    border: 1px solid rgba(247, 148, 29, 0.24);
+    border-top: 3px solid #F7941D;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+  }
+
+  :global(html[data-theme="dark"]) .event-fact-card {
+    background: linear-gradient(180deg, rgba(247, 148, 29, 0.085) 0%, var(--color-surface-alt) 100%);
+    border-color: rgba(247, 148, 29, 0.22);
+    border-top: 3px solid #F7941D;
   }
 
   .fact-label {
@@ -824,7 +841,11 @@ const initialDisabledLabel = initialBeforeOpen
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--color-text-muted);
+    color: #B85D00;
+  }
+
+  :global(html[data-theme="dark"]) .fact-label {
+    color: #FFAE4A;
   }
 
   .fact-value {
@@ -843,13 +864,15 @@ const initialDisabledLabel = initialBeforeOpen
     gap: 0.85rem 1.25rem;
     padding: 0.9rem 1.15rem;
     border-radius: 16px;
-    border: 1px solid rgba(30, 75, 143, 0.18);
-    background: color-mix(in srgb, #1E4B8F 5%, var(--color-surface));
+    border: 1px solid rgba(30, 75, 143, 0.24);
+    border-top: 3px solid #1E4B8F;
+    background: rgba(30, 75, 143, 0.055);
   }
 
   :global(html[data-theme="dark"]) .event-countdown {
-    background: rgba(30, 75, 143, 0.14);
-    border-color: rgba(111, 163, 245, 0.28);
+    background: rgba(30, 75, 143, 0.16);
+    border-color: rgba(111, 163, 245, 0.30);
+    border-top: 3px solid #5B93EA;
   }
 
   .countdown-caption {
@@ -857,7 +880,11 @@ const initialDisabledLabel = initialBeforeOpen
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--color-text-secondary);
+    color: #1E4B8F;
+  }
+
+  :global(html[data-theme="dark"]) .countdown-caption {
+    color: #6FA3F5;
   }
 
   .countdown-units {
@@ -876,19 +903,23 @@ const initialDisabledLabel = initialBeforeOpen
   .countdown-num {
     font-size: 1.25rem;
     font-weight: 800;
-    color: var(--color-text-primary);
+    color: #0F2A4A;
     min-width: 2ch;
+  }
+
+  :global(html[data-theme="dark"]) .countdown-num {
+    color: #FFFFFF;
   }
 
   .countdown-label {
     font-size: 12px;
     font-weight: 600;
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
   }
 
   .countdown-sep {
-    font-weight: 700;
-    color: var(--color-text-muted);
+    font-weight: 800;
+    color: #F7941D;
   }
 
   /* Secondary Action Buttons */
@@ -905,6 +936,62 @@ const initialDisabledLabel = initialBeforeOpen
     gap: 0.45rem;
     font-size: var(--fs-sm);
     font-weight: 600;
+  }
+
+  .event-action-btn.btn-primary.calendar-trigger {
+    background-color: #1E4B8F;
+    border-color: #1E4B8F;
+    color: #FFFFFF;
+  }
+
+  :global(html[data-theme="dark"]) .event-action-btn.btn-primary.calendar-trigger {
+    background-color: #1E4B8F;
+    border-color: rgba(111, 163, 245, 0.45);
+    color: #FFFFFF;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .event-action-btn.btn-primary.calendar-trigger:hover {
+      background-color: #163A70;
+      border-color: #163A70;
+      opacity: 1;
+    }
+
+    :global(html[data-theme="dark"]) .event-action-btn.btn-primary.calendar-trigger:hover {
+      background-color: #275CAD;
+      border-color: #6FA3F5;
+      color: #FFFFFF;
+    }
+  }
+
+  .event-action-btn.btn-secondary {
+    border-color: rgba(30, 75, 143, 0.28);
+    background-color: rgba(30, 75, 143, 0.035);
+    color: #163A70;
+  }
+
+  .event-action-btn.btn-secondary :global(svg) {
+    color: #F7941D;
+  }
+
+  :global(html[data-theme="dark"]) .event-action-btn.btn-secondary {
+    border-color: rgba(111, 163, 245, 0.28);
+    background-color: rgba(30, 75, 143, 0.12);
+    color: #DCE8FF;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .event-action-btn.btn-secondary:hover {
+      border-color: #F7941D;
+      background-color: rgba(247, 148, 29, 0.08);
+      color: #B85D00;
+    }
+
+    :global(html[data-theme="dark"]) .event-action-btn.btn-secondary:hover {
+      border-color: #F7941D;
+      background-color: rgba(247, 148, 29, 0.14);
+      color: #F7941D;
+    }
   }
 
   .calendar-menu {
@@ -1065,11 +1152,26 @@ const initialDisabledLabel = initialBeforeOpen
   }
 
   .card-mastercard.event-section {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: linear-gradient(180deg, rgba(30, 75, 143, 0.03) 0%, var(--color-surface) 140px);
+    border: 1px solid rgba(30, 75, 143, 0.18);
+    border-top: 3px solid #1E4B8F;
     border-radius: 22px;
     padding: clamp(1.35rem, 3.5vw, 2.25rem);
     box-shadow: var(--shadow-subtle);
+  }
+
+  :global(html[data-theme="dark"]) .card-mastercard.event-section {
+    background: linear-gradient(180deg, rgba(30, 75, 143, 0.08) 0%, var(--color-surface) 160px);
+    border-color: rgba(111, 163, 245, 0.22);
+    border-top: 3px solid #5B93EA;
+  }
+
+  .event-section .eyebrow {
+    color: #B85D00;
+  }
+
+  :global(html[data-theme="dark"]) .event-section .eyebrow {
+    color: #FFAE4A;
   }
 
   .section-heading {
@@ -1106,9 +1208,27 @@ const initialDisabledLabel = initialBeforeOpen
     border-radius: var(--radius-pill);
     font-size: 13px;
     font-weight: 600;
-    background-color: var(--color-surface-alt);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-primary);
+    background-color: rgba(30, 75, 143, 0.06);
+    border: 1px solid rgba(30, 75, 143, 0.22);
+    color: #163A70;
+  }
+
+  .theme-chip:nth-child(even) {
+    background-color: rgba(247, 148, 29, 0.08);
+    border-color: rgba(247, 148, 29, 0.32);
+    color: #8A4500;
+  }
+
+  :global(html[data-theme="dark"]) .theme-chip {
+    background-color: rgba(111, 163, 245, 0.10);
+    border-color: rgba(111, 163, 245, 0.28);
+    color: #CFE0FF;
+  }
+
+  :global(html[data-theme="dark"]) .theme-chip:nth-child(even) {
+    background-color: rgba(247, 148, 29, 0.12);
+    border-color: rgba(247, 148, 29, 0.32);
+    color: #FFCC85;
   }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -21,6 +21,8 @@ interface Stage4Data {
   tagline: string;
   intro: string;
   videoId?: string;
+  youtubeUrl?: string;
+  hideEmptyVideo?: boolean;
 }
 
 interface Props {
@@ -93,7 +95,11 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
   {stage4 ? (
     <div class="stage-streamlined-body">
       <p class="chapter-intro-text">{stage4.intro}</p>
-      <VideoEmbed id={stage4.videoId} pageName={pageName || 'Solution'} />
+      <VideoEmbed
+        id={stage4.youtubeUrl || stage4.videoId}
+        pageName={pageName || 'Solution'}
+        hideWhenEmpty={Boolean(stage4.hideEmptyVideo || stage4.youtubeUrl !== undefined)}
+      />
     </div>
   ) : !hasContent ? (
     <StageComingSoon stageNumber="04" stageTitle="Pilot with on-ground teams" color="#F7941D" />
