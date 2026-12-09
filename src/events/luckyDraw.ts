@@ -1,5 +1,9 @@
 import { getLegacyLuckyDrawStorageKeys, getLuckyDrawStorageKey } from './config';
 
+// Set PUBLIC_LUCKY_DRAW_OPEN=true in Vercel (and redeploy) to open the lucky draw.
+export const LUCKY_DRAW_OPEN = import.meta.env.PUBLIC_LUCKY_DRAW_OPEN === 'true';
+export const LUCKY_DRAW_OPENS_AT = '';
+
 export const POLL_1_OPTIONS = [
   { id: 'p1_exploring', label: 'Exploring & Evaluating Use Cases' },
   { id: 'p1_pilot', label: 'Running Isolated Pilot / PoC Projects' },

@@ -15,6 +15,7 @@ import {
   getLuckyDrawWindow,
   type EventItem,
 } from '../../../events/config';
+import { LUCKY_DRAW_OPEN } from '../../../events/luckyDraw';
 
 export function getStaticPaths() {
   return events.map((event) => ({
@@ -53,24 +54,26 @@ const initialDisabledLabel = initialBeforeOpen
   description={`Team RHSP is attending ${event.title} on ${formattedDate} at ${event.venue}.`}
   noindex={true}
 >
-  <script
-    is:inline
-    slot="head"
-    define:vars={{ luckyDrawStorageKey, eventSlug: event.slug }}
-  >
-    (function () {
-      try {
-        var ls = window.localStorage;
-        if (
-          ls.getItem(luckyDrawStorageKey) === '1' ||
-          ls.getItem('rhsp_entered') === '1' ||
-          ls.getItem('rhsp:ld:' + eventSlug) === '1'
-        ) {
-          document.documentElement.setAttribute('data-entered', '1');
-        }
-      } catch {}
-    })();
-  </script>
+  {LUCKY_DRAW_OPEN && (
+    <script
+      is:inline
+      slot="head"
+      define:vars={{ luckyDrawStorageKey, eventSlug: event.slug }}
+    >
+      (function () {
+        try {
+          var ls = window.localStorage;
+          if (
+            ls.getItem(luckyDrawStorageKey) === '1' ||
+            ls.getItem('rhsp_entered') === '1' ||
+            ls.getItem('rhsp:ld:' + eventSlug) === '1'
+          ) {
+            document.documentElement.setAttribute('data-entered', '1');
+          }
+        } catch {}
+      })();
+    </script>
+  )}
   <Nav />
 
   <main id="main-content" tabindex="-1" class="event-detail-main">
@@ -184,12 +187,11 @@ const initialDisabledLabel = initialBeforeOpen
           )}
         </dl>
 
-        <!-- Live Countdown (hidden automatically after the event date) -->
+        <!-- Live Countdown -->
         <div
           class="event-countdown"
           id="event-countdown"
           data-target-date={`${event.date}T00:00:00+05:30`}
-          hidden={initialStatus !== 'upcoming'}
         >
           <span class="countdown-caption">Starts in</span>
           <div class="countdown-units" role="timer" aria-live="off">
@@ -1258,14 +1260,12 @@ const initialDisabledLabel = initialBeforeOpen
 </style>
 
 <script>
-  import { isEventEnteredOnDevice } from '../../../events/luckyDraw';
+  import { isEventEnteredOnDevice, LUCKY_DRAW_OPEN } from '../../../events/luckyDraw';
+  import { initCountdown } from '../../../events/countdown';
 
   // 1. Live countdown + live date-based status chip
   const statusChip = document.getElementById('event-detail-status-chip');
   const countdownEl = document.getElementById('event-countdown');
-  const daysEl = document.getElementById('cd-days');
-  const hoursEl = document.getElementById('cd-hours');
-  const minsEl = document.getElementById('cd-mins');
 
   if (statusChip) {
     const isoDate = statusChip.getAttribute('data-event-date');
@@ -1282,37 +1282,19 @@ const initialDisabledLabel = initialBeforeOpen
       }
       statusChip.setAttribute('data-status', status);
       statusChip.textContent = label;
-      if (countdownEl) {
-        countdownEl.hidden = status !== 'upcoming';
-      }
     }
   }
 
-  if (countdownEl && !countdownEl.hidden && daysEl && hoursEl && minsEl) {
-    const targetIso = countdownEl.getAttribute('data-target-date');
-    const targetMs = targetIso ? Date.parse(targetIso) : NaN;
-
-    const updateCountdown = () => {
-      if (Number.isNaN(targetMs)) {
-        countdownEl.hidden = true;
-        return;
-      }
-      const diff = targetMs - Date.now();
-      if (diff <= 0) {
-        countdownEl.hidden = true;
-        return;
-      }
-      const totalMins = Math.floor(diff / 60000);
-      const days = Math.floor(totalMins / (60 * 24));
-      const hours = Math.floor((totalMins % (60 * 24)) / 60);
-      const mins = totalMins % 60;
-      daysEl.textContent = String(days).padStart(2, '0');
-      hoursEl.textContent = String(hours).padStart(2, '0');
-      minsEl.textContent = String(mins).padStart(2, '0');
-    };
-
-    updateCountdown();
-    window.setInterval(updateCountdown, 30000);
+  if (countdownEl) {
+    initCountdown({
+      root: countdownEl,
+      daysEl: document.getElementById('cd-days'),
+      hoursEl: document.getElementById('cd-hours'),
+      minsEl: document.getElementById('cd-mins'),
+      captionEl: countdownEl.querySelector('.countdown-caption'),
+      activeCaption: 'Starts in',
+      zeroCaption: 'Happening now',
+    });
   }
 
   // 2. Lucky Draw button state (entered flag + open/closed window) + mobile sticky bar
@@ -1335,7 +1317,7 @@ const initialDisabledLabel = initialBeforeOpen
     const opensLabel = heroCtaWrap.getAttribute('data-opens-label') || '';
     const closesAt = heroCtaWrap.getAttribute('data-closes-at') || '';
 
-    const isEntered = isEventEnteredOnDevice(slug);
+    const isEntered = LUCKY_DRAW_OPEN && isEventEnteredOnDevice(slug);
     if (isEntered) {
       document.documentElement.setAttribute('data-entered', '1');
     } else {

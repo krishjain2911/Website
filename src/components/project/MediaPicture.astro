@@ -103,7 +103,7 @@ const has2xPng = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${b
         height={height}
         loading={isHero ? "eager" : "lazy"}
         decoding={isHero ? "sync" : "async"}
-        class="solution-media-img"
+        class:list={['solution-media-img', { 'is-compact-portrait': width < 300 && height > width }]}
       />
     </picture>
     {caption && <figcaption class="solution-media-caption">{caption}</figcaption>}
@@ -150,6 +150,10 @@ const has2xPng = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${b
     display: block;
     object-fit: contain;
     background: var(--color-surface);
+  }
+
+  .solution-media-img.is-compact-portrait {
+    max-width: 240px;
   }
 
   .solution-media-caption {

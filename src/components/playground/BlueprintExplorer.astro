@@ -1,0 +1,1109 @@
+---
+/**
+ * BlueprintExplorer.astro
+ *
+ * Interactive 5-block explorer modal for the PEG Board Playground zone:
+ * "Agentic System Blueprint" (Core Components of an Agentic System).
+ * Uses existing site theme tokens and bundled local fonts (Raleway + Figtree).
+ */
+import Icon from '../Icon.astro';
+import { BLUEPRINT_BLOCKS } from './agenticBlueprint';
+
+const initialBlock = BLUEPRINT_BLOCKS[0];
+---
+
+<div class="bp-root" id="blueprint-explorer-root">
+  <div
+    class="bp-overlay"
+    id="blueprint-explorer-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="bp-heading"
+    aria-hidden="true"
+  >
+    <div class="bp-backdrop" id="bp-backdrop" tabindex="-1"></div>
+
+    <div class="bp-dialog card-mastercard bp-scroll" id="bp-dialog-card">
+      <header class="bp-header">
+        <div class="bp-title-block">
+          <span class="bp-eyebrow">AGENTIC SYSTEM BLUEPRINT</span>
+          <h2 class="bp-heading" id="bp-heading">Core Components of an Agentic System</h2>
+        </div>
+
+        <button
+          type="button"
+          class="bp-close-btn"
+          id="bp-close-btn"
+          aria-label="Close Agentic System Blueprint"
+        >
+          <Icon name="x" size={18} />
+        </button>
+      </header>
+
+      <div class="bp-body bp-scroll" id="bp-body">
+        <!-- 5 Selectable Building Blocks -->
+        <div
+          class="bp-blocks-row"
+          id="bp-tablist"
+          role="tablist"
+          aria-label="Core components of an agentic system"
+        >
+          {BLUEPRINT_BLOCKS.map((blk, idx) => {
+            const isFirst = idx === 0;
+            return (
+              <button
+                type="button"
+                role="tab"
+                id={`bp-tab-${blk.id}`}
+                class:list={['bp-block-tab', { 'is-active': isFirst }]}
+                data-block-id={blk.id}
+                aria-selected={isFirst ? 'true' : 'false'}
+                aria-controls="bp-detail-panel"
+                tabindex={isFirst ? '0' : '-1'}
+              >
+                <span class="bp-tab-top">
+                  <span class="bp-tab-num">{blk.num}</span>
+                  <span class="bp-tab-icon" aria-hidden="true">
+                    <Icon name={blk.iconName} size={16} />
+                  </span>
+                </span>
+                <span class="bp-tab-label">{blk.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <!-- Detail Panel (live region, reserved height) -->
+        <div
+          class="bp-detail-panel"
+          id="bp-detail-panel"
+          role="tabpanel"
+          aria-labelledby={`bp-tab-${initialBlock.id}`}
+          aria-live="polite"
+        >
+          <div class="bp-detail-copy">
+            <span class="bp-detail-tagline" id="bp-detail-tagline">{initialBlock.tagline}</span>
+            <h3 class="bp-detail-title" id="bp-detail-title">{initialBlock.title}</h3>
+            <p class="bp-detail-desc" id="bp-detail-desc">{initialBlock.description}</p>
+
+            <div class="bp-dual-boxes">
+              <div class="bp-info-box">
+                <span class="bp-info-label">Architectural role</span>
+                <p class="bp-info-text" id="bp-detail-role">{initialBlock.role}</p>
+              </div>
+              <div class="bp-info-box">
+                <span class="bp-info-label">Manufacturing example</span>
+                <p class="bp-info-text" id="bp-detail-example">{initialBlock.example}</p>
+              </div>
+            </div>
+
+            <ul class="bp-specs-list" id="bp-specs-list" aria-label="Component specifications">
+              {initialBlock.specs.map((spec) => (
+                <li class="bp-spec-chip">
+                  <span class="bp-spec-check" aria-hidden="true">
+                    <Icon name="check" size={14} />
+                  </span>
+                  <span>{spec}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <!-- Themed Component SVG Diagrams (CSS variable driven) -->
+          <div class="bp-diagram-card" aria-hidden="true">
+            <!-- Diagram 01: Reasoning LLMs -->
+            <svg
+              class="bp-svg is-active"
+              data-diagram-id="reasoning"
+              viewBox="0 0 400 280"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Input node -->
+              <rect x="14" y="96" width="96" height="88" rx="12" class="d-box-muted" />
+              <text x="62" y="128" text-anchor="middle" class="d-lbl-sub">UNSTRUCTURED</text>
+              <text x="62" y="146" text-anchor="middle" class="d-lbl-main">PDF / CAD /</text>
+              <text x="62" y="162" text-anchor="middle" class="d-lbl-main">Shift Log</text>
+
+              <line x1="110" y1="140" x2="144" y2="140" class="d-flow-line" />
+              <polygon points="140,135 149,140 140,145" class="d-arrow-head" />
+
+              <!-- LLM Core -->
+              <rect x="149" y="88" width="102" height="104" rx="14" class="d-box-accent" />
+              <text x="200" y="128" text-anchor="middle" class="d-lbl-accent">COGNITION</text>
+              <text x="200" y="146" text-anchor="middle" class="d-lbl-main-strong">Reasoning</text>
+              <text x="200" y="163" text-anchor="middle" class="d-lbl-main-strong">LLM Core</text>
+
+              <line x1="251" y1="140" x2="282" y2="140" class="d-flow-line" />
+              <polygon points="278,135 287,140 278,145" class="d-arrow-head" />
+
+              <!-- Task plan (JSON) -->
+              <rect x="287" y="42" width="100" height="196" rx="12" class="d-box-blue" />
+              <text x="337" y="68" text-anchor="middle" class="d-lbl-blue">TASK PLAN</text>
+              <text x="337" y="83" text-anchor="middle" class="d-lbl-sub">(JSON Steps)</text>
+
+              <rect x="296" y="98" width="82" height="36" rx="7" class="d-step-pill" />
+              <text x="337" y="114" text-anchor="middle" class="d-lbl-tiny">Extract line</text>
+              <text x="337" y="127" text-anchor="middle" class="d-lbl-tiny">items</text>
+
+              <rect x="296" y="142" width="82" height="40" rx="7" class="d-step-pill" />
+              <text x="337" y="158" text-anchor="middle" class="d-lbl-tiny">Verify material</text>
+              <text x="337" y="171" text-anchor="middle" class="d-lbl-tiny">&amp; routing rules</text>
+
+              <rect x="296" y="190" width="82" height="36" rx="7" class="d-step-pill-warn" />
+              <text x="337" y="206" text-anchor="middle" class="d-lbl-tiny">Flag exceptions</text>
+              <text x="337" y="219" text-anchor="middle" class="d-lbl-tiny">for human</text>
+            </svg>
+
+            <!-- Diagram 02: Orchestration -->
+            <svg
+              class="bp-svg"
+              data-diagram-id="orchestration"
+              viewBox="0 0 400 280"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Orchestrator Top -->
+              <rect x="115" y="18" width="170" height="48" rx="12" class="d-box-accent" />
+              <text x="200" y="39" text-anchor="middle" class="d-lbl-accent">SUPERVISOR</text>
+              <text x="200" y="55" text-anchor="middle" class="d-lbl-main-strong">Agent Orchestrator</text>
+
+              <!-- Fan-out paths -->
+              <path d="M200 66 L200 84 L68 84 L68 106" class="d-flow-line" />
+              <path d="M200 66 L200 106" class="d-flow-line" />
+              <path d="M200 66 L200 84 L332 84 L332 106" class="d-flow-line" />
+
+              <!-- 3 Specialist Sub-agents -->
+              <rect x="18" y="108" width="100" height="58" rx="10" class="d-box-blue" />
+              <text x="68" y="133" text-anchor="middle" class="d-lbl-blue">SUB-AGENT</text>
+              <text x="68" y="150" text-anchor="middle" class="d-lbl-main">Extractor</text>
+
+              <rect x="150" y="108" width="100" height="58" rx="10" class="d-box-blue" />
+              <text x="200" y="133" text-anchor="middle" class="d-lbl-blue">SUB-AGENT</text>
+              <text x="200" y="150" text-anchor="middle" class="d-lbl-main">BOM Pricer</text>
+
+              <rect x="282" y="108" width="100" height="58" rx="10" class="d-box-blue" />
+              <text x="332" y="133" text-anchor="middle" class="d-lbl-blue">SUB-AGENT</text>
+              <text x="332" y="150" text-anchor="middle" class="d-lbl-main">Validator</text>
+
+              <!-- Converge to HITL bar -->
+              <path d="M68 166 L68 188 L200 188 L200 206" class="d-flow-line" />
+              <path d="M200 166 L200 206" class="d-flow-line" />
+              <path d="M332 166 L332 188 L200 188 L200 206" class="d-flow-line" />
+              <polygon points="195,202 200,211 205,202" class="d-arrow-head" />
+
+              <!-- HITL & Guardrail Bar -->
+              <rect x="26" y="212" width="348" height="48" rx="12" class="d-box-warn" />
+              <text x="200" y="240" text-anchor="middle" class="d-lbl-warn">
+                HITL approval &amp; guardrail gate
+              </text>
+            </svg>
+
+            <!-- Diagram 03: Tools & APIs -->
+            <svg
+              class="bp-svg"
+              data-diagram-id="tools"
+              viewBox="0 0 400 280"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Left Tool Gateway -->
+              <rect x="18" y="64" width="130" height="152" rx="14" class="d-box-accent" />
+              <text x="83" y="114" text-anchor="middle" class="d-lbl-accent">GOVERNED</text>
+              <text x="83" y="134" text-anchor="middle" class="d-lbl-main-strong">Tool Gateway</text>
+              <rect x="33" y="150" width="100" height="24" rx="6" class="d-step-pill" />
+              <text x="83" y="166" text-anchor="middle" class="d-lbl-tiny">Scoped APIs</text>
+              <rect x="33" y="180" width="100" height="24" rx="6" class="d-step-pill" />
+              <text x="83" y="196" text-anchor="middle" class="d-lbl-tiny">Schema Validated</text>
+
+              <!-- Branches -->
+              <path d="M148 110 L216 56" class="d-flow-line" />
+              <path d="M148 140 L216 140" class="d-flow-line" />
+              <path d="M148 170 L216 224" class="d-flow-line" />
+              <polygon points="212,52 221,54 216,62" class="d-arrow-head" />
+              <polygon points="212,135 221,140 212,145" class="d-arrow-head" />
+              <polygon points="216,218 221,226 212,228" class="d-arrow-head" />
+
+              <!-- 3 Right Enterprise Endpoints -->
+              <rect x="222" y="26" width="160" height="60" rx="12" class="d-box-blue" />
+              <text x="302" y="51" text-anchor="middle" class="d-lbl-blue">ERP RECORDS</text>
+              <text x="302" y="69" text-anchor="middle" class="d-lbl-main">SAP / Oracle ERP</text>
+
+              <rect x="222" y="110" width="160" height="60" rx="12" class="d-box-blue" />
+              <text x="302" y="135" text-anchor="middle" class="d-lbl-blue">PLANT FLOOR</text>
+              <text x="302" y="153" text-anchor="middle" class="d-lbl-main">Shop-floor MES / PLC</text>
+
+              <rect x="222" y="194" width="160" height="60" rx="12" class="d-box-blue" />
+              <text x="302" y="219" text-anchor="middle" class="d-lbl-blue">DATA STORE</text>
+              <text x="302" y="237" text-anchor="middle" class="d-lbl-main">SQL / Inventory DB</text>
+            </svg>
+
+            <!-- Diagram 04: Enterprise Context -->
+            <svg
+              class="bp-svg"
+              data-diagram-id="context"
+              viewBox="0 0 400 280"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- 3 Left Context Sources -->
+              <rect x="18" y="26" width="152" height="58" rx="12" class="d-box-muted" />
+              <text x="94" y="50" text-anchor="middle" class="d-lbl-sub">STANDARDS</text>
+              <text x="94" y="68" text-anchor="middle" class="d-lbl-main">SOPs &amp; ISO docs</text>
+
+              <rect x="18" y="111" width="152" height="58" rx="12" class="d-box-muted" />
+              <text x="94" y="135" text-anchor="middle" class="d-lbl-sub">ENGINEERING</text>
+              <text x="94" y="153" text-anchor="middle" class="d-lbl-main">BOM &amp; CAD revs</text>
+
+              <rect x="18" y="196" width="152" height="58" rx="12" class="d-box-muted" />
+              <text x="94" y="220" text-anchor="middle" class="d-lbl-sub">COMMERCIAL</text>
+              <text x="94" y="238" text-anchor="middle" class="d-lbl-main">Quote history</text>
+
+              <!-- Converging lines -->
+              <path d="M170 55 L234 124" class="d-flow-line" />
+              <path d="M170 140 L234 140" class="d-flow-line" />
+              <path d="M170 225 L234 156" class="d-flow-line" />
+              <polygon points="230,119 238,128 228,128" class="d-arrow-head" />
+              <polygon points="230,135 239,140 230,145" class="d-arrow-head" />
+              <polygon points="228,152 238,152 230,161" class="d-arrow-head" />
+
+              <!-- Unified Grounded Context Pack -->
+              <rect x="240" y="64" width="144" height="152" rx="14" class="d-box-blue" />
+              <text x="312" y="110" text-anchor="middle" class="d-lbl-blue">VERIFIED</text>
+              <text x="312" y="132" text-anchor="middle" class="d-lbl-main-strong">Grounded</text>
+              <text x="312" y="150" text-anchor="middle" class="d-lbl-main-strong">context pack</text>
+              <rect x="256" y="168" width="112" height="28" rx="8" class="d-step-pill" />
+              <text x="312" y="186" text-anchor="middle" class="d-lbl-tiny">Zero public leakage</text>
+            </svg>
+
+            <!-- Diagram 05: Agent Evals & Observability -->
+            <svg
+              class="bp-svg"
+              data-diagram-id="evals"
+              viewBox="0 0 400 280"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Top Left: Eval Benchmark Box -->
+              <rect x="18" y="24" width="142" height="150" rx="12" class="d-box-blue" />
+              <text x="89" y="50" text-anchor="middle" class="d-lbl-blue">REGRESSION</text>
+              <text x="89" y="69" text-anchor="middle" class="d-lbl-main-strong">Eval benchmark</text>
+              <rect x="30" y="88" width="118" height="24" rx="6" class="d-step-pill" />
+              <text x="89" y="104" text-anchor="middle" class="d-lbl-tiny">Accuracy suite</text>
+              <rect x="30" y="118" width="118" height="24" rx="6" class="d-step-pill" />
+              <text x="89" y="134" text-anchor="middle" class="d-lbl-tiny">Guardrail check</text>
+
+              <!-- Top Right: Live Telemetry Line Chart -->
+              <rect x="174" y="24" width="208" height="150" rx="12" class="d-box-muted" />
+              <text x="192" y="48" class="d-lbl-sub">LIVE TELEMETRY</text>
+              <line x1="192" y1="146" x2="364" y2="146" class="d-grid-line" />
+              <line x1="192" y1="112" x2="364" y2="112" class="d-grid-line" />
+              <line x1="192" y1="78" x2="364" y2="78" class="d-grid-line" />
+              <polyline
+                points="192,132 222,118 250,124 278,94 306,102 334,76 362,82"
+                class="d-chart-line"
+              />
+              <circle cx="278" cy="94" r="3.5" class="d-chart-dot" />
+              <circle cx="334" cy="76" r="3.5" class="d-chart-dot" />
+              <circle cx="362" cy="82" r="3.5" class="d-chart-dot" />
+
+              <!-- Connectors down to audit strip -->
+              <line x1="89" y1="174" x2="89" y2="198" class="d-flow-line" />
+              <line x1="278" y1="174" x2="278" y2="198" class="d-flow-line" />
+
+              <!-- Bottom: Trace & Audit Log Strip -->
+              <rect x="18" y="200" width="364" height="54" rx="12" class="d-box-accent" />
+              <text x="200" y="223" text-anchor="middle" class="d-lbl-accent">TRACE &amp; AUDIT LOG</text>
+              <text x="200" y="240" text-anchor="middle" class="d-lbl-tiny">
+                Step trace · Human override log · Latency &amp; drift alerts
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { BLUEPRINT_BLOCKS, type BlueprintBlockId } from './agenticBlueprint';
+  import { markExplored } from '../../scripts/pegBoardState';
+
+  function initBlueprintExplorer() {
+    const root = document.getElementById('blueprint-explorer-root');
+    const dialog = document.getElementById('blueprint-explorer-dialog');
+    const backdrop = document.getElementById('bp-backdrop');
+    const closeBtn = document.getElementById('bp-close-btn');
+    const tablist = document.getElementById('bp-tablist');
+    const panel = document.getElementById('bp-detail-panel');
+    const taglineEl = document.getElementById('bp-detail-tagline');
+    const titleEl = document.getElementById('bp-detail-title');
+    const descEl = document.getElementById('bp-detail-desc');
+    const roleEl = document.getElementById('bp-detail-role');
+    const exampleEl = document.getElementById('bp-detail-example');
+    const specsListEl = document.getElementById('bp-specs-list');
+
+    if (
+      !root ||
+      !dialog ||
+      !tablist ||
+      !panel ||
+      !taglineEl ||
+      !titleEl ||
+      !descEl ||
+      !roleEl ||
+      !exampleEl ||
+      !specsListEl ||
+      root.dataset.initialized === 'true'
+    ) {
+      return;
+    }
+    root.dataset.initialized = 'true';
+
+    let prevHtmlOverflow = '';
+    let prevBodyOverflow = '';
+    let lastActiveElement: HTMLElement | null = null;
+    let activeId: BlueprintBlockId = BLUEPRINT_BLOCKS[0].id;
+    let hasMarkedExplored = false;
+
+    const tabs = Array.from(tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const diagrams = Array.from(dialog.querySelectorAll<SVGElement>('[data-diagram-id]'));
+
+    function ensureExplored() {
+      if (hasMarkedExplored) return;
+      hasMarkedExplored = true;
+      markExplored('agentic-system-blueprint');
+    }
+
+    function createCheckIcon(): SVGSVGElement {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', '14');
+      svg.setAttribute('height', '14');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', 'M20 6 9 17l-5-5');
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function selectBlock(blockId: BlueprintBlockId, focusTab = false) {
+      const block = BLUEPRINT_BLOCKS.find((b) => b.id === blockId) || BLUEPRINT_BLOCKS[0];
+      activeId = block.id;
+
+      tabs.forEach((tab) => {
+        const isSelected = tab.getAttribute('data-block-id') === block.id;
+        tab.classList.toggle('is-active', isSelected);
+        tab.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+        if (isSelected && focusTab) {
+          tab.focus();
+        }
+      });
+
+      panel.setAttribute('aria-labelledby', `bp-tab-${block.id}`);
+      taglineEl.textContent = block.tagline;
+      titleEl.textContent = block.title;
+      descEl.textContent = block.description;
+      roleEl.textContent = block.role;
+      exampleEl.textContent = block.example;
+
+      specsListEl.textContent = '';
+      block.specs.forEach((spec) => {
+        const li = document.createElement('li');
+        li.className = 'bp-spec-chip';
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'bp-spec-check';
+        iconSpan.setAttribute('aria-hidden', 'true');
+        iconSpan.appendChild(createCheckIcon());
+        const textSpan = document.createElement('span');
+        textSpan.textContent = spec;
+        li.appendChild(iconSpan);
+        li.appendChild(textSpan);
+        specsListEl.appendChild(li);
+      });
+
+      diagrams.forEach((svg) => {
+        svg.classList.toggle('is-active', svg.getAttribute('data-diagram-id') === block.id);
+      });
+    }
+
+    function getFocusableElements(): HTMLElement[] {
+      return Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href]:not([aria-disabled="true"]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null);
+    }
+
+    function openModal(trigger?: HTMLElement | null) {
+      lastActiveElement = trigger || (document.activeElement as HTMLElement | null);
+      dialog.classList.add('is-open');
+      dialog.setAttribute('aria-hidden', 'false');
+      prevHtmlOverflow = document.documentElement.style.overflow;
+      prevBodyOverflow = document.body.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      ensureExplored();
+      selectBlock(activeId, false);
+      try {
+        (window as any).rhspTrack?.('peg_interaction', { action: 'blueprint_explorer_open' });
+      } catch {}
+      void dialog.offsetWidth;
+      closeBtn?.focus();
+    }
+
+    function closeModal() {
+      if (!dialog.classList.contains('is-open')) return;
+      dialog.classList.remove('is-open');
+      dialog.setAttribute('aria-hidden', 'true');
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      lastActiveElement?.focus();
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        const id = tab.getAttribute('data-block-id') as BlueprintBlockId;
+        if (!id) return;
+        ensureExplored();
+        selectBlock(id, false);
+        try {
+          (window as any).rhspTrack?.('peg_interaction', {
+            action: 'blueprint_block_select',
+            block: id,
+          });
+        } catch {}
+      });
+
+      tab.addEventListener('keydown', (e) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          nextIdx = (idx + 1) % tabs.length;
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        } else if (e.key === 'Home') {
+          nextIdx = 0;
+        } else if (e.key === 'End') {
+          nextIdx = tabs.length - 1;
+        }
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          const id = tabs[nextIdx].getAttribute('data-block-id') as BlueprintBlockId;
+          if (id) {
+            ensureExplored();
+            selectBlock(id, true);
+          }
+        }
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      const trigger = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+        '[data-action="open-blueprint-explorer"]',
+      );
+      if (trigger) {
+        e.preventDefault();
+        openModal(trigger);
+      }
+    });
+
+    closeBtn?.addEventListener('click', closeModal);
+    backdrop?.addEventListener('click', closeModal);
+
+    document.addEventListener('keydown', (e) => {
+      if (!dialog.classList.contains('is-open')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = getFocusableElements();
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBlueprintExplorer);
+  } else {
+    initBlueprintExplorer();
+  }
+</script>
+
+<style>
+  .bp-root {
+    position: relative;
+    z-index: 10;
+    font-family: var(--font-sans);
+  }
+
+  .bp-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pb-accent, var(--rhsp-peg-start)) transparent;
+  }
+
+  .bp-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .bp-scroll::-webkit-scrollbar-button {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  .bp-scroll::-webkit-scrollbar-track,
+  .bp-scroll::-webkit-scrollbar-corner {
+    background: transparent !important;
+  }
+
+  .bp-scroll::-webkit-scrollbar-thumb {
+    background: var(--pb-accent, var(--rhsp-peg-start)) !important;
+    border-radius: var(--radius-pill, 999px) !important;
+    min-height: 36px;
+  }
+
+  .bp-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+  }
+
+  .bp-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.22s ease, visibility 0s linear 0s;
+  }
+
+  .bp-backdrop {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-text-primary) 48%, transparent);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+
+  .bp-dialog {
+    position: relative;
+    z-index: 2;
+    width: min(1220px, calc(100vw - 48px));
+    max-width: min(1220px, calc(100vw - 48px));
+    max-height: calc(100dvh - 48px);
+    background-color: var(--pb-tile, var(--color-surface));
+    color: var(--pb-text, var(--color-text-primary));
+    border: 1px solid var(--pb-line, var(--color-border));
+    border-radius: var(--radius-inner, 24px);
+    box-shadow: var(--shadow-dropdown, var(--pb-shadow));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: translateY(8px) scale(0.985);
+    transition: transform 0.24s var(--ease-out-expo, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .bp-overlay.is-open .bp-dialog {
+    transform: translateY(0) scale(1);
+  }
+
+  .bp-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px 28px 18px;
+    border-bottom: 1px solid var(--pb-line, var(--color-border));
+    background-color: var(--pb-tile, var(--color-surface));
+  }
+
+  .bp-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .bp-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--pb-accent-lo, var(--color-text-accent));
+  }
+
+  :global(html[data-theme="dark"]) .bp-eyebrow {
+    color: var(--pb-accent-hi, var(--pb-accent));
+  }
+
+  .bp-heading {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--pb-text, var(--color-text-primary));
+    overflow-wrap: anywhere;
+  }
+
+  .bp-close-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background-color: var(--pb-board, var(--color-surface-alt));
+    color: var(--pb-text, var(--color-text-primary));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .bp-close-btn:hover {
+    border-color: var(--pb-accent);
+    background-color: var(--pb-accent-wash);
+  }
+
+  .bp-close-btn:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, var(--pb-accent));
+    outline-offset: 2px;
+  }
+
+  .bp-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 24px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 0;
+  }
+
+  /* 5-up row on desktop, 2-up wrapping on mobile */
+  .bp-blocks-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .bp-block-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 14px;
+    min-height: 78px;
+    border-radius: 14px;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background-color: var(--pb-board, var(--color-surface-alt));
+    color: var(--pb-text-2, var(--color-text-secondary));
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 160ms ease;
+  }
+
+  .bp-block-tab:hover {
+    border-color: color-mix(in srgb, var(--pb-blue) 45%, var(--pb-line));
+    color: var(--pb-text);
+  }
+
+  .bp-block-tab:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, var(--pb-accent));
+    outline-offset: 2px;
+  }
+
+  .bp-block-tab.is-active {
+    background-color: var(--pb-blue-wash);
+    border-color: var(--pb-blue);
+    box-shadow: inset 0 3px 0 0 var(--pb-accent);
+    color: var(--pb-text);
+  }
+
+  .bp-tab-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .bp-tab-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--pb-text) 8%, transparent);
+    color: var(--pb-text-2);
+  }
+
+  .bp-block-tab.is-active .bp-tab-num {
+    background-color: var(--pb-blue);
+    color: var(--pb-on-accent);
+  }
+
+  :global(html[data-theme="dark"]) .bp-block-tab.is-active .bp-tab-num {
+    color: var(--color-bg);
+  }
+
+  .bp-tab-icon {
+    color: var(--pb-text-2);
+    display: inline-flex;
+  }
+
+  .bp-block-tab.is-active .bp-tab-icon {
+    color: var(--pb-accent);
+  }
+
+  .bp-tab-label {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  /* Detail Panel (reserved min-height avoids layout shift across tabs) */
+  .bp-detail-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 24px;
+    padding: 24px;
+    border-radius: 18px;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background-color: var(--pb-board, var(--color-surface-alt));
+    min-height: 360px;
+    align-items: stretch;
+  }
+
+  .bp-detail-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .bp-detail-tagline {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pb-blue);
+  }
+
+  .bp-detail-title {
+    margin: 0;
+    font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--pb-text);
+  }
+
+  .bp-detail-desc {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--pb-text-2);
+  }
+
+  .bp-dual-boxes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .bp-info-box {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background-color: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bp-info-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--pb-accent-lo, var(--pb-accent));
+  }
+
+  :global(html[data-theme="dark"]) .bp-info-label {
+    color: var(--pb-accent-hi, var(--pb-accent));
+  }
+
+  .bp-info-text {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--pb-text);
+  }
+
+  .bp-specs-list {
+    list-style: none;
+    margin: auto 0 0 0;
+    padding: 4px 0 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bp-specs-list :global(.bp-spec-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    background-color: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    color: var(--pb-text);
+  }
+
+  .bp-specs-list :global(.bp-spec-check) {
+    display: inline-flex;
+    color: var(--pb-blue);
+    flex-shrink: 0;
+  }
+
+  /* Diagram Panel */
+  .bp-diagram-card {
+    border-radius: 14px;
+    background-color: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+  }
+
+  .bp-svg {
+    display: none;
+    width: 100%;
+    max-width: 400px;
+    height: auto;
+  }
+
+  .bp-svg.is-active {
+    display: block;
+  }
+
+  /* Diagram Theme Classes */
+  .bp-svg :global(.d-box-muted) {
+    fill: var(--pb-board);
+    stroke: var(--pb-line);
+    stroke-width: 1.25;
+  }
+
+  .bp-svg :global(.d-box-accent) {
+    fill: var(--pb-accent-wash);
+    stroke: var(--pb-accent);
+    stroke-width: 1.5;
+  }
+
+  .bp-svg :global(.d-box-blue) {
+    fill: var(--pb-blue-wash);
+    stroke: var(--pb-blue);
+    stroke-width: 1.5;
+  }
+
+  .bp-svg :global(.d-box-warn) {
+    fill: color-mix(in srgb, var(--rhsp-peg-end) 11%, var(--pb-tile));
+    stroke: var(--rhsp-peg-end);
+    stroke-width: 1.5;
+  }
+
+  .bp-svg :global(.d-step-pill) {
+    fill: var(--pb-tile);
+    stroke: var(--pb-line);
+    stroke-width: 1;
+  }
+
+  .bp-svg :global(.d-step-pill-warn) {
+    fill: color-mix(in srgb, var(--pb-accent) 16%, var(--pb-tile));
+    stroke: var(--pb-accent);
+    stroke-width: 1;
+  }
+
+  .bp-svg :global(.d-lbl-sub) {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    fill: var(--pb-text-2);
+  }
+
+  .bp-svg :global(.d-lbl-accent) {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    fill: var(--pb-accent-lo, var(--pb-accent));
+  }
+
+  :global(html[data-theme="dark"]) .bp-svg :global(.d-lbl-accent) {
+    fill: var(--pb-accent-hi, var(--pb-accent));
+  }
+
+  .bp-svg :global(.d-lbl-blue) {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    fill: var(--pb-blue);
+  }
+
+  .bp-svg :global(.d-lbl-warn) {
+    font-size: 11px;
+    font-weight: 700;
+    fill: color-mix(in srgb, var(--rhsp-peg-end) 65%, var(--pb-text));
+  }
+
+  :global(html[data-theme="dark"]) .bp-svg :global(.d-lbl-warn) {
+    fill: color-mix(in srgb, var(--rhsp-peg-end) 35%, var(--pb-text));
+  }
+
+  .bp-svg :global(.d-lbl-main) {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--pb-text);
+  }
+
+  .bp-svg :global(.d-lbl-main-strong) {
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--pb-text);
+  }
+
+  .bp-svg :global(.d-lbl-tiny) {
+    font-size: 9.5px;
+    font-weight: 600;
+    fill: var(--pb-text);
+  }
+
+  .bp-svg :global(.d-grid-line) {
+    stroke: var(--pb-line);
+    stroke-width: 1;
+  }
+
+  .bp-svg :global(.d-chart-line) {
+    stroke: var(--pb-accent);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .bp-svg :global(.d-chart-dot) {
+    fill: var(--pb-blue);
+  }
+
+  .bp-svg :global(.d-flow-line) {
+    stroke: var(--pb-blue);
+    stroke-width: 1.75;
+    stroke-dasharray: 5 4;
+    animation: bpDashFlow 1.6s linear infinite;
+  }
+
+  .bp-svg :global(.d-arrow-head) {
+    fill: var(--pb-blue);
+  }
+
+  @keyframes bpDashFlow {
+    to {
+      stroke-dashoffset: -18;
+    }
+  }
+
+  /* Tablet / Mobile (< 900px): 2-up blocks wrapping cleanly, stacked diagram */
+  @media (max-width: 899px) {
+    .bp-blocks-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bp-block-tab:last-child {
+      grid-column: span 2;
+    }
+
+    .bp-detail-panel {
+      grid-template-columns: 1fr;
+      padding: 18px;
+      min-height: 0;
+    }
+  }
+
+  /* Mobile (< 768px): full-screen sheet */
+  @media (max-width: 767px) {
+    .bp-overlay {
+      padding: 0;
+      align-items: stretch;
+    }
+
+    .bp-dialog {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100%;
+      max-height: 100%;
+      height: 100%;
+      border-radius: 0;
+      border: none;
+    }
+
+    .bp-header {
+      padding: 18px 16px 16px;
+    }
+
+    .bp-body {
+      padding: 16px;
+      gap: 16px;
+    }
+
+    .bp-dual-boxes {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bp-overlay,
+    .bp-dialog,
+    .bp-block-tab,
+    .bp-close-btn {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    .bp-svg :global(.d-flow-line) {
+      animation: none !important;
+      stroke-dasharray: none;
+    }
+  }
+</style>

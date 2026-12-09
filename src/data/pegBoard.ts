@@ -11,7 +11,7 @@ export const FEATURES = {
   adapterMoment: true
 };
 
-export const ZONE_ORDER = ['solutions', 'case-studies', 'resources', 'playground', 'events'] as const;
+export const ZONE_ORDER = ['solutions', 'case-studies', 'playground', 'events'] as const;
 export type ZoneId = (typeof ZONE_ORDER)[number];
 
 export interface BoardZone {
@@ -72,7 +72,7 @@ export interface BoardTileItem {
   quickTake?: string;
   tag: string; // "Coming soon" | "Solution" | "Guide" | "Interactive" | "Tool" | "Comparison"
   href: string;
-  action?: 'open-adapter' | 'open-finder' | 'open-workload-engine';
+  action?: 'open-adapter' | 'open-finder' | 'open-workload-engine' | 'open-blueprint-explorer';
   iconName: IconName;
   pegColor: string;
   searchTerms?: string;
@@ -189,12 +189,6 @@ export const zones: BoardZone[] = [
     accentClass: 'zone-blue'
   },
   {
-    id: 'resources',
-    label: 'Resources',
-    accentColor: '#F7941D', // orange
-    accentClass: 'zone-orange'
-  },
-  {
     id: 'playground',
     label: 'Playground',
     accentColor: '#1E4B8F', // blue (lightened to #5B8FE0 in dark mode)
@@ -209,7 +203,7 @@ export const zones: BoardZone[] = [
 ];
 
 export const tiles: BoardTileItem[] = [
-  // Zone 1: Solutions (7 individual solutions from products)
+  // Zone 1: Solutions (11 individual solutions from products)
   {
     slug: 'clm',
     zoneId: 'solutions',
@@ -300,6 +294,26 @@ export const tiles: BoardTileItem[] = [
     iconName: 'compass',
     pegColor: '#EE4B2B'
   },
+  {
+    slug: 'first-minute-lineup',
+    zoneId: 'solutions',
+    title: 'First Minute Line-up',
+    description: '60-Second Shift Readiness — Real-time shift headcount, absenteeism tracking, AI auto-routing, and critical manning flags.',
+    tag: 'Solution',
+    href: '/solutions/first-minute-lineup',
+    iconName: 'users',
+    pegColor: '#EE4B2B'
+  },
+  {
+    slug: 'smart-dock',
+    zoneId: 'solutions',
+    title: 'Smart Dock – RM Intake',
+    description: 'Zero Manual MTC & GRN Delays — Dockside mobile capture with AI tagging, SAP GRN entry, and 3-way matching.',
+    tag: 'Solution',
+    href: '/solutions/smart-dock',
+    iconName: 'layers',
+    pegColor: '#EE4B2B'
+  },
 
   // Zone 2: Case studies (1 tile)
   {
@@ -313,53 +327,7 @@ export const tiles: BoardTileItem[] = [
     pegColor: '#F7941D'
   },
 
-  // Zone 3: Resources (4 guides with quickTake)
-  {
-    slug: 'outsystems-vs-mern',
-    zoneId: 'resources',
-    title: 'OutSystems vs MERN',
-    description: 'Two stacks, chosen per project.',
-    quickTake: 'Do you need a launch in weeks, or full control of the code?',
-    tag: 'Guide',
-    href: '/peg-board/outsystems-vs-mern',
-    iconName: 'layers',
-    pegColor: '#1E4B8F'
-  },
-  {
-    slug: 'o11-vs-odc',
-    zoneId: 'resources',
-    title: 'O11 vs ODC',
-    description: 'OutSystems 11 and OutSystems Developer Cloud.',
-    quickTake: 'Is this a new build, or an existing OutSystems estate?',
-    tag: 'Guide',
-    href: '/peg-board/o11-vs-odc',
-    iconName: 'cloud',
-    pegColor: '#1E4B8F'
-  },
-  {
-    slug: 'cloud-vs-on-premises',
-    zoneId: 'resources',
-    title: 'Cloud vs on-premises',
-    description: 'Where your data and applications live.',
-    quickTake: 'Does your data need to stay inside your walls?',
-    tag: 'Guide',
-    href: '/peg-board/cloud-vs-on-premises',
-    iconName: 'server',
-    pegColor: '#1E4B8F'
-  },
-  {
-    slug: 'low-code-vs-high-code',
-    zoneId: 'resources',
-    title: 'Low-code vs high-code vs hybrid',
-    description: 'Three ways to build, one way to decide.',
-    quickTake: 'Is your process mostly standard, or mostly unique?',
-    tag: 'Guide',
-    href: '/peg-board/low-code-vs-high-code',
-    iconName: 'code',
-    pegColor: '#1E4B8F'
-  },
-
-  // Zone 4: Playground (interactive tools and comparisons)
+  // Zone 3: Playground (interactive tools and comparisons)
   {
     slug: 'adapter-widget',
     zoneId: 'playground',
@@ -393,6 +361,18 @@ export const tiles: BoardTileItem[] = [
     iconName: 'cpu',
     pegColor: '#F7941D',
     searchTerms: 'ai workload qualification engine score workflow architecture rpa extraction copilot autonomous agent'
+  },
+  {
+    slug: 'agentic-system-blueprint',
+    zoneId: 'playground',
+    title: 'Agentic System Blueprint',
+    description: 'Click through the five building blocks of a governed agentic system and see what each one does on a manufacturing floor.',
+    tag: 'Try it',
+    href: '#blueprint-explorer-modal',
+    action: 'open-blueprint-explorer',
+    iconName: 'layers',
+    pegColor: '#F7941D',
+    searchTerms: 'agentic system blueprint core components reasoning llms orchestration tools apis enterprise context agent evals observability hitl'
   },
   {
     slug: 'priority-picker',

@@ -216,7 +216,7 @@ const containerStyle = [
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={`ph-grad-${assetKey}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={`ph-grad-${assetKey.replace(/[^a-zA-Z0-9_-]/g, '-')}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#F7941D" stop-opacity="0.8" />
             <stop offset="100%" stop-color="#EE4B2B" stop-opacity="0.8" />
           </linearGradient>
@@ -225,7 +225,7 @@ const containerStyle = [
         <!-- Gentle curved arc motif -->
         <path
           d="M 20 180 C 60 180, 160 140, 180 20"
-          stroke={`url(#ph-grad-${assetKey})`}
+          stroke={`url(#ph-grad-${assetKey.replace(/[^a-zA-Z0-9_-]/g, '-')})`}
           stroke-width="1.5"
           stroke-linecap="round"
           opacity="0.5"

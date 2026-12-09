@@ -5,6 +5,7 @@ import MyBoardDrawer from './MyBoardDrawer.astro';
 import PegFinder from './PegFinder.astro';
 import AdapterWidget from './AdapterWidget.astro';
 import WorkloadEngine from '../playground/WorkloadEngine.astro';
+import BlueprintExplorer from '../playground/BlueprintExplorer.astro';
 import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
 ---
 
@@ -86,7 +87,6 @@ import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
           <button type="button" class="zone-filter-chip is-active" data-zone-filter="all" data-track="peg_zone_open" data-track-zone="all">All</button>
           <button type="button" class="zone-filter-chip" data-zone-filter="solutions" data-track="peg_zone_open" data-track-zone="solutions">Solutions</button>
           <button type="button" class="zone-filter-chip" data-zone-filter="case-studies" data-track="peg_zone_open" data-track-zone="case-studies">Case studies</button>
-          <button type="button" class="zone-filter-chip" data-zone-filter="resources" data-track="peg_zone_open" data-track-zone="resources">Resources</button>
           <button type="button" class="zone-filter-chip" data-zone-filter="playground" data-track="peg_zone_open" data-track-zone="playground">Playground</button>
           <button type="button" class="zone-filter-chip" data-zone-filter="events" data-track="peg_zone_open" data-track-zone="events">Events</button>
         </div>
@@ -154,7 +154,7 @@ import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
                 <span>{zone.label}</span>
               </span>
               <span class="zone-count-chip">
-                {zoneTiles.length} {zone.id === 'solutions' ? 'solutions' : zone.id === 'resources' ? 'guides' : zone.id === 'case-studies' ? 'case studies' : zone.id === 'events' ? (zoneTiles.length === 1 ? 'event' : 'events') : 'tools'}
+                {zoneTiles.length} {zone.id === 'solutions' ? 'solutions' : zone.id === 'case-studies' ? 'case studies' : zone.id === 'events' ? (zoneTiles.length === 1 ? 'event' : 'events') : 'tools'}
               </span>
               <span class="zone-reorder-hint" aria-hidden="true">
                 Drag or Alt+arrows to reorder
@@ -190,6 +190,7 @@ import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
   <PegFinder />
   <AdapterWidget />
   <WorkloadEngine />
+  <BlueprintExplorer />
 
   <!-- My Board Pinned Items Drawer -->
   <MyBoardDrawer />

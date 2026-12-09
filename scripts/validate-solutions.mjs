@@ -16,7 +16,9 @@ function countSentences(str) {
 const solutions = [
   'clm.md',
   'vernacular-documents.md',
-  'sonakshi.md'
+  'sonakshi.md',
+  'first-minute-lineup.md',
+  'smart-dock.md'
 ];
 
 let hasErrors = false;
@@ -80,6 +82,8 @@ for (const filename of solutions) {
     console.log(`  [PASS] SEO description: ${seoDescription.length} chars`);
   }
 
+  const isLeanSolution = /problem:\s*null/m.test(rawYaml);
+
   // Check stage1: problem & painPoints
   const problemMatch = rawYaml.match(/problem:\s*"([\s\S]*?)"/);
   if (problemMatch) {
@@ -100,7 +104,9 @@ for (const filename of solutions) {
       .map(l => l.trim())
       .filter(l => l.startsWith('-'))
       .map(l => l.replace(/^-\s*"?(.*?)"?$/, '$1'));
-    if (points.length !== 3) {
+    if (isLeanSolution && points.length === 0) {
+      console.log(`  [PASS] Pain points: omitted (lean solution)`);
+    } else if (points.length !== 3) {
       console.error(`  [FAIL] Pain points: exactly 3 points required (got ${points.length})`);
       hasErrors = true;
     } else {
@@ -115,34 +121,38 @@ for (const filename of solutions) {
     }
   }
 
-  // Check features (4 to 6, description <= 15 words)
+  // Check features (4 to 6 for full solutions; 3 to 6 for lean solutions)
   const featuresSection = rawYaml.match(/features:\s*([\s\S]*?)(?=\n\s*(?:builtWith|screenshot|loop|stage\d|faq|related)|\n---)/);
   if (featuresSection) {
     const descMatches = featuresSection[1].matchAll(/description:\s*"?(.*?)"?$/gm);
     const descs = Array.from(descMatches).map(m => m[1]);
-    if (descs.length < 4 || descs.length > 6) {
-      console.error(`  [FAIL] Features count limit: 4 to 6 required (got ${descs.length})`);
+    const minFeatures = isLeanSolution ? 3 : 4;
+    const maxDescWords = isLeanSolution ? 20 : 15;
+    if (descs.length < minFeatures || descs.length > 6) {
+      console.error(`  [FAIL] Features count limit: ${minFeatures} to 6 required (got ${descs.length})`);
       hasErrors = true;
     } else {
       console.log(`  [PASS] Features count: ${descs.length}`);
       descs.forEach((d, idx) => {
         const words = countWords(d);
-        if (words > 15) {
-          console.error(`    [FAIL] Feature ${idx + 1} description limit: max 15 words (got ${words}): "${d}"`);
+        if (words > maxDescWords) {
+          console.error(`    [FAIL] Feature ${idx + 1} description limit: max ${maxDescWords} words (got ${words}): "${d}"`);
           hasErrors = true;
         }
       });
     }
   }
 
-  // Check results (exactly 3)
+  // Check results (exactly 3, or 0 when lean resultsHeadline is null)
   const resultsSection = rawYaml.match(/results:\s*([\s\S]*?)(?=\n\w|\n---)/);
   if (resultsSection) {
     const res = resultsSection[1].split('\n')
       .map(l => l.trim())
       .filter(l => l.startsWith('-'))
       .map(l => l.replace(/^-\s*"?(.*?)"?$/, '$1'));
-    if (res.length !== 3) {
+    if (isLeanSolution && res.length === 0) {
+      console.log(`  [PASS] Results count: omitted (lean solution)`);
+    } else if (res.length !== 3) {
       console.error(`  [FAIL] Results limit: exactly 3 points required (got ${res.length})`);
       hasErrors = true;
     } else {
