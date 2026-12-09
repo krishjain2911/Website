@@ -165,15 +165,15 @@ const showHeroMedia = product.slug === 'sonakshi';
                 />
               ) : (
                 <MediaPicture
-  slug="sonakshi"
-  file="Product-image.png"
-  src="/media/products/sonakshi/Product-image.png"
-  width={1535}
-  height={735}
-  alt="Sonakshi voice conversation on the left and a recommended appliance card with price and Add to Cart on the right."
-  caption="Sonakshi on the showroom tablet: voice chat with live product cards."
-  isHero={true}
-/>
+                  slug="sonakshi"
+                  file="sonakshi-avatar@2x.webp"
+                  width={600}
+                  height={600}
+                  alt="AI-generated avatar for Sonakshi, a smiling woman in a grey blazer and white shirt."
+                  caption="AI-generated avatar for Sonakshi."
+                  class="hero-avatar-figure"
+                  isHero={true}
+                />
               )}
             </div>
           </div>
@@ -405,6 +405,12 @@ const showHeroMedia = product.slug === 'sonakshi';
     border: none;
     border-radius: 0;
     box-shadow: none;
+  }
+
+  .browser-content-wrap :global(.hero-avatar-figure .solution-media-img) {
+    max-height: 340px;
+    object-fit: contain;
+    background: #ffffff;
   }
 .project-outcome-strip {
   display: grid;

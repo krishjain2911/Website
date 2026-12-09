@@ -189,7 +189,7 @@ import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
   <!-- Interactive Modals for Playground Tools -->
   <PegFinder />
   <AdapterWidget />
-  <WorkloadEngine />
+  {FEATURES.workloadEngine && <WorkloadEngine />}
   <BlueprintExplorer />
 
   <!-- My Board Pinned Items Drawer -->

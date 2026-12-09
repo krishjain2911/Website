@@ -8,7 +8,8 @@ export const FEATURES = {
   search: true,
   quickTake: true,
   emptySlots: true,
-  adapterMoment: true
+  adapterMoment: true,
+  workloadEngine: false // Disabled from PEG Board; set true to re-enable
 };
 
 export const ZONE_ORDER = ['solutions', 'case-studies', 'playground', 'events'] as const;
@@ -203,7 +204,7 @@ export const zones: BoardZone[] = [
 ];
 
 export const tiles: BoardTileItem[] = [
-  // Zone 1: Solutions (11 individual solutions from products)
+  // Zone 1: Solutions (7 individual solutions from products)
   {
     slug: 'clm',
     zoneId: 'solutions',
@@ -274,46 +275,6 @@ export const tiles: BoardTileItem[] = [
     iconName: 'message-square',
     pegColor: '#EE4B2B'
   },
-  {
-    slug: 'enquiry-to-quotation',
-    zoneId: 'solutions',
-    title: 'E2Q – Intelligent Enquiry Triage and Automation',
-    description: 'Reads every customer enquiry, matches your products and prices, and drafts the quotation.',
-    tag: 'Solution',
-    href: '/solutions/enquiry-to-quotation',
-    iconName: 'zap',
-    pegColor: '#EE4B2B'
-  },
-  {
-    slug: 'dispatch-operations-management',
-    zoneId: 'solutions',
-    title: 'Dispatch Operations Management',
-    description: 'End-to-end dispatch control, from invoice export to proof of delivery.',
-    tag: 'Solution',
-    href: '/solutions/dispatch-operations-management',
-    iconName: 'compass',
-    pegColor: '#EE4B2B'
-  },
-  {
-    slug: 'first-minute-lineup',
-    zoneId: 'solutions',
-    title: 'First Minute Line-up',
-    description: '60-Second Shift Readiness — Real-time shift headcount, absenteeism tracking, AI auto-routing, and critical manning flags.',
-    tag: 'Solution',
-    href: '/solutions/first-minute-lineup',
-    iconName: 'users',
-    pegColor: '#EE4B2B'
-  },
-  {
-    slug: 'smart-dock',
-    zoneId: 'solutions',
-    title: 'Smart Dock – RM Intake',
-    description: 'Zero Manual MTC & GRN Delays — Dockside mobile capture with AI tagging, SAP GRN entry, and 3-way matching.',
-    tag: 'Solution',
-    href: '/solutions/smart-dock',
-    iconName: 'layers',
-    pegColor: '#EE4B2B'
-  },
 
   // Zone 2: Case studies (1 tile)
   {
@@ -350,18 +311,22 @@ export const tiles: BoardTileItem[] = [
     iconName: 'compass',
     pegColor: '#F7941D'
   },
-  {
-    slug: 'ai-workload-qualification-engine',
-    zoneId: 'playground',
-    title: 'AI Workload Qualification Engine',
-    description: 'Score a workflow and see which AI architecture suits it.',
-    tag: 'Try it',
-    href: '#workload-engine-modal',
-    action: 'open-workload-engine',
-    iconName: 'cpu',
-    pegColor: '#F7941D',
-    searchTerms: 'ai workload qualification engine score workflow architecture rpa extraction copilot autonomous agent'
-  },
+  ...(FEATURES.workloadEngine
+    ? [
+        {
+          slug: 'ai-workload-qualification-engine',
+          zoneId: 'playground' as const,
+          title: 'AI Workload Qualification Engine',
+          description: 'Score a workflow and see which AI architecture suits it.',
+          tag: 'Try it',
+          href: '#workload-engine-modal',
+          action: 'open-workload-engine' as const,
+          iconName: 'cpu' as const,
+          pegColor: '#F7941D',
+          searchTerms: 'ai workload qualification engine score workflow architecture rpa extraction copilot autonomous agent'
+        }
+      ]
+    : []),
   {
     slug: 'agentic-system-blueprint',
     zoneId: 'playground',

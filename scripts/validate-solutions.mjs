@@ -16,9 +16,7 @@ function countSentences(str) {
 const solutions = [
   'clm.md',
   'vernacular-documents.md',
-  'sonakshi.md',
-  'first-minute-lineup.md',
-  'smart-dock.md'
+  'sonakshi.md'
 ];
 
 let hasErrors = false;
