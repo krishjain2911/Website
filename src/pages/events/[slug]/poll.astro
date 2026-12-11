@@ -1,0 +1,720 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import LogoMark from '../../../components/brand/LogoMark.astro';
+import ThemeToggle from '../../../components/ThemeToggle.astro';
+import { events, type EventItem } from '../../../events/config';
+import { LIVE_POLLS } from '../../../events/luckyDraw';
+
+export function getStaticPaths() {
+  return events.map((event) => ({
+    params: { slug: event.slug },
+    props: { event },
+  }));
+}
+
+interface Props {
+  event: EventItem;
+}
+
+const { event } = Astro.props;
+---
+
+<BaseLayout
+  title={`Live Poll | ${event.shortTitle} | Round Hole Square Peg (RHSP)`}
+  description={`Live audience poll for ${event.title}.`}
+  noindex={true}
+>
+  <main id="main-content" tabindex="-1" class="poll-shell">
+    <header class="poll-topbar">
+      <div class="poll-brand" aria-label="Round Hole Square Peg (RHSP)">
+        <LogoMark size="md" showText={true} />
+      </div>
+      <ThemeToggle />
+    </header>
+
+    <section
+      class="ld-card card-mastercard"
+      id="poll-root"
+      data-poll-screen="form"
+      data-slug={event.slug}
+      aria-labelledby="poll-heading"
+    >
+      <header class="ld-header">
+        <span class="eyebrow">{event.shortTitle}</span>
+        <h1 id="poll-heading" class="ld-title">{event.title}</h1>
+        <p class="ld-reassurance">Quick 2-question room check. Takes 10 seconds.</p>
+      </header>
+
+      <form id="poll-form" class="poll-form ld-panel" novalidate>
+        <div id="poll-alert" class="poll-alert" role="alert" hidden></div>
+
+        {LIVE_POLLS.map((poll) => (
+          <fieldset
+            id={`poll-${poll.key}-fieldset`}
+            class="ld-field ld-poll-fieldset"
+            aria-required="true"
+            aria-invalid="false"
+            aria-describedby={`poll-${poll.key}-error`}
+          >
+            <legend class="ld-poll-legend">
+              <span class="ld-poll-step">Question {poll.index} of {LIVE_POLLS.length}</span>
+              <span class="ld-label">
+                <span>{poll.question}</span>
+                <span class="ld-required" aria-hidden="true">*</span>
+              </span>
+            </legend>
+
+            <div class="ld-poll-options">
+              {poll.options.map((opt) => (
+                <label class="ld-poll-option">
+                  <input
+                    type="radio"
+                    name={poll.key}
+                    value={opt.id}
+                    class="ld-poll-radio"
+                    required
+                  />
+                  <span class="ld-poll-radio-mark" aria-hidden="true">
+                    <span class="ld-poll-radio-dot"></span>
+                  </span>
+                  <span class="ld-poll-option-text">{opt.label}</span>
+                </label>
+              ))}
+            </div>
+
+            <p id={`poll-${poll.key}-error`} class="ld-field-error" role="status" aria-live="polite" hidden></p>
+          </fieldset>
+        ))}
+
+        <div class="ld-hp" aria-hidden="true">
+          <label for="poll-hp">Website</label>
+          <input
+            id="poll-hp"
+            name="website"
+            type="text"
+            tabindex="-1"
+            aria-hidden="true"
+            autocomplete="off"
+            data-lpignore="true"
+            data-1p-ignore
+            value=""
+          />
+        </div>
+
+        <button type="submit" id="poll-submit-btn" class="ld-submit-btn" data-loading="false">
+          <span class="ld-spinner" aria-hidden="true"></span>
+          <span id="poll-submit-label">Submit my vote</span>
+        </button>
+      </form>
+
+      <div id="poll-panel-voted" class="ld-panel poll-state-box" role="status" aria-live="polite">
+        <h2 class="poll-state-heading">Thanks, your vote is in</h2>
+        <p class="poll-state-note">{event.title}</p>
+      </div>
+
+      <div id="poll-panel-closed" class="ld-panel poll-state-box" role="status" aria-live="polite">
+        <h2 class="poll-state-heading">Voting is closed</h2>
+        <p class="poll-state-note">{event.title}</p>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import {
+    LIVE_POLLS,
+    getOrCreateDeviceId,
+    getQuerySourceParam,
+    submitEntry,
+    type Poll1OptionId,
+    type Poll2OptionId,
+    type PollVotePayload,
+  } from '../../../events/luckyDraw';
+
+  const pageLoadedAt = Date.now();
+  const root = document.getElementById('poll-root');
+  const form = document.getElementById('poll-form') as HTMLFormElement | null;
+  const alertEl = document.getElementById('poll-alert');
+  const hpInput = document.getElementById('poll-hp') as HTMLInputElement | null;
+  const submitBtn = document.getElementById('poll-submit-btn') as HTMLButtonElement | null;
+  const submitLabel = document.getElementById('poll-submit-label');
+
+  function setScreen(screen: 'form' | 'voted' | 'closed') {
+    root?.setAttribute('data-poll-screen', screen);
+  }
+
+  function setFieldError(key: 'poll1' | 'poll2', message: string) {
+    const fieldset = document.getElementById(`poll-${key}-fieldset`);
+    const errorEl = document.getElementById(`poll-${key}-error`);
+    if (fieldset) {
+      fieldset.setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
+    if (errorEl) {
+      errorEl.textContent = message;
+      errorEl.hidden = !message;
+    }
+  }
+
+  function setFormAlert(message: string) {
+    if (!alertEl) return;
+    alertEl.textContent = message;
+    alertEl.hidden = !message;
+  }
+
+  function setSubmitting(sending: boolean) {
+    if (!submitBtn) return;
+    submitBtn.disabled = sending;
+    submitBtn.setAttribute('data-loading', sending ? 'true' : 'false');
+    if (submitLabel) {
+      submitLabel.textContent = sending ? 'Submitting...' : 'Submit my vote';
+    }
+  }
+
+  form?.addEventListener('change', (e) => {
+    const target = e.target as HTMLInputElement | null;
+    if (target?.name === 'poll1' || target?.name === 'poll2') {
+      setFieldError(target.name, '');
+      setFormAlert('');
+    }
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form || submitBtn?.disabled) return;
+
+    setFormAlert('');
+    const checked1 = form.querySelector<HTMLInputElement>('input[name="poll1"]:checked');
+    const checked2 = form.querySelector<HTMLInputElement>('input[name="poll2"]:checked');
+    const val1 = checked1?.value ?? '';
+    const val2 = checked2?.value ?? '';
+
+    const valid1 = LIVE_POLLS[0].options.some((opt) => opt.id === val1);
+    const valid2 = LIVE_POLLS[1].options.some((opt) => opt.id === val2);
+
+    setFieldError('poll1', valid1 ? '' : 'Please choose one');
+    setFieldError('poll2', valid2 ? '' : 'Please choose one');
+
+    if (!valid1 || !valid2) {
+      const firstMissing = !valid1 ? 'poll1' : 'poll2';
+      const firstInput = form.querySelector<HTMLInputElement>(`input[name="${firstMissing}"]`);
+      firstInput?.focus();
+      return;
+    }
+
+    const payload: PollVotePayload = {
+      device: getOrCreateDeviceId(),
+      poll1: val1 as Poll1OptionId,
+      poll2: val2 as Poll2OptionId,
+      website: hpInput?.value ?? '',
+      t: Math.max(0, Date.now() - pageLoadedAt),
+      src: getQuerySourceParam(),
+    };
+
+    setSubmitting(true);
+    try {
+      const result = await submitEntry(payload, import.meta.env.PUBLIC_POLL_SHEET_URL ?? '');
+
+      if (result.outcome === 'entered' || result.outcome === 'duplicate') {
+        setScreen('voted');
+        return;
+      }
+
+      if (result.outcome === 'closed') {
+        setScreen('closed');
+        return;
+      }
+
+      if (result.outcome === 'too_fast') {
+        setFormAlert('Please wait a moment and try submitting again.');
+      } else {
+        setFormAlert("Couldn't submit your vote. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  });
+</script>
+
+<style>
+  .poll-shell {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .poll-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .poll-brand {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .ld-card {
+    background: linear-gradient(180deg, rgba(247, 148, 29, 0.045) 0%, var(--color-surface) 140px);
+    border: 1px solid rgba(30, 75, 143, 0.16);
+    border-top: 3px solid #F7941D;
+    border-radius: 24px;
+    padding: 1rem;
+    box-shadow: var(--shadow-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    height: auto;
+    overflow: visible;
+  }
+
+  :global(html[data-theme="dark"]) .ld-card {
+    background: linear-gradient(180deg, rgba(247, 148, 29, 0.065) 0%, var(--color-surface) 160px);
+    border-color: rgba(111, 163, 245, 0.16);
+    border-top: 3px solid #F7941D;
+  }
+
+  @media (min-width: 640px) {
+    .ld-card {
+      padding: clamp(1.35rem, 4vw, 2.25rem);
+    }
+  }
+
+  .ld-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .ld-header .eyebrow {
+    color: #B85D00;
+    margin-bottom: 0.15rem;
+  }
+
+  :global(html[data-theme="dark"]) .ld-header .eyebrow {
+    color: #FFAE4A;
+  }
+
+  .ld-title {
+    font-size: clamp(1.35rem, 3.2vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+    margin: 0;
+  }
+
+  .ld-reassurance {
+    font-size: var(--fs-sm);
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+    margin: 0.1rem 0 0 0;
+  }
+
+  /* Screen visibility */
+  .ld-panel {
+    display: none;
+  }
+
+  .ld-card[data-poll-screen="form"] #poll-form,
+  .ld-card[data-poll-screen="voted"] #poll-panel-voted,
+  .ld-card[data-poll-screen="closed"] #poll-panel-closed {
+    display: flex;
+  }
+
+  .poll-form {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .poll-alert {
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.45;
+    color: #9A1B12;
+    background: rgba(238, 75, 43, 0.09);
+    border: 1px solid rgba(238, 75, 43, 0.35);
+  }
+
+  .poll-alert[hidden] {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .poll-alert {
+    color: #FF9482;
+    background: rgba(238, 75, 43, 0.14);
+  }
+
+  .ld-field-error {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.35;
+    color: #B42318;
+  }
+
+  .ld-field-error[hidden] {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .ld-field-error {
+    color: #FF9E8D;
+  }
+
+  .ld-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ld-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    width: 100%;
+    scroll-margin-top: 76px;
+  }
+
+  .ld-label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem;
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-text-primary);
+  }
+
+  .ld-required {
+    color: var(--color-text-accent, #EE4B2B);
+    font-weight: 700;
+  }
+
+  .ld-poll-fieldset {
+    display: block;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    scroll-margin-top: 76px;
+  }
+
+  @media (min-width: 1100px) {
+    .ld-field,
+    .ld-poll-fieldset {
+      scroll-margin-top: 88px;
+    }
+  }
+
+  .ld-poll-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 100%;
+    padding: 0;
+    margin: 0 0 0.55rem 0;
+    white-space: normal;
+  }
+
+  .ld-poll-step {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--brand-blue-text, #1E4B8F);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-step {
+    color: var(--brand-blue-on-dark, #6FA3F5);
+  }
+
+  .ld-poll-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .ld-poll-fieldset .ld-field-error {
+    margin-top: 0.45rem;
+  }
+
+  .ld-poll-option {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 48px;
+    height: auto;
+    padding: 0.75rem 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(30, 75, 143, 0.2);
+    background-color: rgba(30, 75, 143, 0.025);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option {
+    border-color: rgba(111, 163, 245, 0.22);
+    background-color: rgba(30, 75, 143, 0.09);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ld-poll-option:hover {
+      border-color: rgba(30, 75, 143, 0.45);
+    }
+
+    :global(html[data-theme="dark"]) .ld-poll-option:hover {
+      border-color: rgba(111, 163, 245, 0.45);
+    }
+  }
+
+  /* Keep native radio accessible to keyboard and screen readers while styling the row */
+  .ld-poll-radio {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-radio:focus-visible,
+  .ld-poll-radio:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .ld-poll-radio-mark {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    border-radius: 999px;
+    border: 1.75px solid rgba(30, 75, 143, 0.45);
+    background-color: var(--color-surface);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-radio-mark {
+    border-color: rgba(111, 163, 245, 0.5);
+  }
+
+  .ld-poll-radio-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: transparent;
+    transform: scale(0);
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+
+  .ld-poll-option-text {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-text-primary);
+    overflow-wrap: break-word;
+  }
+
+  /* Unified Brand Accent Selected & Focus State (both polls) */
+  .ld-poll-option:has(.ld-poll-radio:checked) {
+    border-color: var(--color-brand-primary, #EE4B2B);
+    background-color: rgba(238, 75, 43, 0.08);
+  }
+
+  .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-mark {
+    border-color: var(--color-brand-primary, #EE4B2B);
+    background-color: var(--color-brand-primary, #EE4B2B);
+  }
+
+  .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-dot {
+    background-color: #FFFFFF;
+    transform: scale(1);
+  }
+
+  .ld-poll-option:has(.ld-poll-radio:focus-visible) {
+    outline: 2px solid var(--color-brand-primary, #EE4B2B);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(238, 75, 43, 0.18);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option:has(.ld-poll-radio:checked) {
+    border-color: var(--color-brand-primary, #F7941D);
+    background-color: rgba(247, 148, 29, 0.08);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-mark {
+    border-color: var(--color-brand-primary, #F7941D);
+    background-color: var(--color-brand-primary, #F7941D);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-dot {
+    background-color: #0F1012;
+    transform: scale(1);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-option:has(.ld-poll-radio:focus-visible) {
+    outline: 2px solid var(--color-brand-primary, #F7941D);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(247, 148, 29, 0.25);
+  }
+
+  /* Primary Submit Button (solid accent + dark ink, >= 4.5:1 contrast, no opacity fades) */
+  .ld-submit-btn {
+    margin-top: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 56px;
+    padding: 0.75rem 1.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid transparent;
+    background-color: #F7941D;
+    color: #141413;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px -8px rgba(247, 148, 29, 0.44);
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease,
+      transform 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ld-submit-btn:hover:not(:disabled) {
+      background-color: #FF6A13;
+      color: #141413;
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(247, 148, 29, 0.45), 0 12px 26px -6px rgba(255, 106, 19, 0.52);
+    }
+  }
+
+  .ld-submit-btn:focus-visible {
+    outline: 2px solid #141413;
+    outline-offset: 3px;
+    color: #141413;
+    box-shadow: 0 0 0 4px rgba(247, 148, 29, 0.38), 0 10px 24px -8px rgba(247, 148, 29, 0.44);
+  }
+
+  .ld-submit-btn:active:not(:disabled) {
+    background-color: #EE4B2B;
+    color: #141413;
+    transform: translateY(0) scale(0.985);
+    box-shadow: 0 6px 16px -6px rgba(238, 75, 43, 0.48);
+  }
+
+  :global(html[data-theme="dark"]) .ld-submit-btn {
+    background-color: #F7941D;
+    color: #0F1012;
+    box-shadow: 0 10px 24px -8px rgba(247, 148, 29, 0.36);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :global(html[data-theme="dark"]) .ld-submit-btn:hover:not(:disabled) {
+      background-color: #FF6A13;
+      color: #0F1012;
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(247, 148, 29, 0.45), 0 12px 28px -6px rgba(255, 106, 19, 0.55);
+    }
+  }
+
+  :global(html[data-theme="dark"]) .ld-submit-btn:focus-visible {
+    outline: 2px solid #F7941D;
+    outline-offset: 3px;
+    color: #0F1012;
+    box-shadow: 0 0 14px rgba(247, 148, 29, 0.45), 0 10px 24px -8px rgba(247, 148, 29, 0.36);
+  }
+
+  :global(html[data-theme="dark"]) .ld-submit-btn:active:not(:disabled) {
+    background-color: #EE4B2B;
+    color: #0F1012;
+    transform: translateY(0) scale(0.985);
+    box-shadow: 0 6px 16px -6px rgba(238, 75, 43, 0.48);
+  }
+
+  .ld-submit-btn:disabled,
+  :global(html[data-theme="dark"]) .ld-submit-btn:disabled {
+    background-color: #D98218;
+    color: #0F1012;
+    opacity: 1;
+    cursor: wait;
+    transform: none;
+  }
+
+  .ld-spinner {
+    display: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(15, 16, 18, 0.28);
+    border-top-color: #0F1012;
+    animation: ldSpin 0.7s linear infinite;
+  }
+
+  .ld-submit-btn[data-loading="true"] .ld-spinner {
+    display: inline-block;
+  }
+
+  @keyframes ldSpin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .poll-state-box {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0 0.25rem;
+  }
+
+  .poll-state-heading {
+    margin: 0;
+    font-size: clamp(1.2rem, 2.8vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-text-primary);
+  }
+
+  .poll-state-note {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+  }
+</style>

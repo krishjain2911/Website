@@ -40,9 +40,9 @@ const sheetEndpoint = (
       <header class="result-header-block">
         <div class="result-topbar">
           <div class="result-brand-cluster">
-            <div class="result-brand" aria-label="Round Hole Square Peg (RHSP)">
-              <LogoMark size="md" showText={true} />
-            </div>
+        <a href="/" class="result-brand brand-logo-link" aria-label="Round Hole Square Peg (RHSP)">
+  <LogoMark size="md" showText={true} />
+</a>
             <span class="result-event-chip">{event.shortTitle}</span>
           </div>
 
@@ -1446,6 +1446,9 @@ const sheetEndpoint = (
     flex: 1 1 0;
     max-width: 24rem;
   }
+:global(.podium-mini-card[data-rank="1"]) { order: 1; }
+:global(.podium-mini-card[data-rank="2"]) { order: 2; }
+:global(.podium-mini-card[data-rank="3"]) { order: 3; }
 
   :global(.podium-mini-card[data-rank="1"]) {
     flex: 1.22 1 0;

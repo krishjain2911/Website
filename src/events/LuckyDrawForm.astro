@@ -240,9 +240,8 @@ const initialScreen =
       <span class="ld-box-shadow"></span>
     </div>
     <h2 id="ld-success-heading" class="ld-state-heading">You've already entered. Your entry is safe.</h2>
-    <p class="ld-state-event">{event.title}</p>
     <p id="ld-success-note" class="ld-state-note">
-      You're in the draw. Winners are picked at our booth.
+      Winners are picked at our booth.
     </p>
     <a href={eventHref} class="btn btn-secondary ld-back-btn">
       <Icon name="arrow-left" size={16} />
@@ -521,7 +520,7 @@ const initialScreen =
       setScreen(
         'entered',
         "You've already entered. Your entry is safe.",
-        "You're in the draw. Winners are picked at our booth.",
+        'Winners are picked at our booth.',
       );
     }
 
@@ -575,10 +574,11 @@ const initialScreen =
         setScreen(
           'entered',
           "You're in the draw.",
-          "You're in the draw. Winners are picked at our booth.",
+          'Winners are picked at our booth.',
         );
         playSuccessAnimation(validation.normalized.name);
-        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        root.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
         return;
       }
 
@@ -589,9 +589,10 @@ const initialScreen =
         setScreen(
           'entered',
           "You've already entered. Your entry is safe.",
-          "You're in the draw. Winners are picked at our booth.",
+          'Winners are picked at our booth.',
         );
-        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        root.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
         return;
       }
 
@@ -648,7 +649,17 @@ const initialScreen =
     flex-direction: column;
     gap: 1.35rem;
     height: auto;
+    min-width: 0;
+    scroll-margin-top: 76px;
     overflow: visible;
+  }
+
+  .ld-card > * {
+    min-width: 0;
+  }
+
+  .ld-card[data-ld-screen="entered"] {
+    gap: 0.75rem;
   }
 
   :global(html[data-theme="dark"]) .ld-card {
@@ -684,6 +695,7 @@ const initialScreen =
     line-height: 1.18;
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
+    overflow-wrap: break-word;
     margin: 0;
   }
 
@@ -898,6 +910,7 @@ const initialScreen =
   }
 
   @media (min-width: 1100px) {
+    .ld-card,
     .ld-field,
     .ld-input,
     .ld-poll-fieldset {
@@ -1240,6 +1253,13 @@ const initialScreen =
     padding: 0.75rem 0 0.25rem 0;
   }
 
+  #ld-panel-success {
+    align-items: center;
+    text-align: center;
+    padding-top: 0;
+    overflow-x: clip;
+  }
+
   .ld-state-badge {
     width: 48px;
     height: 48px;
@@ -1259,12 +1279,25 @@ const initialScreen =
   .ld-raffle-stage {
     position: relative;
     width: min(100%, 236px);
-    height: 184px;
+    height: 156px;
+    zoom: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    padding-bottom: 10px;
+    padding-bottom: 6px;
+  }
+
+  @media (min-width: 360px) {
+    .ld-raffle-stage {
+      zoom: 1.15;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .ld-raffle-stage {
+      zoom: 1.3;
+    }
   }
   .ld-raffle-box { position: relative; width: 172px; height: 92px; transform-origin: center bottom; }
   .ld-box-shadow { width: 154px; height: 10px; margin-top: 2px; border-radius: 50%; background: rgba(15, 42, 74, 0.16); }
@@ -1309,7 +1342,7 @@ const initialScreen =
   }
   .ld-box-accent { position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, #F7941D 0%, #EE4B2B 100%); }
   .ld-box-badge { font-size: 13px; font-weight: 800; letter-spacing: 0.14em; color: #FFF; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(247, 148, 29, 0.55); background: rgba(15, 42, 74, 0.5); }
-  .ld-raffle-sparkles { position: absolute; top: 62px; left: 50%; width: 0; height: 0; z-index: 5; pointer-events: none; }
+  .ld-raffle-sparkles { position: absolute; bottom: 118px; left: 50%; width: 0; height: 0; z-index: 5; pointer-events: none; }
   .ld-sp::before, .ld-sp::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; opacity: 0; background: #F7941D; }
   .ld-sp-2::before, .ld-sp-4::after { background: #6FA3F5; width: 6px; height: 6px; }
   .ld-sp-3::before, .ld-sp-1::after { background: #EE4B2B; border-radius: 2px; }
@@ -1327,7 +1360,7 @@ const initialScreen =
   .is-playing .ld-sp::before { animation: ldSpark 0.56s ease-out 1.82s both; }
   .is-playing .ld-sp::after  { animation: ldSpark 0.56s ease-out 1.86s both; }
   .is-playing .ld-state-heading { animation: ldTextUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 2.02s both; }
-  .is-playing .ld-state-event, .is-playing .ld-state-note, .is-playing .ld-back-btn { animation: ldTextUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 2.12s both; }
+  .is-playing .ld-state-note, .is-playing .ld-back-btn { animation: ldTextUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 2.12s both; }
   @keyframes ldTicketDrop {
     0%   { opacity: 0; transform: translateY(0) rotate(-7deg) scale(0.95); }
     24%  { opacity: 1; transform: translateY(8px) rotate(-5deg) scale(1); }
@@ -1344,25 +1377,18 @@ const initialScreen =
     font-size: clamp(1.35rem, 2.8vw, 1.75rem);
     font-weight: 700;
     color: var(--color-text-primary);
+    overflow-wrap: break-word;
+    max-width: 100%;
     margin: 0;
     line-height: 1.22;
-  }
-
-  .ld-state-event {
-    font-size: var(--fs-body);
-    font-weight: 600;
-    color: var(--brand-blue-text, #1E4B8F);
-    margin: 0;
-  }
-
-  :global(html[data-theme="dark"]) .ld-state-event {
-    color: var(--brand-blue-on-dark, #6FA3F5);
   }
 
   .ld-state-note {
     font-size: var(--fs-body);
     color: var(--color-text-secondary);
     line-height: 1.5;
+    overflow-wrap: break-word;
+    max-width: 100%;
     margin: 0;
   }
 
@@ -1414,7 +1440,6 @@ const initialScreen =
     .is-playing .ld-sp::before,
     .is-playing .ld-sp::after,
     .is-playing .ld-state-heading,
-    .is-playing .ld-state-event,
     .is-playing .ld-state-note,
     .is-playing .ld-back-btn {
       transition: none !important;

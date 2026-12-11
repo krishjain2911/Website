@@ -20,7 +20,7 @@ export const POLL_2_OPTIONS = [
 export type Poll1OptionId = (typeof POLL_1_OPTIONS)[number]['id'];
 export type Poll2OptionId = (typeof POLL_2_OPTIONS)[number]['id'];
 
-export type LeadQuestionKey = 'role' | 'industry' | 'size' | 'pain' | 'next';
+export type LeadQuestionKey = 'role' | 'industry' | 'pain' | 'timeline' | 'next';
 
 export interface LeadQuestionOption {
   id: string;
@@ -58,35 +58,35 @@ export const LEAD_QUESTIONS: readonly LeadQuestion[] = [
       { id: 'industry_other', label: 'Other' },
     ],
   },
-  {
-    key: 'size',
-    question: 'How big is your company?',
-    options: [
-      { id: 'size_under_100', label: 'Under 100 employees' },
-      { id: 'size_100_500', label: '100 - 500' },
-      { id: 'size_500_2000', label: '500 - 2,000' },
-      { id: 'size_2000_plus', label: '2,000+' },
-    ],
-  },
+
   {
     key: 'pain',
-    question: 'What is your biggest challenge today?',
+    question: "Which task eats most of your team's time?",
     options: [
-      { id: 'pain_paperwork', label: 'Manual paperwork & approvals' },
-      { id: 'pain_disconnected', label: 'Disconnected systems & data' },
-      { id: 'pain_quoting', label: 'Slow quoting & customer response' },
+      { id: 'pain_quoting', label: 'Enquiries & quotations' },
+      { id: 'pain_paperwork', label: 'Paperwork & approvals' },
+      { id: 'pain_visibility', label: 'Shop-floor & dispatch tracking' },
       { id: 'pain_quality', label: 'Quality & compliance records' },
-      { id: 'pain_visibility', label: 'Shop-floor visibility' },
     ],
   },
   {
-    key: 'next',
-    question: 'What would you like from us next?',
+    key: 'timeline',
+    question: 'When would you like to fix it?',
     options: [
-      { id: 'next_demo', label: 'A quick demo' },
+      { id: 'timeline_now', label: 'In the next 3 months' },
+      { id: 'timeline_year', label: 'Sometime this year' },
+      { id: 'timeline_exploring', label: 'Just exploring' },
+    ],
+  },
+
+  {
+    key: 'next',
+    question: 'Shall we show you how?',
+    options: [
+      { id: 'next_demo', label: 'Yes, a quick demo' },
       { id: 'next_discovery', label: 'A discovery call' },
-      { id: 'next_case_studies', label: 'Case studies by email' },
-      { id: 'next_just_draw', label: 'Just the draw, thanks' },
+      { id: 'next_case_studies', label: 'Email me an example first' },
+      { id: 'next_just_draw', label: 'Just the draw for now' },
     ],
   },
 ];
@@ -103,6 +103,15 @@ export interface LuckyDrawEntryPayload {
   src: string;
   device: string;
   ua: string;
+}
+
+export interface PollVotePayload {
+  device: string;
+  poll1: Poll1OptionId;
+  poll2: Poll2OptionId;
+  website: string;
+  t: number;
+  src: string;
 }
 
 export type LuckyDrawFieldKey = 'name' | 'phone' | 'email' | LeadQuestionKey | 'consent';
@@ -259,9 +268,9 @@ export function classifyLuckyDrawResponse(httpOk: boolean, rawData: unknown): Lu
   return { outcome: 'server' };
 }
 
-/** Submit the lucky draw entry payload to the Google Apps Script web app endpoint. */
+/** Submit the lucky draw entry or poll vote payload to the Google Apps Script web app endpoint. */
 export async function submitEntry(
-  payload: LuckyDrawEntryPayload,
+  payload: LuckyDrawEntryPayload | PollVotePayload,
   endpointOverride?: string,
 ): Promise<LuckyDrawOutcome> {
   const endpoint = (endpointOverride ?? import.meta.env.PUBLIC_LUCKY_DRAW_SHEET_URL ?? '').trim();
@@ -304,7 +313,7 @@ export function isEventEnteredOnDevice(slug: string): boolean {
       if (window.localStorage.getItem(legacyKey) === '1') {
         try {
           window.localStorage.setItem(primaryKey, '1');
-        } catch {}
+        } catch { }
         return true;
       }
     }
@@ -453,7 +462,7 @@ export async function fetchLivePollResults(
   endpointOverride?: string,
   timeoutMs: number = 8000,
 ): Promise<LivePollResults | null> {
-  const endpoint = (endpointOverride ?? import.meta.env.NEXT_PUBLIC_SHEET_URL ?? '').trim();
+  const endpoint = (endpointOverride ?? import.meta.env.PUBLIC_POLL_SHEET_URL ?? '').trim();
   if (!endpoint) return null;
 
   const sep = endpoint.includes('?') ? '&' : '?';

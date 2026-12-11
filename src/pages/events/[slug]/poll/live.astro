@@ -1,8 +1,8 @@
 ---
-import '../../../styles/global.css';
-import LogoMark from '../../../components/brand/LogoMark.astro';
-import { events, type EventItem } from '../../../events/config';
-import { LIVE_POLLS } from '../../../events/luckyDraw';
+import '../../../../styles/global.css';
+import LogoMark from '../../../../components/brand/LogoMark.astro';
+import { events, type EventItem } from '../../../../events/config';
+import { LIVE_POLLS } from '../../../../events/luckyDraw';
 
 export function getStaticPaths() {
   return events.map((event) => ({
@@ -17,8 +17,8 @@ interface Props {
 
 const { event } = Astro.props;
 const sheetEndpoint = (
-  import.meta.env.NEXT_PUBLIC_SHEET_URL ??
-  process.env.NEXT_PUBLIC_SHEET_URL ??
+  import.meta.env.PUBLIC_POLL_SHEET_URL ??
+  process.env.PUBLIC_POLL_SHEET_URL ??
   ''
 ).trim();
 const liveKey = (
@@ -234,7 +234,7 @@ const liveKey = (
         createEmptyLiveResults,
         fetchLivePollResults,
         type LivePollResults,
-      } from '../../../events/luckyDraw';
+      } from '../../../../events/luckyDraw';
 
       const authState = document.documentElement.getAttribute('data-live-auth');
       if (authState !== 'denied') {
