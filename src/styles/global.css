@@ -21,6 +21,14 @@
   size-adjust: 100%;
 }
 
+body,
+input,
+textarea,
+select,
+button {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 :root {
   /* Brand Core */
   --rhsp-navy: #1E4B8F;
@@ -67,14 +75,18 @@
   --fs-h2: clamp(1.75rem, 3.5vw, 2.75rem);
   --fs-h3: clamp(1.25rem, 2vw, 1.65rem);
   --fs-h4: clamp(1.0625rem, 1.5vw, 1.25rem);
-  --fs-body: clamp(1rem, 1.4vw, 1.0625rem); /* At least 16px */
+  --fs-body: clamp(1rem, 1.4vw, 1.0625rem);
+  /* At least 16px */
   --fs-body-lg: clamp(1.0625rem, 1.6vw, 1.1875rem);
-  --fs-sm: clamp(0.8125rem, 1.1vw, 0.875rem); /* 13-14px, never under 12px */
-  --fs-eyebrow: 0.8125rem; /* 13px */
+  --fs-sm: clamp(0.8125rem, 1.1vw, 0.875rem);
+  /* 13-14px, never under 12px */
+  --fs-eyebrow: 0.8125rem;
+  /* 13px */
 
   /* Layout & Spacing */
   --max-width: 1240px;
-  --gutter: 1rem; /* 16px mobile gutters */
+  --gutter: 1rem;
+  /* 16px mobile gutters */
   --section-spacing-desktop: 96px;
   --section-spacing-mobile: 64px;
 
@@ -343,7 +355,9 @@ code,
   background: transparent !important;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -457,6 +471,7 @@ section {
 [tabindex="-1"]:focus {
   outline: none;
 }
+
 [tabindex="-1"]:focus-visible {
   outline: 2px solid var(--rhsp-peg-start, #F7941D);
   outline-offset: 4px;
@@ -464,7 +479,12 @@ section {
 }
 
 /* Typography styles - Mastercard Clean Geometric */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-sans);
   color: var(--color-text-primary);
   font-weight: 650;
@@ -473,10 +493,21 @@ h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
 }
 
-h1 { font-size: var(--fs-h1); }
-h2 { font-size: var(--fs-h2); }
-h3 { font-size: var(--fs-h3); }
-h4 { font-size: var(--fs-h4); }
+h1 {
+  font-size: var(--fs-h1);
+}
+
+h2 {
+  font-size: var(--fs-h2);
+}
+
+h3 {
+  font-size: var(--fs-h3);
+}
+
+h4 {
+  font-size: var(--fs-h4);
+}
 
 p {
   color: var(--color-text-secondary);
@@ -637,7 +668,10 @@ button:disabled,
 
 /* Reduced Motion Override */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -701,7 +735,8 @@ html[data-theme="dark"] p {
 /* Sections surface depth */
 html[data-theme="dark"] .section-alt,
 html[data-theme="dark"] section:nth-of-type(even) {
-  background-color: var(--color-section); /* #1B1C20 */
+  background-color: var(--color-section);
+  /* #1B1C20 */
 }
 
 /* Cards surface depth & subtle border */
@@ -889,6 +924,7 @@ html[data-theme="dark"] .footer-address-link:hover {
 
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
+
   html[data-theme="dark"] .card-mastercard:hover,
   html[data-theme="dark"] .stop-content-card:hover,
   html[data-theme="dark"] .stage-card:hover,
@@ -938,16 +974,22 @@ html[data-theme="dark"] .footer-address-link:hover {
   font-size: max(12px, 1em);
 }
 
-p, li, dd, dt, blockquote {
+p,
+li,
+dd,
+dt,
+blockquote {
   font-size: max(14px, var(--fs-body, 1rem));
 }
 
 /* Touch tap targets: minimum 44x44px for touch interactions (B.4) */
 @media (pointer: coarse) {
-  a, button, [role="button"], [role="tab"] {
+
+  a,
+  button,
+  [role="button"],
+  [role="tab"] {
     min-height: 44px;
     min-width: 44px;
   }
 }
-
-

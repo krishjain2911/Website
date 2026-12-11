@@ -123,50 +123,79 @@ const initialScreen =
       <p id="ld-email-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
 
-    <!-- Section divider before quick questions -->
-    <div class="ld-section-divider">
-      <h2 class="ld-section-caption">A few quick questions</h2>
-      <p class="ld-section-note">No right or wrong answers</p>
-    </div>
-
-    <!-- 4. Lead questions -->
-    {LEAD_QUESTIONS.map((q, idx) => (
-      <fieldset
-        id={`ld-${q.key}-fieldset`}
-        class="ld-field ld-poll-fieldset"
-        aria-required="true"
-        aria-invalid="false"
-        aria-describedby={`ld-${q.key}-error`}
-      >
-        <legend class="ld-poll-legend">
-          <span class="ld-poll-step">Question {idx + 1} of {LEAD_QUESTIONS.length}</span>
-          <span class="ld-label">
-            <span>{q.question}</span>
-            <span class="ld-required" aria-hidden="true">*</span>
-          </span>
-        </legend>
-
-        <div class="ld-poll-options">
-          {q.options.map((opt) => (
-            <label class="ld-poll-option">
-              <input
-                type="radio"
-                name={q.key}
-                value={opt.id}
-                class="ld-poll-radio"
-                required
-              />
-              <span class="ld-poll-radio-mark" aria-hidden="true">
-                <span class="ld-poll-radio-dot"></span>
-              </span>
-              <span class="ld-poll-option-text">{opt.label}</span>
-            </label>
-          ))}
+    {LEAD_QUESTIONS.length > 0 && (
+      <div id="ld-questions-section" class="ld-questions-section">
+        <!-- Section divider before quick questions -->
+        <div class="ld-section-divider">
+          <h2 class="ld-section-caption">A few quick questions</h2>
+          <p class="ld-section-note">No right or wrong answers</p>
         </div>
 
-        <p id={`ld-${q.key}-error`} class="ld-field-error" role="status" aria-live="polite" hidden></p>
-      </fieldset>
-    ))}
+        <!-- Tiny fixed pill while questions are on screen -->
+        <div
+          id="ld-progress"
+          class="ld-progress-pill tabular-nums"
+          data-visible="false"
+          role="status"
+          aria-live="polite"
+          aria-label={`0 of ${LEAD_QUESTIONS.length} questions answered`}
+        >
+          0/{LEAD_QUESTIONS.length}
+        </div>
+
+        <!-- 4. Lead questions -->
+        {LEAD_QUESTIONS.map((q, idx) => {
+          const qSpace = q.question.lastIndexOf(' ');
+          const qLead = qSpace > 0 ? q.question.slice(0, qSpace + 1) : '';
+          const qTail = qSpace > 0 ? q.question.slice(qSpace + 1) : q.question;
+          return (
+            <fieldset
+              id={`ld-${q.key}-fieldset`}
+              class="ld-field ld-poll-fieldset"
+              aria-required="true"
+              aria-invalid="false"
+              aria-describedby={`ld-${q.key}-error`}
+            >
+              <legend class="ld-poll-legend">
+                <span class="ld-poll-step">Question {idx + 1} of {LEAD_QUESTIONS.length}</span>
+                <span class="ld-label ld-question-heading">
+                  <span class="ld-question-text">
+                    {qLead}<span class="ld-question-tail">{qTail}<span class="ld-question-emoji" aria-hidden="true">{q.emoji}</span><span class="ld-required" aria-hidden="true">*</span></span>
+                  </span>
+                </span>
+              </legend>
+
+              <div class="ld-poll-options">
+                {q.options.map((opt) => {
+                  const oSpace = opt.label.lastIndexOf(' ');
+                  const oLead = oSpace > 0 ? opt.label.slice(0, oSpace + 1) : '';
+                  const oTail = oSpace > 0 ? opt.label.slice(oSpace + 1) : opt.label;
+                  return (
+                    <label class="ld-poll-option">
+                      <input
+                        type="radio"
+                        name={q.key}
+                        value={opt.id}
+                        class="ld-poll-radio"
+                        required
+                      />
+                      <span class="ld-poll-radio-mark" aria-hidden="true">
+                        <span class="ld-poll-radio-dot"></span>
+                      </span>
+                      <span class="ld-poll-option-text">
+                        {oLead}<span class="ld-option-tail">{oTail}<span class="ld-poll-option-emoji" aria-hidden="true">{opt.emoji}</span></span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+
+              <p id={`ld-${q.key}-error`} class="ld-field-error" role="status" aria-live="polite" hidden></p>
+            </fieldset>
+          );
+        })}
+      </div>
+    )}
 
     <!-- Visually hidden honeypot -->
     <div class="ld-hp" aria-hidden="true">
@@ -197,10 +226,10 @@ const initialScreen =
           aria-invalid="false"
           aria-describedby="ld-consent-error"
         />
-  <span class="ld-consent-text">
-  I agree to the <a href="/privacy" class="ld-privacy-link">Privacy Policy</a> and consent to Round Hole Square Peg using my details to run this lucky draw and contact me about future products, services, and updates. I can opt out anytime.
-  <span class="ld-required" aria-hidden="true">*</span>
-</span>
+        <span class="ld-consent-text">
+          I agree to the <a href="/privacy" class="ld-privacy-link">Privacy Policy</a> and consent to Round Hole Square Peg using my details to run this lucky draw and contact me about future products, services, and updates. I can opt out anytime.
+          <span class="ld-required" aria-hidden="true">*</span>
+        </span>
       </label>
       <p id="ld-consent-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
@@ -223,7 +252,7 @@ const initialScreen =
       </div>
       <div class="ld-raffle-box">
         <div class="ld-box-top"><span class="ld-box-slot"></span></div>
-        <div class="ld-box-lid-wrap"><div class="ld-box-lid"><span class="ld-lid-clasp"></span></div></div>
+        <div class="ld-box-lid-wrap"><div class="ld-box-lid"></div></div>
         <div class="ld-ticket-clip">
           <div class="ld-ticket">
             <span class="ld-ticket-stripe"></span>
@@ -235,7 +264,7 @@ const initialScreen =
             <span id="ld-ticket-name" class="ld-ticket-name"></span>
           </div>
         </div>
-        <div class="ld-box-front"><span class="ld-box-accent"></span><span class="ld-box-badge">RHSP</span></div>
+        <div class="ld-box-front"></div>
       </div>
       <span class="ld-box-shadow"></span>
     </div>
@@ -349,6 +378,8 @@ const initialScreen =
   const ticketNameEl = document.getElementById('ld-ticket-name');
   const successHeading = document.getElementById('ld-success-heading');
   const successNote = document.getElementById('ld-success-note');
+  const questionsSection = document.getElementById('ld-questions-section');
+  const progressPill = document.getElementById('ld-progress');
 
   const pageLoadTimestamp = Date.now();
   const LEAD_KEYS: readonly LeadQuestionKey[] = LEAD_QUESTIONS.map((q) => q.key);
@@ -359,24 +390,20 @@ const initialScreen =
     name: document.getElementById('ld-name-error'),
     phone: document.getElementById('ld-phone-error'),
     email: document.getElementById('ld-email-error'),
-    role: document.getElementById('ld-role-error'),
-    industry: document.getElementById('ld-industry-error'),
-    size: document.getElementById('ld-size-error'),
-    pain: document.getElementById('ld-pain-error'),
-    next: document.getElementById('ld-next-error'),
     consent: document.getElementById('ld-consent-error'),
+    ...(Object.fromEntries(
+      LEAD_KEYS.map((key) => [key, document.getElementById(`ld-${key}-error`)]),
+    ) as Record<LeadQuestionKey, HTMLElement | null>),
   };
 
   const controlEls: Record<LuckyDrawFieldKey, HTMLElement | null> = {
     name: nameInput,
     phone: phoneInput,
     email: emailInput,
-    role: document.getElementById('ld-role-fieldset'),
-    industry: document.getElementById('ld-industry-fieldset'),
-    size: document.getElementById('ld-size-fieldset'),
-    pain: document.getElementById('ld-pain-fieldset'),
-    next: document.getElementById('ld-next-fieldset'),
     consent: consentInput,
+    ...(Object.fromEntries(
+      LEAD_KEYS.map((key) => [key, document.getElementById(`ld-${key}-fieldset`)]),
+    ) as Record<LeadQuestionKey, HTMLElement | null>),
   };
 
   let isSubmitting = false;
@@ -501,13 +528,47 @@ const initialScreen =
     }
   }
 
+  function updateProgress() {
+    const total = LEAD_KEYS.length;
+    if (!total || !progressPill) return;
+    let answered = 0;
+    for (const key of LEAD_KEYS) {
+      if (form?.querySelector<HTMLInputElement>(`input[name="${key}"]:checked`)) {
+        answered++;
+      }
+    }
+    progressPill.textContent = `${answered}/${total}`;
+    progressPill.setAttribute('aria-label', `${answered} of ${total} questions answered`);
+  }
+
+  if (questionsSection && progressPill) {
+    if (typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            progressPill.setAttribute('data-visible', entry.isIntersecting ? 'true' : 'false');
+          }
+        },
+        { rootMargin: '-72px 0px -16px 0px', threshold: 0 },
+      );
+      io.observe(questionsSection);
+    } else {
+      progressPill.setAttribute('data-visible', 'true');
+    }
+  }
+  updateProgress();
+
   // Live clear inline errors on input / selection
   nameInput?.addEventListener('input', () => setFieldError('name', undefined));
   phoneInput?.addEventListener('input', () => setFieldError('phone', undefined));
   emailInput?.addEventListener('input', () => setFieldError('email', undefined));
   for (const key of LEAD_KEYS) {
     form?.querySelectorAll<HTMLInputElement>(`input[name="${key}"]`).forEach((radio) => {
-      radio.addEventListener('change', () => setFieldError(key, undefined));
+      radio.addEventListener('change', () => {
+        setFieldError(key, undefined);
+        updateProgress();
+      });
     });
   }
   consentInput?.addEventListener('change', () => setFieldError('consent', undefined));
@@ -721,6 +782,87 @@ const initialScreen =
   .ld-form {
     flex-direction: column;
     gap: 24px;
+    min-width: 0;
+  }
+
+  .ld-questions-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Tiny Fixed Progress Pill */
+  .ld-progress-pill {
+    position: fixed;
+    top: 72px;
+    right: 6px;
+    z-index: 20;
+    padding: 3px 7px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface);
+    border: 1px solid rgba(30, 75, 143, 0.22);
+    box-shadow: 0 4px 12px -4px rgba(15, 42, 74, 0.2);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--brand-blue-text, #1E4B8F);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+
+  .ld-progress-pill[data-visible="true"] {
+    opacity: 1;
+  }
+
+  :global(html[data-theme="dark"]) .ld-progress-pill {
+    border-color: rgba(111, 163, 245, 0.28);
+    color: var(--brand-blue-on-dark, #6FA3F5);
+    box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (min-width: 640px) {
+    .ld-progress-pill {
+      right: 12px;
+      padding: 4px 9px;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .ld-progress-pill {
+      top: 84px;
+    }
+  }
+
+  .ld-question-heading {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ld-question-text {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .ld-question-tail,
+  .ld-option-tail {
+    white-space: nowrap;
+  }
+
+  .ld-question-emoji {
+    display: inline-block;
+    margin-left: 0.3rem;
+    font-size: 1.15em;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .ld-question-tail .ld-required {
+    margin-left: 0.2rem;
   }
 
   .ld-form-alert {
@@ -918,32 +1060,58 @@ const initialScreen =
     }
   }
 
+  .ld-poll-fieldset + .ld-poll-fieldset {
+    padding-top: 14px;
+    border-top: 1px solid rgba(30, 75, 143, 0.12);
+  }
+
+  :global(html[data-theme="dark"]) .ld-poll-fieldset + .ld-poll-fieldset {
+    border-top-color: rgba(111, 163, 245, 0.16);
+  }
+
   .ld-poll-legend {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    align-items: flex-start;
+    gap: 0.35rem;
     width: 100%;
     padding: 0;
     margin: 0 0 0.55rem 0;
     white-space: normal;
   }
 
+  @media (max-width: 479px) {
+    .ld-poll-legend {
+      padding-right: 1.15rem;
+    }
+  }
+
   .ld-poll-step {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 0.18rem 0.6rem;
+    border-radius: var(--radius-pill);
+    background-color: rgba(247, 148, 29, 0.14);
+    border: 1px solid rgba(247, 148, 29, 0.38);
     font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--brand-blue-text, #1E4B8F);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+    color: #9A4E00;
   }
 
   :global(html[data-theme="dark"]) .ld-poll-step {
-    color: var(--brand-blue-on-dark, #6FA3F5);
+    background-color: rgba(247, 148, 29, 0.16);
+    border-color: rgba(247, 148, 29, 0.36);
+    color: #FFAE4A;
   }
 
   .ld-poll-options {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
     width: 100%;
   }
 
@@ -955,12 +1123,13 @@ const initialScreen =
     position: relative;
     display: flex;
     align-items: flex-start;
-    gap: 0.75rem;
+    gap: 0.65rem;
     width: 100%;
-    min-height: 48px;
+    min-width: 0;
+    min-height: 44px;
     height: auto;
-    padding: 0.75rem 1rem;
-    border-radius: 14px;
+    padding: 0.55rem 0.85rem;
+    border-radius: 12px;
     border: 1px solid rgba(30, 75, 143, 0.2);
     background-color: rgba(30, 75, 143, 0.025);
     color: var(--color-text-primary);
@@ -1005,11 +1174,19 @@ const initialScreen =
     box-shadow: none !important;
   }
 
+  .ld-poll-option-emoji {
+    display: inline-block;
+    margin-left: 0.35rem;
+    font-size: 1.05em;
+    line-height: 1;
+    user-select: none;
+  }
+
   .ld-poll-radio-mark {
     flex-shrink: 0;
+    margin-top: 2px;
     width: 18px;
     height: 18px;
-    margin-top: 2px;
     border-radius: 999px;
     border: 1.75px solid rgba(30, 75, 143, 0.45);
     background-color: var(--color-surface);
@@ -1034,9 +1211,11 @@ const initialScreen =
 
   .ld-poll-option-text {
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 500;
-    line-height: 1.4;
+    line-height: 1.35;
+    min-width: 0;
+    flex: 1;
     color: var(--color-text-primary);
     overflow-wrap: break-word;
   }
@@ -1045,6 +1224,25 @@ const initialScreen =
   .ld-poll-option:has(.ld-poll-radio:checked) {
     border-color: var(--color-brand-primary, #EE4B2B);
     background-color: rgba(238, 75, 43, 0.08);
+  }
+
+  .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-option-emoji {
+    animation: ldEmojiBounce 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes ldEmojiBounce {
+    0% {
+      transform: scale(1) translateY(0);
+    }
+    40% {
+      transform: scale(1.24) translateY(-2px);
+    }
+    75% {
+      transform: scale(0.95) translateY(0);
+    }
+    100% {
+      transform: scale(1) translateY(0);
+    }
   }
 
   .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-radio-mark {
@@ -1303,20 +1501,18 @@ const initialScreen =
   .ld-box-shadow { width: 154px; height: 10px; margin-top: 2px; border-radius: 50%; background: rgba(15, 42, 74, 0.16); }
   :global(html[data-theme="dark"]) .ld-box-shadow { background: rgba(0, 0, 0, 0.45); }
   .ld-box-top {
-    position: absolute; top: -12px; left: 0; right: 0; height: 16px; z-index: 1;
-    background: #14366B; border-radius: 8px 8px 0 0; border: 1px solid rgba(255, 255, 255, 0.14);
+    position: absolute; top: -12px; left: 0; right: 0; height: 14px; z-index: 1;
+    background: #12305F; border-radius: 7px 7px 0 0; border: 0;
     display: flex; align-items: center; justify-content: center;
   }
   .ld-box-slot { width: 112px; height: 5px; border-radius: 999px; background: #08152B; box-shadow: 0 1px 0 rgba(247, 148, 29, 0.45); }
-  .ld-box-lid-wrap { position: absolute; top: -16px; left: -4px; right: -4px; height: 16px; perspective: 420px; z-index: 1; pointer-events: none; }
+  .ld-box-lid-wrap { position: absolute; left: -8px; right: -8px; top: -20px; height: 22px; perspective: 420px; z-index: 4; pointer-events: none; }
   .ld-box-lid {
-    width: 100%; height: 100%; border-radius: 7px 7px 3px 3px;
-    background: linear-gradient(180deg, #275CB0 0%, #1E4B8F 100%);
-    border: 1px solid rgba(255, 255, 255, 0.22); border-bottom: 3px solid #F7941D;
+    position: relative; width: 100%; height: 100%; border-radius: 9px;
+    background: linear-gradient(180deg, #5B97F0 0%, #2A62B8 100%);
+    border: 0; box-shadow: 0 4px 8px rgba(8, 21, 43, .3);
     transform-origin: center top; transform: rotateX(0deg);
-    display: flex; align-items: flex-end; justify-content: center;
   }
-  .ld-lid-clasp { width: 28px; height: 5px; margin-bottom: -2px; border-radius: 0 0 4px 4px; background: #F7941D; }
   .ld-ticket-clip {
     position: absolute; left: -14px; right: -14px; top: -106px; bottom: 10px;
     overflow: hidden; z-index: 2; pointer-events: none;
@@ -1335,13 +1531,15 @@ const initialScreen =
   .ld-ticket-perf { display: block; width: 100%; border-top: 1px dashed rgba(255, 255, 255, 0.32); }
   .ld-ticket-name { font-size: 13px; font-weight: 800; color: #FFF; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 16px; }
   .ld-box-front {
-    position: relative; z-index: 3; width: 100%; height: 100%; border-radius: 4px 4px 14px 14px;
-    background: linear-gradient(180deg, #1E4B8F 0%, #15376B 100%);
-    border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 10px 22px -10px rgba(15, 42, 74, 0.45);
-    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    position: relative; z-index: 3; width: 100%; height: 100%; border-radius: 4px 4px 18px 18px;
+    background: linear-gradient(165deg, #3B7BE0 0%, #1E4B8F 55%, #132F5E 100%);
+    border: 0; box-shadow: inset 0 10px 14px -8px rgba(5, 15, 35, .55), 0 16px 28px -14px rgba(30, 75, 143, .7);
+    overflow: hidden;
   }
-  .ld-box-accent { position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, #F7941D 0%, #EE4B2B 100%); }
-  .ld-box-badge { font-size: 13px; font-weight: 800; letter-spacing: 0.14em; color: #FFF; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(247, 148, 29, 0.55); background: rgba(15, 42, 74, 0.5); }
+  .ld-box-front::before, .ld-box-lid::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 26px;
+    transform: translateX(-50%); background: linear-gradient(90deg, #F7941D, #FFB04A 50%, #F7941D);
+  }
   .ld-raffle-sparkles { position: absolute; bottom: 118px; left: 50%; width: 0; height: 0; z-index: 5; pointer-events: none; }
   .ld-sp::before, .ld-sp::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; opacity: 0; background: #F7941D; }
   .ld-sp-2::before, .ld-sp-4::after { background: #6FA3F5; width: 6px; height: 6px; }
@@ -1355,6 +1553,7 @@ const initialScreen =
   .ld-sp-4::before { --sx: 0px;   --sy: -64px; }
   .ld-sp-4::after  { --sx: -44px; --sy: -48px; }
   .is-playing .ld-ticket { animation: ldTicketDrop 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .is-playing .ld-box-lid-wrap { animation: ldLidZ 1.82s steps(1, end) forwards; }
   .is-playing .ld-box-lid { animation: ldLidClose 1.82s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   .is-playing .ld-raffle-box { animation: ldBoxBounce 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 1.78s both; }
   .is-playing .ld-sp::before { animation: ldSpark 0.56s ease-out 1.82s both; }
@@ -1368,6 +1567,7 @@ const initialScreen =
     82%  { opacity: 1; transform: translateY(72px) rotate(-1deg); }
     100% { opacity: 0; transform: translateY(122px) rotate(0deg); }
   }
+  @keyframes ldLidZ { 0% { z-index: 1; } 82%, 100% { z-index: 4; } }
   @keyframes ldLidClose { 0%, 78% { transform: rotateX(-110deg); } 94% { transform: rotateX(6deg); } 100% { transform: rotateX(0deg); } }
   @keyframes ldBoxBounce { 0%, 100% { transform: scale(1, 1); } 35% { transform: scale(1.06, 0.92); } 70% { transform: scale(0.97, 1.04); } }
   @keyframes ldSpark { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(1); } }
@@ -1429,12 +1629,15 @@ const initialScreen =
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .ld-progress-pill,
     .ld-poll-option,
+    .ld-poll-option:has(.ld-poll-radio:checked) .ld-poll-option-emoji,
     .ld-poll-radio-mark,
     .ld-poll-radio-dot,
     .ld-submit-btn,
     .ld-spinner,
     .is-playing .ld-ticket,
+    .is-playing .ld-box-lid-wrap,
     .is-playing .ld-box-lid,
     .is-playing .ld-raffle-box,
     .is-playing .ld-sp::before,
@@ -1446,4 +1649,5 @@ const initialScreen =
       animation: none !important;
     }
   }
+
 </style>

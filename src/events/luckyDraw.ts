@@ -20,73 +20,98 @@ export const POLL_2_OPTIONS = [
 export type Poll1OptionId = (typeof POLL_1_OPTIONS)[number]['id'];
 export type Poll2OptionId = (typeof POLL_2_OPTIONS)[number]['id'];
 
-export type LeadQuestionKey = 'role' | 'industry' | 'pain' | 'timeline' | 'next';
+export type LeadQuestionKey =
+  | 'usage'
+  | 'trial'
+  | 'leadership'
+  | 'autonomy'
+  | 'blocker'
+  | 'patience';
 
 export interface LeadQuestionOption {
   id: string;
+  emoji: string;
   label: string;
 }
 
 export interface LeadQuestion {
   key: LeadQuestionKey;
+  emoji: string;
   question: string;
   options: readonly LeadQuestionOption[];
 }
 
 export const LEAD_QUESTIONS: readonly LeadQuestion[] = [
   {
-    key: 'role',
-    question: 'What best describes your role?',
+    key: 'usage',
+    emoji: '🤖',
+    question: 'How is AI used at your workplace right now?',
     options: [
-      { id: 'role_plant_ops', label: 'Plant / Operations head' },
-      { id: 'role_it_digital', label: 'IT / Digital head' },
-      { id: 'role_founder_cxo', label: 'Founder / CXO' },
-      { id: 'role_supply_chain', label: 'Supply chain / Procurement' },
-      { id: 'role_engineering_quality', label: 'Engineering / Quality' },
-      { id: 'role_other', label: 'Other' },
+      { id: 'usage_core_ops', emoji: '🚀', label: 'Running core daily operations' },
+      { id: 'usage_few_teams', emoji: '👥', label: 'Used in a few teams' },
+      { id: 'usage_trial', emoji: '🧪', label: 'Company trial underway' },
+      { id: 'usage_chatgpt', emoji: '💬', label: 'People use ChatGPT on their own' },
+      { id: 'usage_yet_to_begin', emoji: '🌱', label: 'Yet to begin' },
     ],
   },
   {
-    key: 'industry',
-    question: 'Which industry are you in?',
+    key: 'trial',
+    emoji: '🔬',
+    question: 'How did your last AI experiment go?',
     options: [
-      { id: 'industry_auto', label: 'Auto & components' },
-      { id: 'industry_process', label: 'Process / pharma / chemicals' },
-      { id: 'industry_engineering', label: 'Engineering & capital goods' },
-      { id: 'industry_fmcg', label: 'FMCG / consumer' },
-      { id: 'industry_electronics', label: 'Electronics & electrical' },
-      { id: 'industry_other', label: 'Other' },
-    ],
-  },
-
-  {
-    key: 'pain',
-    question: "Which task eats most of your team's time?",
-    options: [
-      { id: 'pain_quoting', label: 'Enquiries & quotations' },
-      { id: 'pain_paperwork', label: 'Paperwork & approvals' },
-      { id: 'pain_visibility', label: 'Shop-floor & dispatch tracking' },
-      { id: 'pain_quality', label: 'Quality & compliance records' },
+      { id: 'trial_rolled_out', emoji: '🎉', label: 'Rolled out widely' },
+      { id: 'trial_one_team', emoji: '✅', label: 'Running in one team or line' },
+      { id: 'trial_stalled', emoji: '⏳', label: 'Still in trial after 6+ months' },
+      { id: 'trial_paused', emoji: '⏸️', label: 'Paused for now' },
+      { id: 'trial_planning', emoji: '🗓️', label: 'Planning our first' },
     ],
   },
   {
-    key: 'timeline',
-    question: 'When would you like to fix it?',
+    key: 'leadership',
+    emoji: '👔',
+    question: "Where does AI stand on your leadership's agenda?",
     options: [
-      { id: 'timeline_now', label: 'In the next 3 months' },
-      { id: 'timeline_year', label: 'Sometime this year' },
-      { id: 'timeline_exploring', label: 'Just exploring' },
+      { id: 'leadership_top_priority', emoji: '🔥', label: 'Top priority, fully backed' },
+      { id: 'leadership_planning', emoji: '📝', label: 'Priority, planning underway' },
+      { id: 'leadership_exploring', emoji: '🧭', label: 'Exploring at our pace' },
+      { id: 'leadership_watching', emoji: '👀', label: 'Watching with interest' },
+      { id: 'leadership_not_discussed', emoji: '💭', label: 'Yet to be discussed' },
     ],
   },
-
   {
-    key: 'next',
-    question: 'Shall we show you how?',
+    key: 'autonomy',
+    emoji: '🎛️',
+    question: 'A process starts slipping. How much would you let AI handle?',
     options: [
-      { id: 'next_demo', label: 'Yes, a quick demo' },
-      { id: 'next_discovery', label: 'A discovery call' },
-      { id: 'next_case_studies', label: 'Email me an example first' },
-      { id: 'next_just_draw', label: 'Just the draw for now' },
+      { id: 'autonomy_auto', emoji: '⚡', label: 'Fix it on its own' },
+      { id: 'autonomy_approve', emoji: '👍', label: 'Fix it after my approval' },
+      { id: 'autonomy_suggest', emoji: '💡', label: 'Suggest a fix' },
+      { id: 'autonomy_alert', emoji: '🔔', label: 'Only alert me' },
+      { id: 'autonomy_ourselves', emoji: '🙋', label: "We'd handle it ourselves" },
+    ],
+  },
+  {
+    key: 'blocker',
+    emoji: '🚧',
+    question: "What's the one thing holding your company back on AI?",
+    options: [
+      { id: 'blocker_buyin', emoji: '🤝', label: 'Team buy-in' },
+      { id: 'blocker_owner', emoji: '🧑‍✈️', label: 'No one to own it' },
+      { id: 'blocker_returns', emoji: '📈', label: 'Proving the returns' },
+      { id: 'blocker_cost_systems', emoji: '💰', label: 'Cost or old systems' },
+      { id: 'blocker_data', emoji: '🗂️', label: 'Messy data' },
+    ],
+  },
+  {
+    key: 'patience',
+    emoji: '⏱️',
+    question: 'How long would you give a new AI tool to prove its value before pulling the plug?',
+    options: [
+      { id: 'patience_1y_plus', emoji: '🌳', label: 'More than a year' },
+      { id: 'patience_6_12m', emoji: '📅', label: '6–12 months' },
+      { id: 'patience_3_6m', emoji: '🌤️', label: '3–6 months' },
+      { id: 'patience_1_3m', emoji: '🏃', label: '1–3 months' },
+      { id: 'patience_1m', emoji: '⚡', label: 'Up to 1 month' },
     ],
   },
 ];

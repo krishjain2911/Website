@@ -4,9 +4,9 @@ import { createTicketElement, type TicketWallHandle } from './ticketWall';
 export const REVEAL_ORDER: readonly WinnerRank[] = [3, 2, 1];
 
 export const RANK_LABEL: Record<WinnerRank, string> = {
-  3: '3rd place',
-  2: '2nd place',
-  1: '1st place',
+  3: 'Winner 3',
+  2: 'Winner 2',
+  1: 'Winner 1',
 };
 
 export interface BoxElements {
@@ -428,7 +428,7 @@ function populateFlipBack(flipBackFace: HTMLElement, rank: WinnerRank, winner: W
  *    does NOT exist in the DOM during juggle.
  * 2. Pick: create winner ticket (`data-winner-ticket`) inside the box (behind front glass), rise
  *    out through the mouth in slow motion, spin once, fly to stage centre.
- * 3. Flip (rotateY 180, 500 ms): full name & masked mobile inserted into DOM ONLY now. 1st place: confetti (4 s, removed).
+ * 3. Flip (rotateY 180, 500 ms): full name & masked mobile inserted into DOM ONLY now. Every reveal: confetti (4 s, removed).
  * 4. Hold 2.5 s -> shrink into podium strip at bottom -> box re-settles.
  */
 export async function reveal(
@@ -464,6 +464,7 @@ export async function reveal(
   }
 
   // 1. JUGGLE (~2.2 s) — no winner ticket in DOM yet
+  stopConfetti();
   onStatusUpdate?.(`Drawing ${RANK_LABEL[winner.rank]}...`);
   stage.boxWrap.classList.add('is-shaking');
   stage.boxDropClip.style.zIndex = '';
@@ -608,9 +609,7 @@ export async function reveal(
 
   onStatusUpdate?.(`${RANK_LABEL[winner.rank]}: ${winner.name}`);
 
-  if (winner.rank === 1) {
-    launchConfetti(stage.confettiHost);
-  }
+  launchConfetti(stage.confettiHost);
 
   await waitMs(2500);
   if (isCancelled?.()) return;
