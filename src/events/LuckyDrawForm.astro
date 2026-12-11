@@ -2,13 +2,12 @@
 /**
  * LuckyDrawForm.astro
  *
- * Unified mobile-first entry & live room poll form for /events/<slug>/lucky-draw.
- * Serves both the lucky-draw QR code and the on-screen live-vote QR code.
- * Currently submits via the placeholder `submitEntry(payload)` in `./luckyDraw`.
+ * Mobile-first lucky draw entry form for /events/<slug>/lucky-draw.
+ * Submits contact details and lead questions via `submitEntry(payload)` in `./luckyDraw`.
  */
 import Icon from '../components/Icon.astro';
 import { getLuckyDrawStorageKey, getLuckyDrawWindow, type EventItem } from './config';
-import { POLL_1_OPTIONS, POLL_2_OPTIONS } from './luckyDraw';
+import { LEAD_QUESTIONS } from './luckyDraw';
 
 interface Props {
   event: EventItem;
@@ -16,8 +15,8 @@ interface Props {
 
 const { event } = Astro.props;
 const sheetEndpoint = (
-  import.meta.env.NEXT_PUBLIC_SHEET_URL ??
-  process.env.NEXT_PUBLIC_SHEET_URL ??
+  import.meta.env.PUBLIC_LUCKY_DRAW_SHEET_URL ??
+  process.env.PUBLIC_LUCKY_DRAW_SHEET_URL ??
   ''
 ).trim();
 const storageKey = getLuckyDrawStorageKey(event.slug);
@@ -45,14 +44,14 @@ const initialScreen =
   aria-labelledby="ld-heading"
 >
   <header class="ld-header">
-    <span class="eyebrow">RHSP Lucky Draw &amp; Live Voting Form</span>
+    <span class="eyebrow">RHSP Lucky Draw</span>
     <h1 id="ld-heading" class="ld-title">{event.title}</h1>
     <p class="ld-reassurance" id="ld-reassurance">
-      Enter the lucky draw and cast your live room votes - winner announced at the summit.
+      Enter the lucky draw — winners are picked at our booth.
     </p>
   </header>
 
-  <!-- State 1: Active Entry + Live Poll Form -->
+  <!-- State 1: Active Entry Form -->
   <form id="lucky-draw-form" class="ld-form ld-panel" novalidate>
     <div id="ld-form-alert" class="ld-form-alert" role="alert" hidden>
       <span id="ld-form-alert-text"></span>
@@ -81,32 +80,10 @@ const initialScreen =
       <p id="ld-name-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
 
-    <!-- 2. Email -->
-    <div class="ld-field">
-      <label class="ld-label" for="ld-email">
-        <span>Email</span>
-        <span class="ld-required" aria-hidden="true">*</span>
-      </label>
-      <input
-        id="ld-email"
-        name="email"
-        type="email"
-        class="ld-input"
-        autocomplete="email"
-        enterkeyhint="next"
-        placeholder="you@company.com"
-        required
-        aria-required="true"
-        aria-invalid="false"
-        aria-describedby="ld-email-error"
-      />
-      <p id="ld-email-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
-    </div>
-
-    <!-- 3. Phone number -->
+    <!-- 2. Mobile -->
     <div class="ld-field">
       <label class="ld-label" for="ld-phone">
-        <span>Phone number</span>
+        <span>Mobile</span>
         <span class="ld-required" aria-hidden="true">*</span>
       </label>
       <input
@@ -127,95 +104,82 @@ const initialScreen =
       <p id="ld-phone-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
 
-    <!-- Section divider before polls -->
-    <div class="ld-section-divider">
-      <p class="ld-section-caption">2 quick questions</p>
+    <!-- 3. Email (optional) -->
+    <div class="ld-field">
+      <label class="ld-label" for="ld-email">
+        <span>Email (optional)</span>
+      </label>
+      <input
+        id="ld-email"
+        name="email"
+        type="email"
+        class="ld-input"
+        autocomplete="email"
+        enterkeyhint="next"
+        placeholder="you@company.com"
+        aria-invalid="false"
+        aria-describedby="ld-email-error"
+      />
+      <p id="ld-email-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
 
-    <!-- 4. Poll 1 -->
-    <fieldset
-      id="ld-poll1-fieldset"
-      class="ld-field ld-poll-fieldset"
-      aria-required="true"
-      aria-invalid="false"
-      aria-describedby="ld-poll1-error"
-    >
-      <legend class="ld-poll-legend">
-        <span class="ld-poll-step">Question 1 of 2</span>
-        <span class="ld-label">
-          <span>Where are you currently in your AI journey?</span>
-          <span class="ld-required" aria-hidden="true">*</span>
-        </span>
-      </legend>
+    <!-- Section divider before quick questions -->
+    <div class="ld-section-divider">
+      <h2 class="ld-section-caption">A few quick questions</h2>
+      <p class="ld-section-note">No right or wrong answers</p>
+    </div>
 
-      <div class="ld-poll-options">
-        {POLL_1_OPTIONS.map((opt) => (
-          <label class="ld-poll-option">
-            <input
-              type="radio"
-              name="poll1"
-              value={opt.id}
-              class="ld-poll-radio"
-              required
-            />
-            <span class="ld-poll-radio-mark" aria-hidden="true">
-              <span class="ld-poll-radio-dot"></span>
-            </span>
-            <span class="ld-poll-option-text">{opt.label}</span>
-          </label>
-        ))}
-      </div>
+    <!-- 4. Lead questions -->
+    {LEAD_QUESTIONS.map((q, idx) => (
+      <fieldset
+        id={`ld-${q.key}-fieldset`}
+        class="ld-field ld-poll-fieldset"
+        aria-required="true"
+        aria-invalid="false"
+        aria-describedby={`ld-${q.key}-error`}
+      >
+        <legend class="ld-poll-legend">
+          <span class="ld-poll-step">Question {idx + 1} of {LEAD_QUESTIONS.length}</span>
+          <span class="ld-label">
+            <span>{q.question}</span>
+            <span class="ld-required" aria-hidden="true">*</span>
+          </span>
+        </legend>
 
-      <p id="ld-poll1-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
-    </fieldset>
+        <div class="ld-poll-options">
+          {q.options.map((opt) => (
+            <label class="ld-poll-option">
+              <input
+                type="radio"
+                name={q.key}
+                value={opt.id}
+                class="ld-poll-radio"
+                required
+              />
+              <span class="ld-poll-radio-mark" aria-hidden="true">
+                <span class="ld-poll-radio-dot"></span>
+              </span>
+              <span class="ld-poll-option-text">{opt.label}</span>
+            </label>
+          ))}
+        </div>
 
-    <!-- 5. Poll 2 -->
-    <fieldset
-      id="ld-poll2-fieldset"
-      class="ld-field ld-poll-fieldset"
-      aria-required="true"
-      aria-invalid="false"
-      aria-describedby="ld-poll2-error"
-    >
-      <legend class="ld-poll-legend">
-        <span class="ld-poll-step">Question 2 of 2</span>
-        <span class="ld-label">
-          <span>Where do you expect Agentic AI to drive highest impact?</span>
-          <span class="ld-required" aria-hidden="true">*</span>
-        </span>
-      </legend>
-
-      <div class="ld-poll-options">
-        {POLL_2_OPTIONS.map((opt) => (
-          <label class="ld-poll-option">
-            <input
-              type="radio"
-              name="poll2"
-              value={opt.id}
-              class="ld-poll-radio"
-              required
-            />
-            <span class="ld-poll-radio-mark" aria-hidden="true">
-              <span class="ld-poll-radio-dot"></span>
-            </span>
-            <span class="ld-poll-option-text">{opt.label}</span>
-          </label>
-        ))}
-      </div>
-
-      <p id="ld-poll2-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
-    </fieldset>
+        <p id={`ld-${q.key}-error`} class="ld-field-error" role="status" aria-live="polite" hidden></p>
+      </fieldset>
+    ))}
 
     <!-- Visually hidden honeypot -->
     <div class="ld-hp" aria-hidden="true">
-      <label for="ld-website">Website</label>
+      <label for="ld-hp">Contact reference</label>
       <input
-        id="ld-website"
-        name="website"
+        id="ld-hp"
+        name="hp_contact_ref"
         type="text"
         tabindex="-1"
         aria-hidden="true"
         autocomplete="off"
+        data-lpignore="true"
+        data-1p-ignore
         value=""
       />
     </div>
@@ -237,8 +201,6 @@ const initialScreen =
   I agree to the <a href="/privacy" class="ld-privacy-link">Privacy Policy</a> and consent to Round Hole Square Peg using my details to run this lucky draw and contact me about future products, services, and updates. I can opt out anytime.
   <span class="ld-required" aria-hidden="true">*</span>
 </span>
-
-        </span>
       </label>
       <p id="ld-consent-error" class="ld-field-error" role="status" aria-live="polite" hidden></p>
     </div>
@@ -246,32 +208,41 @@ const initialScreen =
     <!-- 7. Submit Button -->
     <button type="submit" id="ld-submit-btn" class="ld-submit-btn" data-loading="false">
       <span class="ld-spinner" aria-hidden="true"></span>
-      <span id="ld-submit-label">Enter the Draw &amp; Submit Votes</span>
+      <span id="ld-submit-label">Enter the Draw</span>
     </button>
   </form>
 
   <!-- State 2: Success / Revisit -->
   <div id="ld-panel-success" class="ld-panel ld-state-box" role="status" aria-live="polite">
-    <div class="ld-success-stage" aria-hidden="true">
-      <div class="ld-confetti-burst" id="ld-confetti-burst"></div>
-      <div class="ld-success-circle">
-        <svg
-          class="ld-success-check"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path class="ld-success-check-path" d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
+    <div class="ld-raffle-stage" aria-hidden="true">
+      <div class="ld-raffle-sparkles">
+        <span class="ld-sp ld-sp-1"></span>
+        <span class="ld-sp ld-sp-2"></span>
+        <span class="ld-sp ld-sp-3"></span>
+        <span class="ld-sp ld-sp-4"></span>
       </div>
+      <div class="ld-raffle-box">
+        <div class="ld-box-top"><span class="ld-box-slot"></span></div>
+        <div class="ld-box-lid-wrap"><div class="ld-box-lid"><span class="ld-lid-clasp"></span></div></div>
+        <div class="ld-ticket-clip">
+          <div class="ld-ticket">
+            <span class="ld-ticket-stripe"></span>
+            <div class="ld-ticket-head">
+              <img src="/brand/pill-square-64.webp" alt="" width="20" height="20" class="ld-ticket-logo" />
+              <span class="ld-ticket-brand">LUCKY DRAW - ADMIT ONE</span>
+            </div>
+            <span class="ld-ticket-perf"></span>
+            <span id="ld-ticket-name" class="ld-ticket-name"></span>
+          </div>
+        </div>
+        <div class="ld-box-front"><span class="ld-box-accent"></span><span class="ld-box-badge">RHSP</span></div>
+      </div>
+      <span class="ld-box-shadow"></span>
     </div>
     <h2 id="ld-success-heading" class="ld-state-heading">You've already entered. Your entry is safe.</h2>
     <p class="ld-state-event">{event.title}</p>
     <p id="ld-success-note" class="ld-state-note">
-      Your lucky draw entry and live room votes are recorded on this device.
+      You're in the draw. Winners are picked at our booth.
     </p>
     <a href={eventHref} class="btn btn-secondary ld-back-btn">
       <Icon name="arrow-left" size={16} />
@@ -351,16 +322,16 @@ const initialScreen =
 
 <script>
   import {
+    LEAD_QUESTIONS,
     getOrCreateDeviceId,
     getQuerySourceParam,
     isEventEnteredOnDevice,
     markEventEnteredOnDevice,
     submitEntry,
     validateLuckyDrawFields,
+    type LeadQuestionKey,
     type LuckyDrawEntryPayload,
     type LuckyDrawFieldKey,
-    type Poll1OptionId,
-    type Poll2OptionId,
   } from './luckyDraw';
 
   const root = document.getElementById('lucky-draw-root');
@@ -368,37 +339,44 @@ const initialScreen =
   const nameInput = document.getElementById('ld-name') as HTMLInputElement | null;
   const emailInput = document.getElementById('ld-email') as HTMLInputElement | null;
   const phoneInput = document.getElementById('ld-phone') as HTMLInputElement | null;
-  const poll1Fieldset = document.getElementById('ld-poll1-fieldset') as HTMLFieldSetElement | null;
-  const poll2Fieldset = document.getElementById('ld-poll2-fieldset') as HTMLFieldSetElement | null;
   const consentInput = document.getElementById('ld-consent') as HTMLInputElement | null;
-  const websiteInput = document.getElementById('ld-website') as HTMLInputElement | null;
+  const honeypotInput = document.getElementById('ld-hp') as HTMLInputElement | null;
   const submitBtn = document.getElementById('ld-submit-btn') as HTMLButtonElement | null;
   const submitLabel = document.getElementById('ld-submit-label');
   const formAlert = document.getElementById('ld-form-alert');
   const formAlertText = document.getElementById('ld-form-alert-text');
   const retryBtn = document.getElementById('ld-retry-btn') as HTMLButtonElement | null;
   const successPanel = document.getElementById('ld-panel-success');
-  const confettiBurst = document.getElementById('ld-confetti-burst');
+  const ticketNameEl = document.getElementById('ld-ticket-name');
   const successHeading = document.getElementById('ld-success-heading');
   const successNote = document.getElementById('ld-success-note');
 
   const pageLoadTimestamp = Date.now();
+  const LEAD_KEYS: readonly LeadQuestionKey[] = LEAD_QUESTIONS.map((q) => q.key);
+  const LEAD_KEY_SET = new Set<string>(LEAD_KEYS);
+  const FIELD_ORDER: readonly LuckyDrawFieldKey[] = ['name', 'phone', 'email', ...LEAD_KEYS, 'consent'];
 
   const errorEls: Record<LuckyDrawFieldKey, HTMLElement | null> = {
     name: document.getElementById('ld-name-error'),
-    email: document.getElementById('ld-email-error'),
     phone: document.getElementById('ld-phone-error'),
-    poll1: document.getElementById('ld-poll1-error'),
-    poll2: document.getElementById('ld-poll2-error'),
+    email: document.getElementById('ld-email-error'),
+    role: document.getElementById('ld-role-error'),
+    industry: document.getElementById('ld-industry-error'),
+    size: document.getElementById('ld-size-error'),
+    pain: document.getElementById('ld-pain-error'),
+    next: document.getElementById('ld-next-error'),
     consent: document.getElementById('ld-consent-error'),
   };
 
   const controlEls: Record<LuckyDrawFieldKey, HTMLElement | null> = {
     name: nameInput,
-    email: emailInput,
     phone: phoneInput,
-    poll1: poll1Fieldset,
-    poll2: poll2Fieldset,
+    email: emailInput,
+    role: document.getElementById('ld-role-fieldset'),
+    industry: document.getElementById('ld-industry-fieldset'),
+    size: document.getElementById('ld-size-fieldset'),
+    pain: document.getElementById('ld-pain-fieldset'),
+    next: document.getElementById('ld-next-fieldset'),
     consent: consentInput,
   };
 
@@ -419,41 +397,24 @@ const initialScreen =
     }
   }
 
-  function playSuccessAnimation(withConfetti: boolean) {
+  function playSuccessAnimation(entrantName?: string) {
+    if (ticketNameEl) {
+      const firstName = String(entrantName ?? '').trim().split(/\s+/)[0]?.slice(0, 14) ?? '';
+      ticketNameEl.textContent = firstName;
+    }
+
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!successPanel) return;
+
+    successPanel.classList.remove('is-playing');
     if (reduced) return;
 
     try {
       navigator.vibrate?.(30);
     } catch {}
 
-    if (successPanel) {
-      successPanel.classList.remove('is-animating');
-      void successPanel.offsetWidth;
-      successPanel.classList.add('is-animating');
-    }
-
-    if (!withConfetti || !confettiBurst) return;
-    confettiBurst.textContent = '';
-    const tones = [
-      'var(--color-brand-primary)',
-      'var(--rhsp-peg-start)',
-      'var(--rhsp-navy)',
-      'var(--color-text-primary)',
-      'var(--color-text-secondary)',
-    ];
-    for (let i = 0; i < 20; i++) {
-      const p = document.createElement('span');
-      const a = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.25;
-      const d = 56 + Math.random() * 58;
-      p.style.setProperty('--x', `${Math.round(Math.cos(a) * d)}px`);
-      p.style.setProperty('--y', `${Math.round(Math.sin(a) * d - 14)}px`);
-      p.style.setProperty('--r', `${Math.round((Math.random() - 0.5) * 520)}deg`);
-      p.style.setProperty('--d', `${Math.round(150 + Math.random() * 90)}ms`);
-      p.style.backgroundColor = tones[i % 5];
-      p.addEventListener('animationend', () => p.remove(), { once: true });
-      confettiBurst.appendChild(p);
-    }
+    void successPanel.offsetWidth;
+    successPanel.classList.add('is-playing');
   }
 
   function setFieldError(field: LuckyDrawFieldKey, message?: string) {
@@ -461,7 +422,7 @@ const initialScreen =
     const errEl = errorEls[field];
     if (control) {
       control.setAttribute('aria-invalid', message ? 'true' : 'false');
-      if (field === 'poll1' || field === 'poll2') {
+      if (LEAD_KEY_SET.has(field)) {
         control.classList.toggle('has-error', Boolean(message));
       }
     }
@@ -477,7 +438,7 @@ const initialScreen =
   }
 
   function clearErrors() {
-    (['name', 'email', 'phone', 'poll1', 'poll2', 'consent'] as const).forEach((k) => setFieldError(k, undefined));
+    FIELD_ORDER.forEach((k) => setFieldError(k, undefined));
     if (formAlert && formAlertText) {
       formAlertText.textContent = '';
       formAlert.hidden = true;
@@ -506,14 +467,18 @@ const initialScreen =
       submitBtn.setAttribute('data-loading', loading ? 'true' : 'false');
     }
     if (submitLabel) {
-      submitLabel.textContent = loading ? 'Submitting...' : 'Enter the Draw & Submit Votes';
+      submitLabel.textContent = loading ? 'Submitting...' : 'Enter the Draw';
     }
   }
 
-  function getSelectedRadioValue(name: 'poll1' | 'poll2'): string {
-    if (!form) return '';
-    const checked = form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`);
-    return checked?.value ?? '';
+  function getSelectedAnswers(): Partial<Record<LeadQuestionKey, string>> {
+    const answers: Partial<Record<LeadQuestionKey, string>> = {};
+    if (!form) return answers;
+    for (const key of LEAD_KEYS) {
+      const checked = form.querySelector<HTMLInputElement>(`input[name="${key}"]:checked`);
+      answers[key] = checked?.value ?? '';
+    }
+    return answers;
   }
 
   function focusAndScrollToField(field: LuckyDrawFieldKey) {
@@ -529,7 +494,7 @@ const initialScreen =
       }
     }
 
-    if (field === 'poll1' || field === 'poll2') {
+    if (LEAD_KEY_SET.has(field)) {
       const firstRadio = target.querySelector<HTMLInputElement>('input[type="radio"]');
       firstRadio?.focus({ preventScroll: true });
     } else {
@@ -539,14 +504,13 @@ const initialScreen =
 
   // Live clear inline errors on input / selection
   nameInput?.addEventListener('input', () => setFieldError('name', undefined));
-  emailInput?.addEventListener('input', () => setFieldError('email', undefined));
   phoneInput?.addEventListener('input', () => setFieldError('phone', undefined));
-  form?.querySelectorAll<HTMLInputElement>('input[name="poll1"]').forEach((radio) => {
-    radio.addEventListener('change', () => setFieldError('poll1', undefined));
-  });
-  form?.querySelectorAll<HTMLInputElement>('input[name="poll2"]').forEach((radio) => {
-    radio.addEventListener('change', () => setFieldError('poll2', undefined));
-  });
+  emailInput?.addEventListener('input', () => setFieldError('email', undefined));
+  for (const key of LEAD_KEYS) {
+    form?.querySelectorAll<HTMLInputElement>(`input[name="${key}"]`).forEach((radio) => {
+      radio.addEventListener('change', () => setFieldError(key, undefined));
+    });
+  }
   consentInput?.addEventListener('change', () => setFieldError('consent', undefined));
 
   if (root && form && nameInput && emailInput && phoneInput && consentInput) {
@@ -557,7 +521,7 @@ const initialScreen =
       setScreen(
         'entered',
         "You've already entered. Your entry is safe.",
-        'Your lucky draw entry and live room votes are recorded on this device.',
+        "You're in the draw. Winners are picked at our booth.",
       );
     }
 
@@ -568,16 +532,15 @@ const initialScreen =
 
       const validation = validateLuckyDrawFields({
         name: nameInput.value,
-        email: emailInput.value,
         phone: phoneInput.value,
-        poll1: getSelectedRadioValue('poll1'),
-        poll2: getSelectedRadioValue('poll2'),
+        email: emailInput.value,
+        answers: getSelectedAnswers(),
         consent: consentInput.checked,
       });
 
       if (!validation.valid) {
         let firstKey: LuckyDrawFieldKey | null = null;
-        for (const key of ['name', 'email', 'phone', 'poll1', 'poll2', 'consent'] as const) {
+        for (const key of FIELD_ORDER) {
           const msg = validation.errors[key];
           if (msg) {
             setFieldError(key, msg);
@@ -592,12 +555,11 @@ const initialScreen =
 
       const payload: LuckyDrawEntryPayload = {
         name: validation.normalized.name,
-        email: validation.normalized.email,
         mobile: validation.normalized.mobile,
-        poll1: validation.normalized.poll1 as Poll1OptionId,
-        poll2: validation.normalized.poll2 as Poll2OptionId,
-        website: websiteInput?.value ?? '',
-        t: pageLoadTimestamp,
+        email: validation.normalized.email,
+        answers: validation.normalized.answers,
+        website: honeypotInput?.value ?? '',
+        t: Math.max(0, Date.now() - pageLoadTimestamp),
         src: getQuerySourceParam(),
         device: getOrCreateDeviceId(),
         ua: navigator.userAgent,
@@ -612,10 +574,10 @@ const initialScreen =
         document.documentElement.setAttribute('data-entered', '1');
         setScreen(
           'entered',
-          "You're in the draw. Thanks for voting!",
-          'Your lucky draw entry and live room votes are recorded on this device.',
+          "You're in the draw.",
+          "You're in the draw. Winners are picked at our booth.",
         );
-        playSuccessAnimation(true);
+        playSuccessAnimation(validation.normalized.name);
         root.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
@@ -623,12 +585,12 @@ const initialScreen =
       if (result.outcome === 'duplicate') {
         markEventEnteredOnDevice(slug);
         document.documentElement.setAttribute('data-entered', '1');
+        successPanel?.classList.remove('is-playing');
         setScreen(
           'entered',
           "You've already entered. Your entry is safe.",
-          'Your lucky draw entry and live room votes are recorded on this device.',
+          "You're in the draw. Winners are picked at our booth.",
         );
-        playSuccessAnimation(false);
         root.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
@@ -647,13 +609,12 @@ const initialScreen =
       if (result.outcome === 'invalid') {
         const recheck = validateLuckyDrawFields({
           name: nameInput.value,
-          email: emailInput.value,
           phone: phoneInput.value,
-          poll1: getSelectedRadioValue('poll1'),
-          poll2: getSelectedRadioValue('poll2'),
+          email: emailInput.value,
+          answers: getSelectedAnswers(),
           consent: consentInput.checked,
         });
-        for (const key of ['name', 'email', 'phone', 'poll1', 'poll2', 'consent'] as const) {
+        for (const key of FIELD_ORDER) {
           const msg = recheck.errors[key];
           if (msg) setFieldError(key, msg);
         }
@@ -888,7 +849,7 @@ const initialScreen =
     color: #FF8A70;
   }
 
-  /* Section divider before polls */
+  /* Section divider before quick questions */
   .ld-section-divider {
     width: 100%;
     border-top: 1px solid rgba(30, 75, 143, 0.16);
@@ -903,14 +864,23 @@ const initialScreen =
   .ld-section-caption {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 700;
     line-height: 1.4;
     color: var(--brand-blue-text, #1E4B8F);
   }
 
   :global(html[data-theme="dark"]) .ld-section-caption {
     color: var(--brand-blue-on-dark, #6FA3F5);
+  }
+
+  .ld-section-note {
+    margin: 0.2rem 0 0 0;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-text-secondary);
   }
 
   /* Poll Fieldsets (Inline with Name/Email/Phone — no nested card wrapper) */
@@ -1285,110 +1255,90 @@ const initialScreen =
     color: #FFAE4A;
   }
 
-  /* Success Celebration Stage */
-  .ld-success-stage {
+  /* Raffle Ticket & Box Success Stage */
+  .ld-raffle-stage {
     position: relative;
-    width: 56px;
-    height: 56px;
-    display: inline-flex;
+    width: min(100%, 236px);
+    height: 184px;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
+    padding-bottom: 10px;
   }
-
-  .ld-success-circle {
-    position: relative;
-    z-index: 2;
-    width: 56px;
-    height: 56px;
-    border-radius: 999px;
-    background-color: #16794F;
-    color: #FFFFFF;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  .ld-raffle-box { position: relative; width: 172px; height: 92px; transform-origin: center bottom; }
+  .ld-box-shadow { width: 154px; height: 10px; margin-top: 2px; border-radius: 50%; background: rgba(15, 42, 74, 0.16); }
+  :global(html[data-theme="dark"]) .ld-box-shadow { background: rgba(0, 0, 0, 0.45); }
+  .ld-box-top {
+    position: absolute; top: -12px; left: 0; right: 0; height: 16px; z-index: 1;
+    background: #14366B; border-radius: 8px 8px 0 0; border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex; align-items: center; justify-content: center;
   }
-
-  :global(html[data-theme="dark"]) .ld-success-circle {
-    background-color: #1B8A5A;
+  .ld-box-slot { width: 112px; height: 5px; border-radius: 999px; background: #08152B; box-shadow: 0 1px 0 rgba(247, 148, 29, 0.45); }
+  .ld-box-lid-wrap { position: absolute; top: -16px; left: -4px; right: -4px; height: 16px; perspective: 420px; z-index: 1; pointer-events: none; }
+  .ld-box-lid {
+    width: 100%; height: 100%; border-radius: 7px 7px 3px 3px;
+    background: linear-gradient(180deg, #275CB0 0%, #1E4B8F 100%);
+    border: 1px solid rgba(255, 255, 255, 0.22); border-bottom: 3px solid #F7941D;
+    transform-origin: center top; transform: rotateX(0deg);
+    display: flex; align-items: flex-end; justify-content: center;
   }
-
-  .ld-success-check {
-    width: 28px;
-    height: 28px;
+  .ld-lid-clasp { width: 28px; height: 5px; margin-bottom: -2px; border-radius: 0 0 4px 4px; background: #F7941D; }
+  .ld-ticket-clip {
+    position: absolute; left: -14px; right: -14px; top: -106px; bottom: 10px;
+    overflow: hidden; z-index: 2; pointer-events: none;
+    display: flex; justify-content: center; align-items: flex-start;
   }
-
-  .ld-success-check-path {
-    stroke-dasharray: 24;
-    stroke-dashoffset: 0;
+  .ld-ticket {
+    position: relative; width: 152px; padding: 7px 10px 8px 14px; border-radius: 8px;
+    background: linear-gradient(135deg, #1E4B8F 0%, #163A70 100%); color: #FFF;
+    border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: 0 8px 18px rgba(15, 42, 74, 0.32);
+    display: flex; flex-direction: column; gap: 4px; opacity: 0; overflow: hidden;
   }
-
-  .ld-confetti-burst {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 1;
+  .ld-ticket-stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #F7941D; }
+  .ld-ticket-head { display: flex; align-items: center; gap: 6px; }
+  .ld-ticket-logo { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; }
+  .ld-ticket-brand { font-size: 8px; font-weight: 800; letter-spacing: 0.06em; color: #FFCA80; line-height: 1.15; }
+  .ld-ticket-perf { display: block; width: 100%; border-top: 1px dashed rgba(255, 255, 255, 0.32); }
+  .ld-ticket-name { font-size: 13px; font-weight: 800; color: #FFF; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 16px; }
+  .ld-box-front {
+    position: relative; z-index: 3; width: 100%; height: 100%; border-radius: 4px 4px 14px 14px;
+    background: linear-gradient(180deg, #1E4B8F 0%, #15376B 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 10px 22px -10px rgba(15, 42, 74, 0.45);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
-
-  .ld-confetti-burst :global(span) {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 7px;
-    height: 7px;
-    border-radius: 2px;
-    opacity: 0;
-    will-change: transform, opacity;
-    animation: ldConfetti 850ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 150ms) both;
+  .ld-box-accent { position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, #F7941D 0%, #EE4B2B 100%); }
+  .ld-box-badge { font-size: 13px; font-weight: 800; letter-spacing: 0.14em; color: #FFF; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(247, 148, 29, 0.55); background: rgba(15, 42, 74, 0.5); }
+  .ld-raffle-sparkles { position: absolute; top: 62px; left: 50%; width: 0; height: 0; z-index: 5; pointer-events: none; }
+  .ld-sp::before, .ld-sp::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; opacity: 0; background: #F7941D; }
+  .ld-sp-2::before, .ld-sp-4::after { background: #6FA3F5; width: 6px; height: 6px; }
+  .ld-sp-3::before, .ld-sp-1::after { background: #EE4B2B; border-radius: 2px; }
+  .ld-sp-1::before { --sx: -56px; --sy: -34px; }
+  .ld-sp-1::after  { --sx: -28px; --sy: -54px; }
+  .ld-sp-2::before { --sx: 30px;  --sy: -56px; }
+  .ld-sp-2::after  { --sx: 58px;  --sy: -34px; }
+  .ld-sp-3::before { --sx: -72px; --sy: -10px; }
+  .ld-sp-3::after  { --sx: 74px;  --sy: -12px; }
+  .ld-sp-4::before { --sx: 0px;   --sy: -64px; }
+  .ld-sp-4::after  { --sx: -44px; --sy: -48px; }
+  .is-playing .ld-ticket { animation: ldTicketDrop 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .is-playing .ld-box-lid { animation: ldLidClose 1.82s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .is-playing .ld-raffle-box { animation: ldBoxBounce 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) 1.78s both; }
+  .is-playing .ld-sp::before { animation: ldSpark 0.56s ease-out 1.82s both; }
+  .is-playing .ld-sp::after  { animation: ldSpark 0.56s ease-out 1.86s both; }
+  .is-playing .ld-state-heading { animation: ldTextUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 2.02s both; }
+  .is-playing .ld-state-event, .is-playing .ld-state-note, .is-playing .ld-back-btn { animation: ldTextUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 2.12s both; }
+  @keyframes ldTicketDrop {
+    0%   { opacity: 0; transform: translateY(0) rotate(-7deg) scale(0.95); }
+    24%  { opacity: 1; transform: translateY(8px) rotate(-5deg) scale(1); }
+    54%  { opacity: 1; transform: translateY(42px) rotate(4deg); }
+    82%  { opacity: 1; transform: translateY(72px) rotate(-1deg); }
+    100% { opacity: 0; transform: translateY(122px) rotate(0deg); }
   }
-
-  .ld-confetti-burst :global(span:nth-child(3n+2)) {
-    border-radius: 999px;
-    width: 6px;
-    height: 6px;
-  }
-
-  .ld-confetti-burst :global(span:nth-child(3n)) {
-    width: 4px;
-    height: 10px;
-  }
-
-  .is-animating .ld-success-circle {
-    animation: ldCirclePop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  }
-
-  .is-animating .ld-success-check-path {
-    animation: ldCheckDraw 400ms ease-out 150ms both;
-  }
-
-  .is-animating .ld-state-heading {
-    animation: ldTextUp 360ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
-  }
-
-  .is-animating .ld-state-event,
-  .is-animating .ld-state-note {
-    animation: ldTextUp 360ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
-  }
-
-  @keyframes ldCirclePop {
-    from { opacity: 0; transform: scale(0.35); }
-    to { opacity: 1; transform: scale(1); }
-  }
-
-  @keyframes ldCheckDraw {
-    from { stroke-dashoffset: 24; }
-    to { stroke-dashoffset: 0; }
-  }
-
-  @keyframes ldConfetti {
-    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
-    15% { opacity: 1; }
-    100% { opacity: 0; transform: translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px))) rotate(var(--r, 180deg)) scale(0.9); }
-  }
-
-  @keyframes ldTextUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  @keyframes ldLidClose { 0%, 78% { transform: rotateX(-110deg); } 94% { transform: rotateX(6deg); } 100% { transform: rotateX(0deg); } }
+  @keyframes ldBoxBounce { 0%, 100% { transform: scale(1, 1); } 35% { transform: scale(1.06, 0.92); } 70% { transform: scale(0.97, 1.04); } }
+  @keyframes ldSpark { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(1); } }
+  @keyframes ldTextUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
   .ld-state-heading {
     font-size: clamp(1.35rem, 2.8vw, 1.75rem);
@@ -1458,12 +1408,15 @@ const initialScreen =
     .ld-poll-radio-dot,
     .ld-submit-btn,
     .ld-spinner,
-    .ld-success-circle,
-    .ld-success-check-path,
-    .is-animating .ld-state-heading,
-    .is-animating .ld-state-event,
-    .is-animating .ld-state-note,
-    .ld-confetti-burst :global(span) {
+    .is-playing .ld-ticket,
+    .is-playing .ld-box-lid,
+    .is-playing .ld-raffle-box,
+    .is-playing .ld-sp::before,
+    .is-playing .ld-sp::after,
+    .is-playing .ld-state-heading,
+    .is-playing .ld-state-event,
+    .is-playing .ld-state-note,
+    .is-playing .ld-back-btn {
       transition: none !important;
       animation: none !important;
     }

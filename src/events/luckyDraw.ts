@@ -20,12 +20,84 @@ export const POLL_2_OPTIONS = [
 export type Poll1OptionId = (typeof POLL_1_OPTIONS)[number]['id'];
 export type Poll2OptionId = (typeof POLL_2_OPTIONS)[number]['id'];
 
+export type LeadQuestionKey = 'role' | 'industry' | 'size' | 'pain' | 'next';
+
+export interface LeadQuestionOption {
+  id: string;
+  label: string;
+}
+
+export interface LeadQuestion {
+  key: LeadQuestionKey;
+  question: string;
+  options: readonly LeadQuestionOption[];
+}
+
+export const LEAD_QUESTIONS: readonly LeadQuestion[] = [
+  {
+    key: 'role',
+    question: 'What best describes your role?',
+    options: [
+      { id: 'role_plant_ops', label: 'Plant / Operations head' },
+      { id: 'role_it_digital', label: 'IT / Digital head' },
+      { id: 'role_founder_cxo', label: 'Founder / CXO' },
+      { id: 'role_supply_chain', label: 'Supply chain / Procurement' },
+      { id: 'role_engineering_quality', label: 'Engineering / Quality' },
+      { id: 'role_other', label: 'Other' },
+    ],
+  },
+  {
+    key: 'industry',
+    question: 'Which industry are you in?',
+    options: [
+      { id: 'industry_auto', label: 'Auto & components' },
+      { id: 'industry_process', label: 'Process / pharma / chemicals' },
+      { id: 'industry_engineering', label: 'Engineering & capital goods' },
+      { id: 'industry_fmcg', label: 'FMCG / consumer' },
+      { id: 'industry_electronics', label: 'Electronics & electrical' },
+      { id: 'industry_other', label: 'Other' },
+    ],
+  },
+  {
+    key: 'size',
+    question: 'How big is your company?',
+    options: [
+      { id: 'size_under_100', label: 'Under 100 employees' },
+      { id: 'size_100_500', label: '100 - 500' },
+      { id: 'size_500_2000', label: '500 - 2,000' },
+      { id: 'size_2000_plus', label: '2,000+' },
+    ],
+  },
+  {
+    key: 'pain',
+    question: 'What is your biggest challenge today?',
+    options: [
+      { id: 'pain_paperwork', label: 'Manual paperwork & approvals' },
+      { id: 'pain_disconnected', label: 'Disconnected systems & data' },
+      { id: 'pain_quoting', label: 'Slow quoting & customer response' },
+      { id: 'pain_quality', label: 'Quality & compliance records' },
+      { id: 'pain_visibility', label: 'Shop-floor visibility' },
+    ],
+  },
+  {
+    key: 'next',
+    question: 'What would you like from us next?',
+    options: [
+      { id: 'next_demo', label: 'A quick demo' },
+      { id: 'next_discovery', label: 'A discovery call' },
+      { id: 'next_case_studies', label: 'Case studies by email' },
+      { id: 'next_just_draw', label: 'Just the draw, thanks' },
+    ],
+  },
+];
+
+export type LeadAnswers = Record<LeadQuestionKey, string>;
+
 export interface LuckyDrawEntryPayload {
   name: string;
-  email: string;
   mobile: string;
-  poll1: Poll1OptionId;
-  poll2: Poll2OptionId;
+  email: string;
+  answers: LeadAnswers;
   website: string;
   t: number;
   src: string;
@@ -33,16 +105,15 @@ export interface LuckyDrawEntryPayload {
   ua: string;
 }
 
-export type LuckyDrawFieldKey = 'name' | 'email' | 'phone' | 'poll1' | 'poll2' | 'consent';
+export type LuckyDrawFieldKey = 'name' | 'phone' | 'email' | LeadQuestionKey | 'consent';
 
 export interface LuckyDrawValidationResult {
   valid: boolean;
   normalized: {
     name: string;
-    email: string;
     mobile: string;
-    poll1: Poll1OptionId | '';
-    poll2: Poll2OptionId | '';
+    email: string;
+    answers: LeadAnswers;
   };
   errors: Partial<Record<LuckyDrawFieldKey, string>>;
 }
@@ -58,9 +129,6 @@ export type LuckyDrawOutcome =
 export const DEVICE_STORAGE_KEY = 'rhsp_device';
 const SUBMIT_TIMEOUT_MS = 10000;
 
-const VALID_POLL1_IDS = new Set<string>(POLL_1_OPTIONS.map((o) => o.id));
-const VALID_POLL2_IDS = new Set<string>(POLL_2_OPTIONS.map((o) => o.id));
-
 /** Normalize an Indian phone input by stripping formatting and leading +91/0 prefixes. */
 export function normalizeIndianPhone(raw: string): string {
   const digits = String(raw ?? '').replace(/\D/g, '');
@@ -73,20 +141,19 @@ export function normalizeIndianPhone(raw: string): string {
   return digits;
 }
 
-/** Validate all required draw and live-poll fields in form order. */
+/** Validate all required draw contact and lead-question fields in form order. */
 export function validateLuckyDrawFields(input: {
   name: string;
-  email: string;
   phone: string;
-  poll1: string;
-  poll2: string;
+  email?: string;
+  answers: Partial<Record<LeadQuestionKey, string>>;
   consent: boolean;
 }): LuckyDrawValidationResult {
   const name = String(input.name ?? '').trim().replace(/\s+/g, ' ');
+  const rawPhone = String(input.phone ?? '');
+  const mobile = normalizeIndianPhone(rawPhone);
   const email = String(input.email ?? '').trim().toLowerCase();
-  const mobile = normalizeIndianPhone(input.phone);
-  const poll1 = VALID_POLL1_IDS.has(input.poll1) ? (input.poll1 as Poll1OptionId) : '';
-  const poll2 = VALID_POLL2_IDS.has(input.poll2) ? (input.poll2 as Poll2OptionId) : '';
+  const answers = {} as LeadAnswers;
   const errors: Partial<Record<LuckyDrawFieldKey, string>> = {};
 
   if (!name) {
@@ -95,24 +162,25 @@ export function validateLuckyDrawFields(input: {
     errors.name = 'Enter a valid full name (at least 2 characters)';
   }
 
-  if (!email) {
-    errors.email = 'Enter your email address';
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    errors.email = 'Enter a valid email address';
-  }
-
-  if (!input.phone.trim()) {
+  if (!rawPhone.trim()) {
     errors.phone = 'Enter your 10-digit Indian phone number';
   } else if (!/^[6-9]\d{9}$/.test(mobile)) {
     errors.phone = 'Enter a valid 10-digit Indian mobile number';
   }
 
-  if (!poll1) {
-    errors.poll1 = 'Select an option for Question 01';
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    errors.email = 'Enter a valid email address';
   }
 
-  if (!poll2) {
-    errors.poll2 = 'Select an option for Question 02';
+  for (const q of LEAD_QUESTIONS) {
+    const rawAnswer = String(input.answers?.[q.key] ?? '').trim();
+    const matched = q.options.find((opt) => opt.id === rawAnswer || opt.label === rawAnswer);
+    if (matched) {
+      answers[q.key] = matched.label;
+    } else {
+      answers[q.key] = '';
+      errors[q.key] = 'Please choose one';
+    }
   }
 
   if (!input.consent) {
@@ -121,7 +189,7 @@ export function validateLuckyDrawFields(input: {
 
   return {
     valid: Object.keys(errors).length === 0,
-    normalized: { name, email, mobile, poll1, poll2 },
+    normalized: { name, mobile, email, answers },
     errors,
   };
 }
@@ -191,12 +259,12 @@ export function classifyLuckyDrawResponse(httpOk: boolean, rawData: unknown): Lu
   return { outcome: 'server' };
 }
 
-/** Submit the entry + poll payload to the Google Apps Script web app endpoint. */
+/** Submit the lucky draw entry payload to the Google Apps Script web app endpoint. */
 export async function submitEntry(
   payload: LuckyDrawEntryPayload,
   endpointOverride?: string,
 ): Promise<LuckyDrawOutcome> {
-  const endpoint = (endpointOverride ?? import.meta.env.NEXT_PUBLIC_SHEET_URL ?? '').trim();
+  const endpoint = (endpointOverride ?? import.meta.env.PUBLIC_LUCKY_DRAW_SHEET_URL ?? '').trim();
   if (!endpoint) {
     return { outcome: 'server' };
   }
