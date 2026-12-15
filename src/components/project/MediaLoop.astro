@@ -36,11 +36,10 @@ const hasWebp = fs.existsSync(webpPath);
     <div class="media-loop-wrapper" style={`aspect-ratio: ${aspectRatio};`}>
       <video
         class="media-loop-video js-media-loop"
-        autoplay
         loop
         muted
         playsinline
-        preload="metadata"
+        preload="none"
         disablepictureinpicture
         disableRemotePlayback
         aria-label={alt}
@@ -60,11 +59,14 @@ const hasWebp = fs.existsSync(webpPath);
       </button>
     </div>
   ) : hasGif || hasWebp ? (
-    <div class="media-loop-wrapper" style={`aspect-ratio: ${aspectRatio};`}>
+    <div class="media-loop-wrapper img-loading" style={`aspect-ratio: ${aspectRatio};`}>
       <img
         src={`/images/solutions/${slug}/loops/${name}.${hasWebp ? 'webp' : 'gif'}`}
         alt={alt}
+        width="1600"
+        height="900"
         loading="lazy"
+        decoding="async"
         class="media-loop-img"
       />
     </div>
@@ -140,12 +142,11 @@ const hasWebp = fs.existsSync(webpPath);
     border: 0;
     display: grid;
     place-items: center;
-    background: rgba(10, 12, 18, 0.62);
+    background: rgba(10, 12, 18, 0.8);
     color: #fff;
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.2s ease;
-    backdrop-filter: blur(4px);
     z-index: 2;
   }
 

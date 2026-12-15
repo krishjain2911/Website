@@ -263,6 +263,33 @@ const orgSchema = {
 
       setupScrollObserver();
       document.addEventListener('astro:after-swap', setupScrollObserver);
+
+      function initImageLoading() {
+        document.querySelectorAll<HTMLElement>('.img-loading').forEach((wrap) => {
+          const img = wrap.querySelector<HTMLImageElement>('img');
+          if (!img) return;
+          if (wrap.dataset.imgBind === '1') return;
+          wrap.dataset.imgBind = '1';
+
+          const markLoaded = () => wrap.classList.add('is-loaded');
+          const markError = () => wrap.classList.add('is-loaded', 'is-error');
+
+          if (img.complete) {
+            if (img.naturalWidth > 0) {
+              markLoaded();
+            } else {
+              markError();
+            }
+            return;
+          }
+
+          img.addEventListener('load', markLoaded, { once: true });
+          img.addEventListener('error', markError, { once: true });
+        });
+      }
+
+      initImageLoading();
+      document.addEventListener('astro:after-swap', initImageLoading);
     </script>
 
     <!-- Console Easter Egg (Developed by Krish Jain) -->

@@ -88,7 +88,7 @@ const has2xPng = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${b
 
 {exists ? (
   <figure class={`solution-media-figure ${className}`}>
-    <picture class="solution-media-picture">
+    <picture class="solution-media-picture img-loading">
         {!src && fs.existsSync(webpPath) && (
     <source
       srcset={`/images/solutions/${slug}/${baseName}.webp${isHero && has2xWebp ? `, /images/solutions/${slug}/${baseName}@2x.webp 2x` : ''}`}
@@ -101,6 +101,7 @@ const has2xPng = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${b
         alt={alt}
         width={width}
         height={height}
+        fetchpriority={isHero ? "high" : undefined}
         loading={isHero ? "eager" : "lazy"}
         decoding={isHero ? "sync" : "async"}
         class:list={['solution-media-img', { 'is-compact-portrait': width < 300 && height > width }]}
@@ -136,8 +137,11 @@ const has2xPng = fs.existsSync(path.resolve(`public/images/solutions/${slug}/${b
   }
 
   .solution-media-picture {
+    position: relative;
     display: block;
     width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
     line-height: 0;
   }
 

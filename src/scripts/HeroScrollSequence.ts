@@ -28,11 +28,12 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // 1. Check fallbacks
+  // 1. Check motion and network constraints
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const conn = (navigator as any).connection;
   const isSaveData = Boolean(conn?.saveData);
-  const isSlowConnection = conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g';
+  const effType = String(conn?.effectiveType ?? '').toLowerCase();
+  const isSlowConnection = effType === 'slow-2g' || effType === '2g' || effType === '3g';
 
   const getTheme = (): 'light' | 'dark' => {
     return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
@@ -44,16 +45,16 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
     return currentTheme === 'dark' ? '#0F1012' : '#FFFFFF';
   };
 
-  const getIsMobile = (): boolean => window.innerWidth < 768;
+  const getIsMobileAsset = (): boolean => window.innerWidth < 768;
+  const getIsDesktopViewport = (): boolean => window.matchMedia('(min-width: 1024px)').matches;
 
   let currentTheme = getTheme();
-  let isMobile = getIsMobile();
+  let isMobileAsset = getIsMobileAsset();
 
   const getInitialImg = (): HTMLImageElement => {
     return currentTheme === 'dark' ? imgDark : imgLight;
   };
 
-  // Helper to format frame path
   const getFrameUrl = (theme: 'light' | 'dark', mobile: boolean, index: number): string => {
     const padded = String(Math.max(1, Math.min(TOTAL_FRAMES, index))).padStart(4, '0');
     const device = mobile ? 'mobile' : 'desktop';
@@ -85,22 +86,10 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
     }
   }
 
-  // Pre-set background color based on computed style immediately
   heroSection.style.backgroundColor = getThemeBgColor();
 
-  // Fallback A: Reduced motion - static first frame only
-  if (prefersReducedMotion) {
-    const initialImg = getInitialImg();
-    if (initialImg.complete && initialImg.naturalWidth > 0) {
-      sampleAndBlendBackground(initialImg);
-    } else {
-      initialImg.onload = () => sampleAndBlendBackground(initialImg);
-    }
-    return;
-  }
-
-  // Fallback B: Save-Data or very slow connection - static first frame only
-  if (isSaveData || isSlowConnection) {
+  // Fallback A/B: Reduced motion, Save-Data, or 2g/3g connections stay on static Frame 1
+  if (prefersReducedMotion || isSaveData || isSlowConnection) {
     const initialImg = getInitialImg();
     if (initialImg.complete && initialImg.naturalWidth > 0) {
       sampleAndBlendBackground(initialImg);
@@ -118,18 +107,35 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
   let lastDrawnIndex = -1;
   let isDestroyed = false;
   let isRafRunning = false;
+  let rafId: number | null = null;
+  let isHeroInView = true;
+  let isTabVisible = !document.hidden;
+  let preloadGeneration = 0;
+  let mobileScrollPreloadStarted = false;
+  let bgPreloadScheduled = false;
 
   function getCacheKey(theme: 'light' | 'dark', mobile: boolean, index: number) {
     return `${theme}-${mobile ? 'm' : 'd'}-${index}`;
   }
 
-  // Nearest loaded frame finder: never show blank canvas
+  function getTargetFrameIndices(desktop: boolean): number[] {
+    if (desktop) {
+      return Array.from({ length: TOTAL_FRAMES }, (_, i) => i + 1);
+    }
+    // Mobile (<1024px): Frame 1 plus every 3rd frame (1, 4, 7, ..., 88) = 30 frames total
+    const indices: number[] = [];
+    for (let i = 1; i <= TOTAL_FRAMES; i += 3) {
+      indices.push(i);
+    }
+    return indices;
+  }
+
+  // Nearest loaded frame finder: interpolates smoothly by picking closest cached frame
   function getNearestLoadedFrame(targetIdx: number, theme: 'light' | 'dark', mobile: boolean): HTMLImageElement | null {
     const directKey = getCacheKey(theme, mobile, targetIdx);
     const direct = imageCache.get(directKey);
     if (direct && direct.complete && direct.naturalWidth > 0) return direct;
 
-    // Search outward: ±1, ±2, ±3...
     for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
       const lower = targetIdx - offset;
       if (lower >= 1) {
@@ -147,10 +153,9 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
     return initialImg.complete && initialImg.naturalWidth > 0 ? initialImg : null;
   }
 
-  // Draw frame on canvas
   function renderFrame(frameIdx: number) {
     if (!ctx) return;
-    const nearestImg = getNearestLoadedFrame(frameIdx, currentTheme, isMobile);
+    const nearestImg = getNearestLoadedFrame(frameIdx, currentTheme, isMobileAsset);
     if (!nearestImg) return;
 
     if (canvas.width !== nearestImg.naturalWidth || canvas.height !== nearestImg.naturalHeight) {
@@ -173,7 +178,6 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
     }
   }
 
-  // Fallback C: WebGL cube if frame assets are completely missing
   async function activateWebGLFallback() {
     console.warn('[Hero] Frame sequences missing or failed to load. Falling back to WebGL cube.');
     canvas.style.display = 'none';
@@ -189,58 +193,111 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
     }
   }
 
-  // Preload remaining frames sequentially in idle slices to ensure 0 main-thread blocking
-  function startPreloading() {
-    const testImg = new Image();
-    testImg.src = getFrameUrl(currentTheme, isMobile, 1);
+  function scheduleIdle(cb: (deadline?: any) => void) {
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(cb);
+    } else {
+      window.setTimeout(() => cb(), 100);
+    }
+  }
 
-    testImg.onload = () => {
-      imageCache.set(getCacheKey(currentTheme, isMobile, 1), testImg);
-      renderFrame(1);
-      sampleAndBlendBackground(testImg);
+  // Preload sequence strictly for the active theme only
+  function startPreloading(desktop: boolean) {
+    const theme = currentTheme;
+    const mobile = isMobileAsset;
+    const gen = ++preloadGeneration;
+    const indices = getTargetFrameIndices(desktop);
 
-      let preloadIdx = 2;
+    const frame1Url = getFrameUrl(theme, mobile, 1);
+    const frame1Key = getCacheKey(theme, mobile, 1);
+
+    const beginChunkedRest = () => {
+      let ptr = 1; // index 0 is frame 1
       function preloadChunk(deadline?: any) {
-        if (isDestroyed) return;
+        if (isDestroyed || gen !== preloadGeneration || theme !== currentTheme) return;
+
         let count = 0;
-        while (preloadIdx <= TOTAL_FRAMES && count < 4 && (!deadline || deadline.timeRemaining() > 4)) {
-          const idx = preloadIdx++;
+        while (ptr < indices.length && count < 4 && (!deadline || deadline.timeRemaining() > 4)) {
+          const idx = indices[ptr++];
           count++;
+          const key = getCacheKey(theme, mobile, idx);
+          if (imageCache.has(key)) continue;
+
           const img = new Image();
-          img.src = getFrameUrl(currentTheme, isMobile, idx);
+          img.src = getFrameUrl(theme, mobile, idx);
           img.onload = () => {
-            imageCache.set(getCacheKey(currentTheme, isMobile, idx), img);
+            if (isDestroyed || gen !== preloadGeneration) return;
+            imageCache.set(key, img);
             const currentTargetIdx = Math.round(smoothedIndex);
-            if (currentTargetIdx === idx && lastDrawnIndex !== idx) {
-              renderFrame(idx);
+            if (Math.abs(currentTargetIdx - idx) <= 2 && lastDrawnIndex !== currentTargetIdx) {
+              renderFrame(currentTargetIdx);
             }
           };
         }
 
-        if (preloadIdx <= TOTAL_FRAMES && !isDestroyed) {
-          if ('requestIdleCallback' in window) {
-            (window as any).requestIdleCallback(preloadChunk);
-          } else {
-            setTimeout(preloadChunk, 60);
-          }
+        if (ptr < indices.length && !isDestroyed && gen === preloadGeneration && theme === currentTheme) {
+          scheduleIdle(preloadChunk);
         }
       }
 
-      if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(preloadChunk);
-      } else {
-        setTimeout(preloadChunk, 100);
-      }
+      scheduleIdle(preloadChunk);
     };
 
+    const cachedFrame1 = imageCache.get(frame1Key);
+    if (cachedFrame1 && cachedFrame1.complete && cachedFrame1.naturalWidth > 0) {
+      renderFrame(1);
+      sampleAndBlendBackground(cachedFrame1);
+      beginChunkedRest();
+      return;
+    }
+
+    const testImg = new Image();
+    testImg.src = frame1Url;
+    testImg.onload = () => {
+      if (isDestroyed || gen !== preloadGeneration || theme !== currentTheme) return;
+      imageCache.set(frame1Key, testImg);
+      renderFrame(1);
+      sampleAndBlendBackground(testImg);
+      beginChunkedRest();
+    };
     testImg.onerror = () => {
+      if (isDestroyed || gen !== preloadGeneration) return;
       activateWebGLFallback();
     };
   }
 
-  startPreloading();
+  // Background preloading runs ONLY on desktop (>=1024px) after window load + requestIdleCallback
+  function scheduleDesktopBackgroundPreload() {
+    if (bgPreloadScheduled || isDestroyed) return;
+    if (!getIsDesktopViewport()) return;
+    bgPreloadScheduled = true;
 
-  // Scroll Progress Calculator
+    const triggerIdle = () => {
+      if (isDestroyed || !getIsDesktopViewport()) return;
+      scheduleIdle(() => {
+        if (!isDestroyed && getIsDesktopViewport()) {
+          startPreloading(true);
+        }
+      });
+    };
+
+    if (document.readyState === 'complete') {
+      triggerIdle();
+    } else {
+      window.addEventListener('load', triggerIdle, { once: true });
+    }
+  }
+
+  scheduleDesktopBackgroundPreload();
+
+  function pauseRaf() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    isRafRunning = false;
+  }
+
   function updateScrollProgress() {
     const rect = track.getBoundingClientRect();
     const totalScroll = track.offsetHeight - window.innerHeight;
@@ -255,12 +312,18 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
       scrollCue.style.opacity = targetProgress > 0.08 ? '0' : '0.75';
     }
 
+    // Mobile (<1024px): load Frame 1 + every 3rd frame once the user actually scrolls the hero
+    if (!getIsDesktopViewport() && !mobileScrollPreloadStarted && targetProgress > 0.005) {
+      mobileScrollPreloadStarted = true;
+      startPreloading(false);
+    }
+
     triggerTick();
   }
 
-  // Animation Loop: lerp ~0.15 for smooth physical feel, running ONLY when moving
   function animationTick() {
-    if (isDestroyed) {
+    if (isDestroyed || !isHeroInView || !isTabVisible) {
+      rafId = null;
       isRafRunning = false;
       return;
     }
@@ -274,6 +337,7 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
       if (hasSwappedToCanvas && frameIndex !== lastDrawnIndex) {
         renderFrame(frameIndex);
       }
+      rafId = null;
       isRafRunning = false;
       return;
     }
@@ -285,15 +349,48 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
       renderFrame(frameIndex);
     }
 
-    requestAnimationFrame(animationTick);
+    rafId = requestAnimationFrame(animationTick);
   }
 
   function triggerTick() {
+    if (isDestroyed || !isHeroInView || !isTabVisible) {
+      pauseRaf();
+      return;
+    }
     if (!isRafRunning) {
       isRafRunning = true;
-      requestAnimationFrame(animationTick);
+      rafId = requestAnimationFrame(animationTick);
     }
   }
+
+  // Pause rAF loop whenever hero leaves viewport or tab becomes hidden
+  let heroViewportObserver: IntersectionObserver | null = null;
+  if ('IntersectionObserver' in window) {
+    heroViewportObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isHeroInView = entry.isIntersecting;
+        if (!isHeroInView) {
+          pauseRaf();
+        } else {
+          updateScrollProgress();
+        }
+      },
+      { threshold: 0 }
+    );
+    heroViewportObserver.observe(track);
+  }
+
+  function handleVisibilityChange() {
+    isTabVisible = !document.hidden;
+    if (!isTabVisible) {
+      pauseRaf();
+    } else if (isHeroInView) {
+      updateScrollProgress();
+    }
+  }
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   // Scroll listener
   window.addEventListener('scroll', updateScrollProgress, { passive: true });
@@ -301,18 +398,22 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
 
   // Resize listener
   function handleResize() {
-    const newIsMobile = getIsMobile();
-    if (newIsMobile !== isMobile) {
-      isMobile = newIsMobile;
+    const newIsMobileAsset = getIsMobileAsset();
+    if (newIsMobileAsset !== isMobileAsset) {
+      isMobileAsset = newIsMobileAsset;
       lastDrawnIndex = -1;
-      startPreloading();
+    }
+    if (getIsDesktopViewport()) {
+      scheduleDesktopBackgroundPreload();
+    } else if (mobileScrollPreloadStarted) {
+      startPreloading(false);
     }
     updateScrollProgress();
   }
 
   window.addEventListener('resize', handleResize, { passive: true });
 
-  // Theme change listener
+  // Theme change listener: only switches/loads active theme frames when user changes theme
   function handleThemeChange(newTheme: 'light' | 'dark') {
     if (newTheme === currentTheme) return;
     currentTheme = newTheme;
@@ -323,26 +424,31 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
       const initialImg = getInitialImg();
       if (initialImg.complete && initialImg.naturalWidth > 0) {
         sampleAndBlendBackground(initialImg);
+      } else {
+        initialImg.onload = () => sampleAndBlendBackground(initialImg);
+      }
+      if (getIsDesktopViewport()) {
+        bgPreloadScheduled = false;
+        scheduleDesktopBackgroundPreload();
       }
       return;
     }
 
     const currIdx = Math.round(smoothedIndex);
     const themeTest = new Image();
-    themeTest.src = getFrameUrl(currentTheme, isMobile, currIdx);
+    themeTest.src = getFrameUrl(currentTheme, isMobileAsset, currIdx);
     themeTest.onload = () => {
-      imageCache.set(getCacheKey(currentTheme, isMobile, currIdx), themeTest);
+      imageCache.set(getCacheKey(currentTheme, isMobileAsset, currIdx), themeTest);
       renderFrame(currIdx);
       sampleAndBlendBackground(themeTest);
-      startPreloading();
+      startPreloading(getIsDesktopViewport());
     };
   }
 
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
       if (m.attributeName === 'data-theme') {
-        const theme = getTheme();
-        handleThemeChange(theme);
+        handleThemeChange(getTheme());
       }
     }
   });
@@ -358,10 +464,12 @@ export function initHeroScrollSequence(opts: HeroScrollOptions) {
 
   return function destroy() {
     isDestroyed = true;
-    isRafRunning = false;
+    pauseRaf();
     window.removeEventListener('scroll', updateScrollProgress);
     window.removeEventListener('resize', handleResize);
     window.removeEventListener('rhsp-theme-change', customThemeHandler);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    heroViewportObserver?.disconnect();
     observer.disconnect();
   };
 }

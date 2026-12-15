@@ -93,13 +93,14 @@ const blogSchema = {
           >
             <a href={`/peg-board/articles/${featured.slug}`} class="featured-card-link">
               {featured.cover && (
-                <div class="card-cover-frame featured-cover-frame">
+                <div class="card-cover-frame featured-cover-frame img-loading">
                   <img
                     src={featured.cover}
                     alt={featured.title}
                     width="1920"
                     height="1080"
                     class="card-cover-img"
+                    fetchpriority="high"
                     loading="eager"
                     decoding="async"
                   />
@@ -188,7 +189,7 @@ const blogSchema = {
               >
                 <a href={`/peg-board/articles/${article.slug}`} class="article-card-link">
                   {article.cover && (
-                    <div class="card-cover-frame">
+                    <div class="card-cover-frame img-loading">
                       <img
                         src={article.cover}
                         alt={article.title}

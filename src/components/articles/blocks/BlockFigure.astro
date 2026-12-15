@@ -12,7 +12,7 @@ const modalTitle = block.caption || block.alt;
 <figure class="ab-figure card-mastercard">
   {block.zoomable ? (
     <div
-      class="ab-figure-surface ab-figure-trigger"
+      class="ab-figure-surface ab-figure-trigger img-loading"
       role="button"
       tabindex="0"
       aria-label={`Expand ${block.alt}`}
@@ -33,7 +33,7 @@ const modalTitle = block.caption || block.alt;
       <span class="ab-expand-chip" aria-hidden="true">⤢ Expand</span>
     </div>
   ) : (
-    <div class="ab-figure-surface">
+    <div class="ab-figure-surface img-loading">
       <img
         src={block.src}
         alt={block.alt}
@@ -89,16 +89,15 @@ const modalTitle = block.caption || block.alt;
     position: absolute;
     top: 12px;
     right: 12px;
+    z-index: 3;
     height: 36px;
     padding: 0 0.85rem;
     border-radius: 999px;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    background: rgba(18, 20, 26, 0.8);
+    background: rgba(18, 20, 26, 0.88);
     color: #FFFFFF;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
     font-family: var(--font-sans);

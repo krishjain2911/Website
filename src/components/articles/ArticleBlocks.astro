@@ -305,7 +305,8 @@ const hasZoomableFigure = blocks.some(
 
       lastFocusedEl = document.activeElement as HTMLElement | null;
       modalTitle.textContent = title;
-      modalCard.innerHTML = '<div class="ab-modal-loading">Loading diagram…</div>';
+      modalCard.innerHTML =
+        '<div class="ab-modal-loading" role="status" aria-label="Loading diagram"><span class="rhsp-orange-spinner" aria-hidden="true"></span></div>';
       resetZoom();
 
       modal.classList.remove('is-open');
@@ -734,10 +735,12 @@ const hasZoomableFigure = blocks.some(
   }
 
   :global(.ab-modal-loading) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 140px;
+    min-height: 120px;
     padding: 2rem 3rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #475569;
   }
 
   @media (prefers-reduced-motion: reduce) {

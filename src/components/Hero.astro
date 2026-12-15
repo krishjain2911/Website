@@ -86,7 +86,8 @@ const headlineParts = hero.headline.split(/(adapts|business)/i);
             aria-hidden="true"
             width="600"
             height="600"
-            loading="eager"
+            fetchpriority="low"
+            loading="lazy"
             decoding="async"
             class="hero-media-element hero-frame1--dark"
           />
@@ -104,7 +105,7 @@ const headlineParts = hero.headline.split(/(adapts|business)/i);
           <!-- Fallback WebGL container if image sequence files are missing -->
           <div id="hero-webgl-fallback" class="hero-webgl-fallback" style="display: none;" aria-hidden="true">
             <div class="webgl-loading-poster" aria-hidden="true">
-              <img src="/brand/pill-square-128.webp" alt="" width="96" height="96" class="webgl-loading-logo" />
+              <img src="/brand/pill-square-128.webp" alt="" width="96" height="96" loading="lazy" decoding="async" class="webgl-loading-logo" />
             </div>
           </div>
         </div>

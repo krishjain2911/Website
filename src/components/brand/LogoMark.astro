@@ -11,26 +11,41 @@ const { size = 'md', showText = true, class: className = '' } = Astro.props;
 <div class={`rhsp-logo-wrapper ${className}`} data-size={size}>
   {showText ? (
     <>
-      <img
-        src="/brand/Picture1.png"
-        alt="Round Hole Square Peg (RHSP)"
-        class="rhsp-full-logo-img logo-theme-light"
-        loading="eager"
-        decoding="async"
-      />
-      <img
-        src="/brand/logo-dark-og.png"
-        alt="Round Hole Square Peg (RHSP)"
-        class="rhsp-full-logo-img logo-theme-dark"
-        loading="eager"
-        decoding="async"
-      />
+      <picture class="rhsp-logo-picture logo-theme-light">
+        <source srcset="/brand/logo-light.webp" type="image/webp" />
+        <img
+          src="/brand/Picture1.png"
+          alt="Round Hole Square Peg (RHSP)"
+          width="400"
+          height="189"
+          class="rhsp-full-logo-img logo-theme-light"
+          loading="eager"
+          decoding="async"
+          onerror="this.onerror=null;var s=this.parentElement?.querySelector('source');if(s)s.remove();"
+        />
+      </picture>
+      <picture class="rhsp-logo-picture logo-theme-dark">
+        <source srcset="/brand/logo-dark.webp" type="image/webp" />
+        <img
+          src="/brand/logo-dark-og.png"
+          alt="Round Hole Square Peg (RHSP)"
+          width="400"
+          height="189"
+          class="rhsp-full-logo-img logo-theme-dark"
+          loading="eager"
+          decoding="async"
+          fetchpriority="low"
+          onerror="this.onerror=null;var s=this.parentElement?.querySelector('source');if(s)s.remove();"
+        />
+      </picture>
     </>
   ) : (
     <div class="rhsp-glyph-container">
       <img
         src="/brand/rhsp-logo.png"
         alt="Round Hole Square Peg (RHSP)"
+        width="64"
+        height="61"
         class="rhsp-glyph-img"
         loading="eager"
         decoding="async"
@@ -45,6 +60,10 @@ const { size = 'md', showText = true, class: className = '' } = Astro.props;
     align-items: center;
     text-decoration: none;
     user-select: none;
+  }
+
+  .rhsp-logo-picture {
+    line-height: 0;
   }
 
   .rhsp-full-logo-img {

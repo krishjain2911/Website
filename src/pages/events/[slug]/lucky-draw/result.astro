@@ -3,8 +3,12 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import LogoMark from '../../../../components/brand/LogoMark.astro';
 import ThemeToggle from '../../../../components/ThemeToggle.astro';
 import { events, type EventItem } from '../../../../events/config';
+import { isPollLiveEnabled } from '../../../../lib/flags';
 
 export function getStaticPaths() {
+  if (!isPollLiveEnabled()) {
+    return [];
+  }
   return events.map((event) => ({
     params: { slug: event.slug },
     props: { event },

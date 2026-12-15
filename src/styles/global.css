@@ -1013,3 +1013,117 @@ blockquote {
     clip-path: inset(0 0 0 0);
   }
 }
+
+/* Global image loading skeleton + brand-orange 24px CSS spinner */
+.rhsp-orange-spinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(247, 148, 29, 0.24);
+  border-top-color: #F7941D;
+  animation: rhsp-img-spin 0.75s linear infinite;
+}
+
+.img-loading {
+  position: relative;
+}
+
+.img-loading > img,
+.img-loading > picture > img {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.img-loading.is-loaded > img,
+.img-loading.is-loaded > picture > img {
+  opacity: 1;
+}
+
+.img-loading.is-error {
+  background: var(--color-surface-alt, #F6F6F4);
+}
+
+.img-loading.is-error > img,
+.img-loading.is-error > picture > img {
+  opacity: 0;
+}
+
+.img-loading::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(20, 20, 24, 0.04) 25%,
+    rgba(20, 20, 24, 0.09) 50%,
+    rgba(20, 20, 24, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: rhsp-img-shimmer 1.4s ease-in-out infinite;
+}
+
+.img-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 24px;
+  height: 24px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 2.5px solid rgba(247, 148, 29, 0.24);
+  border-top-color: #F7941D;
+  animation: rhsp-img-spin 0.75s linear infinite;
+}
+
+:root[data-theme="dark"] .img-loading::before,
+html[data-theme="dark"] .img-loading::before {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(255, 255, 255, 0.11) 50%,
+    rgba(255, 255, 255, 0.05) 75%
+  );
+  background-size: 200% 100%;
+}
+
+:root[data-theme="dark"] .img-loading.is-error,
+html[data-theme="dark"] .img-loading.is-error {
+  background: #1A1B20;
+}
+
+.img-loading.is-loaded::before,
+.img-loading.is-loaded::after {
+  display: none;
+  animation: none;
+}
+
+@keyframes rhsp-img-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes rhsp-img-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img-loading > img,
+  .img-loading > picture > img {
+    transition: none;
+  }
+
+  .img-loading::before {
+    animation: none;
+  }
+}
