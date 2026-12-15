@@ -14,6 +14,10 @@ Mumbai, Maharashtra, India
 ## Contact
 Email: letstalk@rhsp.solutions
 
+## Articles
+- Index: https://roundholesquarepeg.com/peg-board/articles
+- [Why OutSystems Still Matters in the Age of Agentic Coding](https://roundholesquarepeg.com/peg-board/articles/why-outsystems-still-matters-agentic-coding.md): Architectural and 3-year Total Cost of Ownership analysis comparing AI-assisted OutSystems with AI-generated traditional code across BFSI and Manufacturing.
+
 ## Links
 - Home: https://roundholesquarepeg.com/
 - About: https://roundholesquarepeg.com/about

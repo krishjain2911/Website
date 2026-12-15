@@ -10,22 +10,6 @@ const modalTitle = block.caption || block.alt;
 ---
 
 <figure class="ab-figure card-mastercard">
-  {block.zoomable && (
-    <div class="ab-figure-toolbar">
-      <span class="ab-zoom-hint">Click diagram to open full-window zoom view</span>
-      <button
-        type="button"
-        class="ab-zoom-btn"
-        data-open-article-figure
-        data-fig-src={block.src}
-        data-fig-alt={block.alt}
-        data-modal-title={modalTitle}
-      >
-        Expand Full Window
-      </button>
-    </div>
-  )}
-
   {block.zoomable ? (
     <div
       class="ab-figure-surface ab-figure-trigger"
@@ -40,16 +24,21 @@ const modalTitle = block.caption || block.alt;
       <img
         src={block.src}
         alt={block.alt}
+        width="1920"
+        height="1080"
         class="ab-figure-img"
         loading="lazy"
         decoding="async"
       />
+      <span class="ab-expand-chip" aria-hidden="true">⤢ Expand</span>
     </div>
   ) : (
     <div class="ab-figure-surface">
       <img
         src={block.src}
         alt={block.alt}
+        width="1920"
+        height="1080"
         class="ab-figure-img"
         loading="lazy"
         decoding="async"
@@ -65,61 +54,16 @@ const modalTitle = block.caption || block.alt;
 <style>
   .ab-figure {
     margin: 2rem 0;
-    padding: 1.25rem;
+    padding: 0.75rem;
     background: var(--pb-tile, var(--color-surface));
     border: 1px solid var(--pb-line, var(--color-border));
     border-radius: 20px;
     box-shadow: var(--pb-shadow, var(--shadow-subtle));
   }
 
-  .ab-figure-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.8rem;
-    font-size: 0.8125rem;
-    color: var(--pb-text-3, var(--color-text-muted));
-  }
-
-  .ab-zoom-hint {
-    font-weight: 500;
-  }
-
-  .ab-zoom-btn {
-    background: var(--pb-board, var(--color-surface-alt));
-    color: var(--pb-text, var(--color-text-primary));
-    border: 1px solid var(--pb-line, var(--color-border));
-    border-radius: 999px;
-    padding: 0.4rem 0.9rem;
-    font-family: var(--font-sans);
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-  }
-
-  .ab-zoom-btn:hover,
-  .ab-zoom-btn:focus-visible {
-    border-color: var(--pb-accent, #F7941D);
-    color: var(--pb-accent-lo, #B86200);
-    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.12));
-  }
-
-  :global(html[data-theme="dark"]) .ab-zoom-btn:hover,
-  :global(html[data-theme="dark"]) .ab-zoom-btn:focus-visible {
-    color: var(--pb-accent-hi, #FFAE4A);
-  }
-
-  .ab-zoom-btn:focus-visible,
-  .ab-figure-trigger:focus-visible {
-    outline: 2px solid var(--pb-focus-ring, #F7941D);
-    outline-offset: 2px;
-  }
-
   /* Figures always sit on a light card surface so dark diagram labels stay crisp in dark mode */
   .ab-figure-surface {
+    position: relative;
     background-color: #F8FAFC;
     border: 1px solid var(--pb-line, var(--color-border));
     border-radius: 12px;
@@ -136,6 +80,59 @@ const modalTitle = block.caption || block.alt;
     box-shadow: 0 10px 26px -10px rgba(30, 75, 143, 0.22);
   }
 
+  .ab-figure-trigger:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .ab-expand-chip {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    height: 36px;
+    padding: 0 0.85rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: rgba(18, 20, 26, 0.8);
+    color: #FFFFFF;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ab-expand-chip {
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .ab-figure-trigger:hover .ab-expand-chip,
+    .ab-figure-trigger:focus-visible .ab-expand-chip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ab-figure-trigger,
+    .ab-expand-chip {
+      transition: none;
+    }
+
+    .ab-expand-chip {
+      transform: none;
+    }
+  }
+
   .ab-figure-img {
     width: 100%;
     height: auto;
@@ -143,8 +140,8 @@ const modalTitle = block.caption || block.alt;
   }
 
   .ab-figure-caption {
-    margin-top: 0.9rem;
-    font-size: 0.875rem;
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
     line-height: 1.5;
     color: var(--pb-text-3, var(--color-text-muted));
     text-align: center;

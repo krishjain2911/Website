@@ -4,6 +4,8 @@ export const authorSchema = z.object({
   name: z.string().min(1),
   role: z.string().min(1),
   avatar: z.string().min(1),
+  url: z.string().min(1).optional(),
+  sameAs: z.array(z.string().min(1)).optional(),
 });
 
 export const articleSeoSchema = z.object({
@@ -118,6 +120,8 @@ export const articleSchema = z.object({
   publishedAt: z.string().min(1),
   updatedAt: z.string().min(1),
   readTimeMin: z.number().int().positive(),
+  cover: z.string().min(1).optional(),
+  excerpt: z.string().min(1).max(160).optional(),
   tags: z.array(z.string().min(1)).default([]),
   focusAreas: z.string().optional(),
   targetAudience: z.string().optional(),

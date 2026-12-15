@@ -7,13 +7,21 @@ interface Props {
 }
 
 const { block } = Astro.props;
-const badgeByColumn = new Map(
-  (block.badges ?? []).map((b) => [b.column, b])
-);
+const badgeByColumn = new Map((block.badges ?? []).map((b) => [b.column, b]));
+const cols = block.headers.length;
+// The last two columns are the compared approaches; earlier columns identify the row.
+const keyCols = Math.max(cols - 2, 1);
+const widths =
+  cols === 4 ? ['6%', '18%', '38%', '38%'] :
+  cols === 3 ? ['22%', '39%', '39%'] :
+  block.headers.map(() => `${(100 / cols).toFixed(2)}%`);
 ---
 
-<div class="ab-table-wrap card-mastercard">
+<div class="ab-table-wrap" data-cols={cols}>
   <table class="ab-table">
+    <colgroup>
+      {widths.map((w) => <col style={`width:${w}`} />)}
+    </colgroup>
     <thead>
       <tr>
         {block.headers.map((header, idx) => {
@@ -22,9 +30,7 @@ const badgeByColumn = new Map(
             <th scope="col">
               <span class="ab-th-label">{header}</span>
               {badge && (
-                <span class={`ab-table-badge ab-table-badge--${badge.tone}`}>
-                  {badge.label}
-                </span>
+                <span class={`ab-table-badge ab-table-badge--${badge.tone}`}>{badge.label}</span>
               )}
             </th>
           );
@@ -34,9 +40,19 @@ const badgeByColumn = new Map(
     <tbody>
       {block.rows.map((row) => (
         <tr>
-          {row.map((cell) => (
-            <td set:html={sanitizeInlineHtml(cell)} />
-          ))}
+          {row.map((cell, idx) => {
+            const badge = badgeByColumn.get(idx);
+            const isKey = idx < keyCols;
+            const isLast = idx === cols - 1;
+            return (
+              <td
+                class:list={[isKey ? 'ab-td-key' : 'ab-td-val', isLast && 'ab-td-os', cols === 4 && idx === 0 && 'ab-td-num']}
+                data-label={block.headers[idx]}
+                data-badge={!isKey && badge ? badge.label : undefined}
+                set:html={sanitizeInlineHtml(cell)}
+              />
+            );
+          })}
         </tr>
       ))}
     </tbody>
@@ -46,18 +62,17 @@ const badgeByColumn = new Map(
 <style>
   .ab-table-wrap {
     width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
     margin: 1.75rem 0 2.25rem;
     border: 1px solid var(--pb-line, var(--color-border));
     border-radius: 18px;
     background: var(--pb-tile, var(--color-surface));
     box-shadow: var(--pb-shadow, var(--shadow-subtle));
+    overflow: hidden; /* clips rounded corners only; content never overflows */
   }
 
   .ab-table {
     width: 100%;
-    min-width: 640px;
+    table-layout: fixed;
     border-collapse: collapse;
     text-align: left;
     font-size: 0.9375rem;
@@ -70,12 +85,10 @@ const badgeByColumn = new Map(
     padding: 0.95rem 1.1rem;
     border-bottom: 2px solid var(--pb-line, var(--color-border));
     vertical-align: bottom;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
-  .ab-th-label {
-    display: block;
-  }
+  .ab-th-label { display: block; }
 
   .ab-table-badge {
     display: inline-block;
@@ -107,6 +120,18 @@ const badgeByColumn = new Map(
     vertical-align: top;
     line-height: 1.58;
     color: var(--pb-text-2, var(--color-text-secondary));
+    overflow-wrap: anywhere;
+  }
+
+  .ab-table td.ab-td-key {
+    color: var(--pb-text, var(--color-text-primary));
+    font-weight: 700;
+  }
+
+  /* Subtle tint on the OutSystems column so the eye can follow it */
+  .ab-table td.ab-td-os,
+  .ab-table th:last-child {
+    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.06));
   }
 
   .ab-table td :global(strong) {
@@ -119,11 +144,81 @@ const badgeByColumn = new Map(
     text-decoration: underline;
   }
 
-  .ab-table tbody tr:last-child td {
-    border-bottom: none;
-  }
+  .ab-table tbody tr:last-child td { border-bottom: none; }
 
-  .ab-table tbody tr:hover td {
-    background: var(--pb-blue-wash, rgba(30, 75, 143, 0.035));
+  /* Tablet & phone: each row becomes a card, no horizontal scrolling */
+  @media (max-width: 899px) {
+    .ab-table-wrap {
+      border: none;
+      background: none;
+      box-shadow: none;
+      border-radius: 0;
+      overflow: visible;
+    }
+
+    .ab-table,
+    .ab-table tbody,
+    .ab-table tr,
+    .ab-table td { display: block; width: 100%; }
+
+    .ab-table colgroup,
+    .ab-table thead { display: none; }
+
+    .ab-table tbody { display: grid; gap: 0.9rem; }
+
+    .ab-table tr {
+      background: var(--pb-tile, var(--color-surface));
+      border: 1px solid var(--pb-line, var(--color-border));
+      border-radius: 16px;
+      box-shadow: var(--pb-shadow, var(--shadow-subtle));
+      overflow: hidden;
+    }
+
+    .ab-table td {
+      padding: 0.8rem 1.1rem;
+      border-bottom: 1px solid var(--pb-line, var(--color-border));
+    }
+
+    .ab-table tr td:last-child { border-bottom: none; }
+
+    /* Row title: "#" + dimension sit together on one line */
+    .ab-table td.ab-td-key {
+      font-size: 1rem;
+      background: var(--pb-board, var(--color-surface-alt));
+      border-bottom: none;
+      padding-bottom: 0.2rem;
+    }
+
+    .ab-table td.ab-td-key + td.ab-td-val { border-top: 1px solid var(--pb-line, var(--color-border)); }
+
+    .ab-table td.ab-td-key:has(+ td.ab-td-key) { padding-bottom: 0; }
+
+    .ab-table td.ab-td-num {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: var(--pb-accent-lo, #B86200);
+      padding-top: 0.9rem;
+    }
+
+    .ab-table td.ab-td-num::before { content: 'NO. '; }
+
+    .ab-table td.ab-td-key:last-of-type,
+    .ab-table td.ab-td-key:not(:has(+ td.ab-td-key)) { padding-bottom: 0.85rem; }
+
+    /* Value cells get their column name as a small label */
+    .ab-table td.ab-td-val::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 0.3rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--pb-blue, #1E4B8F);
+    }
+
+    .ab-table td.ab-td-os::before { color: var(--pb-accent-lo, #B86200); }
+
+    :global(html[data-theme="dark"]) .ab-table td.ab-td-os::before { color: var(--pb-accent-hi, #FFAE4A); }
   }
 </style>

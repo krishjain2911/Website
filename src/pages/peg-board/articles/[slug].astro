@@ -8,6 +8,7 @@ import ArticleToc from '../../../components/articles/ArticleToc.astro';
 import AuthorAvatar from '../../../components/articles/AuthorAvatar.astro';
 import { siteConfig } from '../../../config/site';
 import {
+  countArticleWords,
   formatArticleDate,
   getArticle,
   getArticleHeadings,
@@ -32,19 +33,54 @@ if (!article) {
 const headings = getArticleHeadings(article);
 const canonicalUrl = new URL(`/peg-board/articles/${article.slug}`, siteConfig.url).toString();
 const ogImageUrl = new URL(article.seo.ogImage, siteConfig.url).toString();
+const wordCount = countArticleWords(article);
+const authorUrl = article.author.url ? new URL(article.author.url, siteConfig.url).toString() : undefined;
 
-const articleSchema = {
+const relatedLinks = [
+  {
+    href: '/solutions/dms',
+    kicker: 'Solutions · OutSystems',
+    title: 'Enterprise DMS',
+    description: 'Centralized document archival, metadata classification, and compliance retention on OutSystems.',
+  },
+  {
+    href: '/solutions/clm',
+    kicker: 'Solutions · OutSystems',
+    title: 'Smart CLM',
+    description: 'Contract lifecycle workflow from request to signature across business, risk, legal, and vendor teams.',
+  },
+  {
+    href: '/peg-board',
+    kicker: 'Explore',
+    title: 'PEG Board',
+    description: 'Guides, interactive architecture tools, solutions, and case studies pinned on one board.',
+  },
+];
+
+const blogPostingSchema = {
   '@context': 'https://schema.org',
-  '@type': 'Article',
+  '@type': 'BlogPosting',
   headline: article.seo.title,
   description: article.seo.description,
-  image: ogImageUrl,
+  image: {
+    '@type': 'ImageObject',
+    url: ogImageUrl,
+    width: 1200,
+    height: 630,
+  },
   datePublished: article.publishedAt,
   dateModified: article.updatedAt,
+  wordCount,
+  articleSection: article.kicker,
+  inLanguage: 'en-IN',
   author: {
     '@type': 'Person',
     name: article.author.name,
     jobTitle: article.author.role,
+    ...(authorUrl ? { url: authorUrl } : {}),
+    ...(article.author.sameAs && article.author.sameAs.length > 0
+      ? { sameAs: article.author.sameAs }
+      : {}),
   },
   publisher: {
     '@type': 'Organization',
@@ -53,6 +89,11 @@ const articleSchema = {
       '@type': 'ImageObject',
       url: `${siteConfig.url}/brand/rhsp-logo.png`,
     },
+  },
+  isPartOf: {
+    '@type': 'Blog',
+    name: 'RHSP Field Notes',
+    url: `${siteConfig.url}/peg-board/articles`,
   },
   mainEntityOfPage: {
     '@type': 'WebPage',
@@ -75,13 +116,17 @@ const articleSchema = {
   ]}
 >
   <Fragment slot="head">
+    <meta property="og:image:alt" content={article.title} />
     <meta property="article:published_time" content={article.publishedAt} />
     <meta property="article:modified_time" content={article.updatedAt} />
+    <meta property="article:section" content={article.kicker} />
     <meta property="article:author" content={article.author.name} />
     {article.tags.map((tag) => (
       <meta property="article:tag" content={tag} />
     ))}
-    <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
+    <link rel="alternate" type="text/markdown" href={`/peg-board/articles/${article.slug}.md`} />
+    <link rel="alternate" type="application/rss+xml" title="RHSP Field Notes RSS" href="/peg-board/articles/rss.xml" />
+    <script type="application/ld+json" set:html={JSON.stringify(blogPostingSchema)} />
   </Fragment>
 
   <Nav />
@@ -99,66 +144,84 @@ const articleSchema = {
       </nav>
 
       <!-- Hero Header -->
-      <header class="article-hero">
-        <span class="article-kicker">{article.kicker}</span>
-        <h1 class="article-title">{article.title}</h1>
-        <p class="article-subtitle">{article.subtitle}</p>
+      <header class="article-hero" style={`view-transition-name: article-card-${article.slug};`}>
+        <div class="article-hero-grid">
+          <div class="article-hero-intro">
+            <span class="article-kicker" style={`view-transition-name: article-kicker-${article.slug};`}>
+              {article.kicker}
+            </span>
+            <h1 class="article-title" style={`view-transition-name: article-title-${article.slug};`}>
+              {article.title}
+            </h1>
+            <p class="article-subtitle">{article.subtitle}</p>
+          </div>
 
-        <!-- Clean Metadata Bar (author + fixed focus/audience details) -->
-        <div class="article-meta-bar">
-          <div class="author-box">
-            <AuthorAvatar name={article.author.name} avatar={article.author.avatar} />
-            <div class="author-details">
-              <span class="author-name">{article.author.name}</span>
-              <span class="author-role">{article.author.role}</span>
+          <div class="article-hero-toc">
+            <ArticleToc headings={headings} />
+          </div>
+        </div>
+
+        <div class="article-hero-meta">
+          <div class="article-meta-bar">
+            <div class="author-box">
+              <AuthorAvatar name={article.author.name} avatar={article.author.avatar} />
+              <div class="author-details">
+                <span class="author-name">{article.author.name}</span>
+                <span class="author-role">{article.author.role}</span>
+              </div>
+            </div>
+
+            <div class="article-pub-meta">
+              <time datetime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
+              <span>{article.readTimeMin} min read</span>
             </div>
           </div>
 
-          <div class="article-pub-meta">
-            <time datetime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
-            <span aria-hidden="true">•</span>
-            <span>{article.readTimeMin} min read</span>
-          </div>
+          {(article.focusAreas || article.targetAudience || article.tags.length > 0) && (
+            <ul class="article-chips" aria-label="Article topics and audience">
+              {article.focusAreas && (
+                <li class="article-chip article-chip--meta">
+                  <strong>Focus:</strong>
+                  <span>{article.focusAreas}</span>
+                </li>
+              )}
+              {article.targetAudience && (
+                <li class="article-chip article-chip--meta">
+                  <strong>Audience:</strong>
+                  <span>{article.targetAudience}</span>
+                </li>
+              )}
+              {article.tags.map((tag) => (
+                <li class="article-chip article-chip--tag">{tag}</li>
+              ))}
+            </ul>
+          )}
         </div>
-
-        {(article.focusAreas || article.targetAudience) && (
-          <div class="article-context-bar">
-            {article.focusAreas && (
-              <span>
-                <strong>Focus Areas:</strong> {article.focusAreas}
-              </span>
-            )}
-            {article.focusAreas && article.targetAudience && (
-              <span aria-hidden="true">•</span>
-            )}
-            {article.targetAudience && (
-              <span>
-                <strong>Target Audience:</strong> {article.targetAudience}
-              </span>
-            )}
-          </div>
-        )}
-
-        {article.tags.length > 0 && (
-          <ul class="article-tags" aria-label="Article tags">
-            {article.tags.map((tag) => (
-              <li class="article-tag">{tag}</li>
-            ))}
-          </ul>
-        )}
       </header>
 
-      <!-- Editorial Content + Sticky TOC Layout -->
-      <div class="article-layout">
-        <article class="article-body-col">
-          <ArticleToc headings={headings} variant="mobile" />
-          <ArticleBlocks blocks={article.blocks} />
-        </article>
+      <!-- Centered Single-Column Editorial Body -->
+      <article class="article-flow" itemscope itemtype="https://schema.org/BlogPosting">
+        <meta itemprop="headline" content={article.title} />
+        <ArticleBlocks blocks={article.blocks} />
+      </article>
 
-        <div class="article-toc-col">
-          <ArticleToc headings={headings} variant="desktop" />
+      <!-- Related Internal Links -->
+      <section class="article-related" aria-labelledby="related-rhsp-heading">
+        <h2 id="related-rhsp-heading" class="related-heading">Related on RHSP</h2>
+        <div class="related-grid">
+          {relatedLinks.map((item) => (
+            <a href={item.href} class="related-card card-mastercard">
+              <span class="related-kicker">{item.kicker}</span>
+              <h3 class="related-title">{item.title}</h3>
+              <p class="related-desc">{item.description}</p>
+              <span class="related-cta">
+                <span>Explore</span>
+                <Icon name="arrow-right" size={14} />
+              </span>
+            </a>
+          ))}
         </div>
-      </div>
+      </section>
 
       <!-- Footer CTA Card -->
       <section class="article-cta-footer card-mastercard">
@@ -186,39 +249,101 @@ const articleSchema = {
   <Footer />
 </BaseLayout>
 
+<style is:global>
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+
+    ::view-transition-group(*) {
+      animation-duration: 380ms;
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    ::view-transition-old(root) {
+      animation: 200ms ease both vt-fade-out;
+    }
+
+    ::view-transition-new(root) {
+      animation: 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-slide-up;
+    }
+
+    @keyframes vt-fade-out {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+
+    @keyframes vt-slide-up {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  }
+</style>
+
 <style>
-  @view-transition {
-    navigation: auto;
+  :global(body:has(.article-page-main)) {
+    overflow-x: clip;
   }
 
   .article-page-main {
+    --nav-height: 72px;
     min-height: calc(100vh - 120px);
-    padding-top: calc(72px + 2.5rem);
+    padding-top: calc(var(--nav-height, 72px) + 1.5rem);
     padding-bottom: 5rem;
     background-color: var(--pb-page, #F7F7F8);
+    overflow-x: clip;
     transition: background-color 0.25s ease;
   }
 
+  @media (max-width: 767px) {
+    .article-page-main {
+      --nav-height: 60px;
+    }
+  }
+
   .article-page-container {
-    max-width: 1180px;
+    max-width: 1280px;
+    padding-inline: 1.5rem;
     margin: 0 auto;
   }
 
+  @media (max-width: 639px) {
+    .article-page-container {
+      padding-inline: 20px;
+    }
+  }
+
   .article-breadcrumbs {
+    width: 100%;
+    margin: 0 0 1.25rem;
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    margin-bottom: 1.5rem;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--pb-text-3, var(--color-text-muted));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .back-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    min-height: 44px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--pb-text-2, var(--color-text-secondary));
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--pb-text-3, var(--color-text-muted));
     text-decoration: none;
     transition: color 0.15s ease;
   }
@@ -234,12 +359,35 @@ const articleSchema = {
 
   .breadcrumb-sep {
     color: var(--pb-text-3, var(--color-text-muted));
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+    opacity: 0.7;
   }
 
   .article-hero {
-    max-width: 900px;
-    margin-bottom: 2.25rem;
+    width: 100%;
+    margin: 0 0 3rem;
+  }
+
+  .article-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .article-hero-intro {
+    min-width: 0;
+  }
+
+  .article-hero-toc {
+    min-width: 0;
+  }
+
+  @media (min-width: 1024px) {
+    .article-hero-grid {
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 3rem;
+      align-items: start;
+    }
   }
 
   .article-kicker {
@@ -247,45 +395,59 @@ const articleSchema = {
     background: var(--pb-accent-wash, rgba(247, 148, 29, 0.14));
     color: var(--pb-accent-lo, #B86200);
     border: 1px solid rgba(247, 148, 29, 0.38);
-    padding: 0.3rem 0.85rem;
+    padding: 0.28rem 0.8rem;
     border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    margin-bottom: 1.15rem;
+    margin-bottom: 0.95rem;
   }
 
   :global(html[data-theme="dark"]) .article-kicker {
     color: var(--pb-accent-hi, #FFAE4A);
   }
 
+  @media (prefers-color-scheme: dark) {
+    :global(html:not([data-theme="light"])) .article-kicker {
+      color: var(--pb-accent-hi, #FFAE4A);
+    }
+  }
+
   .article-title {
-    font-size: clamp(2rem, 3.8vw, 3rem);
+    max-width: 24ch;
+    font-size: clamp(2.1rem, 3.4vw, 3.2rem);
     font-weight: 800;
-    line-height: 1.14;
+    line-height: 1.12;
     letter-spacing: -0.025em;
-    margin: 0 0 1.1rem;
+    margin: 0 0 0.9rem;
     color: var(--pb-text, var(--color-text-primary));
   }
 
   .article-subtitle {
-    max-width: 740px;
-    font-size: clamp(1.0625rem, 1.6vw, 1.2rem);
+    max-width: 62ch;
+    font-size: clamp(1.02rem, 1.5vw, 1.15rem);
     line-height: 1.58;
     color: var(--pb-text-2, var(--color-text-secondary));
-    margin: 0 0 1.65rem;
+    margin: 0;
     font-weight: 400;
+  }
+
+  .article-hero-meta {
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
   }
 
   .article-meta-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem 1.5rem;
+    gap: 0.85rem 1.5rem;
     flex-wrap: wrap;
-    padding-top: 1.2rem;
-    border-top: 1px solid var(--pb-line, var(--color-border));
   }
 
   .author-box {
@@ -314,86 +476,196 @@ const articleSchema = {
   .article-pub-meta {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--pb-text-3, var(--color-text-muted));
   }
 
-  .article-context-bar {
+  .article-chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 0.45rem 0.9rem;
-    margin-top: 0.9rem;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    color: var(--pb-text-3, var(--color-text-muted));
+    align-items: center;
+    gap: 8px;
   }
 
-  .article-context-bar strong {
+  .article-chip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 32px;
+    max-width: 100%;
+    padding: 0.35rem 0.8rem;
+    border-radius: 16px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    background: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    color: var(--pb-text-2, var(--color-text-secondary));
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .article-chip--meta strong {
     color: var(--pb-text, var(--color-text-primary));
     font-weight: 700;
   }
 
-  .article-tags {
-    list-style: none;
-    margin: 1rem 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-  }
-
-  .article-tag {
-    padding: 0.22rem 0.68rem;
-    border-radius: 999px;
-    background: var(--pb-blue-wash, rgba(30, 75, 143, 0.08));
-    color: var(--pb-blue, #1E4B8F);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  /* Body + Sticky TOC Grid */
-  .article-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.5rem;
-    align-items: start;
-  }
-
-  .article-body-col {
+  /* Full-width Container Editorial Flow */
+  .article-flow {
     min-width: 0;
   }
 
-  .article-toc-col {
-    display: none;
+  .article-flow :global(.article-blocks > *) {
+    max-width: 1080px;
+    margin-left: 0;
+    margin-right: auto;
   }
 
-  @media (min-width: 1080px) {
-    .article-layout {
-      grid-template-columns: minmax(0, 1fr) 260px;
-      gap: 2.75rem;
-    }
+  .article-flow :global(.article-blocks > :is(.ab-table-wrap, .ab-kpi-grid, .ab-figure)) {
+    max-width: none;
+    width: 100%;
+  }
 
-    .article-body-col > :global(.toc-desktop) {
-      display: none;
-    }
+  .article-flow :global(.article-blocks > .ab-paragraph) {
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    margin-top: 0;
+    margin-bottom: 1.15rem;
+  }
 
-    .article-toc-col {
-      display: block;
-      position: sticky;
-      top: calc(var(--nav-height, 72px) + 1.5rem);
-    }
+  .article-flow :global(.article-blocks > .ab-h2) {
+    margin-top: 3.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+    margin-bottom: 1rem;
+  }
 
-    .article-toc-col > :global(.toc-mobile) {
-      display: none;
+  .article-flow :global(.article-blocks > .ab-h3) {
+    margin-top: 2.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .article-flow :global(.article-blocks > :is(.ab-callout, .ab-quote, .ab-kpi-grid, .ab-table-wrap, .ab-figure)) {
+    margin-block: 2.5rem;
+  }
+
+  .article-flow :global(.article-blocks > :first-child) {
+    margin-top: 0;
+  }
+
+  .article-flow :global(.ab-kpi-card) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 639px) {
+    .article-flow :global(.article-blocks > .ab-kpi-grid) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
     }
+  }
+
+  /* Related on RHSP */
+  .article-related {
+    width: 100%;
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+  }
+
+  .related-heading {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0 0 1.25rem;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  @media (min-width: 900px) {
+    .related-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+
+  .related-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1.25rem;
+    border-radius: 18px;
+    background: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    box-shadow: var(--pb-shadow, var(--shadow-subtle));
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .related-card:hover {
+    border-color: var(--pb-accent, #F7941D);
+    box-shadow: var(--pb-shadow-hover, var(--shadow-card-hover));
+    transform: translateY(-2px);
+  }
+
+  .related-card:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .related-kicker {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pb-accent-lo, #B86200);
+  }
+
+  :global(html[data-theme="dark"]) .related-kicker {
+    color: var(--pb-accent, #F7941D);
+  }
+
+  .related-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .related-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    flex: 1;
+  }
+
+  .related-cta {
+    margin-top: 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--pb-blue, #1E4B8F);
   }
 
   /* Footer CTA */
   .article-cta-footer {
-    margin-top: 3.5rem;
+    width: 100%;
+    margin: 3.5rem 0 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -471,5 +743,20 @@ const articleSchema = {
   .cta-browse-btn:hover {
     border-color: var(--pb-accent, #F7941D);
     color: var(--pb-accent, #F7941D);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .article-page-main,
+    .back-link,
+    .related-card,
+    .cta-talk-btn,
+    .cta-browse-btn {
+      transition: none;
+    }
+
+    .related-card:hover,
+    .cta-talk-btn:hover {
+      transform: none;
+    }
   }
 </style>

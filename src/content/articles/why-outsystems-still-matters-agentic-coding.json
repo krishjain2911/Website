@@ -7,11 +7,15 @@
   "author": {
     "name": "Subramaniam Iyer",
     "role": "Founder, RHSP Solutions LLP • OutSystems Champion • AI Hero",
-    "avatar": "/articles/authors/subu-avatar.jpg"
+    "avatar": "/articles/authors/subu-avatar.jpg",
+    "url": "/about#team",
+    "sameAs": []
   },
   "publishedAt": "2026-12-15",
   "updatedAt": "2026-12-15",
   "readTimeMin": 8,
+  "cover": "/articles/why-outsystems-still-matters-agentic-coding/fig1-spider.svg",
+  "excerpt": "AI coding agents have made syntax generation nearly free, exposing the real enterprise bottleneck: Day-2 governance, security guardrails, deterministic…",
   "tags": [
     "Agentic AI",
     "OutSystems ODC",
@@ -20,9 +24,9 @@
   "focusAreas": "Agentic AI, OutSystems ODC, Sovereign Open-Source Stacks",
   "targetAudience": "CIOs, CTOs & Enterprise Architects",
   "seo": {
-    "title": "Why OutSystems Still Matters in the Age of Agentic Coding | Enterprise Architecture & AI",
-    "description": "An architectural and financial analysis of why deterministic platforms like OutSystems remain indispensable alongside agentic coding tools in regulated BFSI and Manufacturing enterprises.",
-    "ogImage": "/og-image.png"
+    "title": "Why OutSystems Still Matters in the Age of Agentic Coding",
+    "description": "An architectural and financial analysis of why deterministic platforms like OutSystems remain indispensable alongside agentic coding tools.",
+    "ogImage": "/articles/why-outsystems-still-matters-agentic-coding/og.png"
   },
   "blocks": [
     {

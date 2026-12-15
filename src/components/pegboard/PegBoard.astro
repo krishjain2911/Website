@@ -6,10 +6,40 @@ import PegFinder from './PegFinder.astro';
 import AdapterWidget from './AdapterWidget.astro';
 import WorkloadEngine from '../playground/WorkloadEngine.astro';
 import BlueprintExplorer from '../playground/BlueprintExplorer.astro';
-import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
+import { zones, tiles, ZONE_ORDER, FEATURES, type BoardTileItem } from '../../data/pegBoard';
 import { listArticles } from '../../lib/articles';
 
 const publishedArticles = await listArticles();
+const articleZoneTiles: BoardTileItem[] = [
+  ...publishedArticles.map((article) => ({
+    slug: `article-${article.slug}`,
+    zoneId: 'articles' as const,
+    title: article.title,
+    description: article.kicker,
+    quickTake: article.subtitle,
+    tag: `${article.readTimeMin} min read`,
+    href: `/peg-board/articles/${article.slug}`,
+    iconName: 'file-text' as const,
+    pegColor: '#F7941D',
+    searchTerms: `${article.kicker} ${article.tags.join(' ')} ${article.focusAreas ?? ''} ${article.targetAudience ?? ''}`,
+  })),
+  {
+    slug: 'articles-all',
+    zoneId: 'articles' as const,
+    title: 'View all articles →',
+    description: 'Browse all field notes, architecture analyses, and enterprise AI comparisons.',
+    tag: `${publishedArticles.length} ${publishedArticles.length === 1 ? 'article' : 'articles'}`,
+    href: '/peg-board/articles',
+    iconName: 'arrow-right' as const,
+    pegColor: '#1E4B8F',
+    searchTerms: 'articles index all blog field notes',
+  },
+];
+
+const boardTiles: BoardTileItem[] = [
+  ...tiles.filter((t) => t.zoneId !== 'articles'),
+  ...articleZoneTiles,
+];
 ---
 
 <div class="peg-board-component" id="peg-board-root">
@@ -45,7 +75,7 @@ const publishedArticles = await listArticles();
             ></circle>
           </svg>
           <div class="explorer-stat-box">
-            <span class="explorer-num" id="explorer-count-text">0 of {tiles.length}</span>
+            <span class="explorer-num" id="explorer-count-text">0 of {boardTiles.length}</span>
             <span class="explorer-label">pegs explored</span>
           </div>
         </div>
@@ -147,7 +177,7 @@ const publishedArticles = await listArticles();
       {ZONE_ORDER.map((zoneId) => {
         const zone = zones.find((z) => z.id === zoneId);
         if (!zone) return null;
-        const zoneTiles = tiles.filter((t) => t.zoneId === zone.id);
+        const zoneTiles = boardTiles.filter((t) => t.zoneId === zone.id);
 
         return (
           <section class="board-zone-band" data-zone-id={zone.id} id={`zone-band-${zone.id}`}>
@@ -208,6 +238,9 @@ const publishedArticles = await listArticles();
       <button type="button" class="toast-undo-btn" id="toast-undo-btn">Undo</button>
     </div>
   </div>
+
+  <!-- Serialized Board Tiles (includes published articles for filter, search & pins) -->
+  <script type="application/json" id="pegboard-tiles-data" set:html={JSON.stringify(boardTiles)} />
 </div>
 
 <script>
@@ -224,8 +257,21 @@ const publishedArticles = await listArticles();
     hasVisitedArrival
   } from '../../scripts/pegBoardState';
   import { initPegLayout } from '../../scripts/pegLayout';
-  import { tiles, FEATURES } from '../../data/pegBoard';
+  import { tiles as staticTiles, FEATURES, type BoardTileItem } from '../../data/pegBoard';
   import { getEventStatus, getEventStatusLabel } from '../../events/config';
+
+  function getRuntimeTiles(): BoardTileItem[] {
+    try {
+      const raw = document.getElementById('pegboard-tiles-data')?.textContent;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // Fallback to static catalog
+    }
+    return staticTiles;
+  }
 
   const TILE_ICONS: Record<string, string> = {
     'file-text': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
@@ -244,7 +290,7 @@ const publishedArticles = await listArticles();
     'map-pin': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 10.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>'
   };
 
-  function getTileTypeChip(tile: (typeof tiles)[number]): string {
+  function getTileTypeChip(tile: BoardTileItem): string {
     if (tile.tag === 'Comparison') return 'Comparison';
     if (tile.zoneId === 'solutions') return 'Solution';
     if (tile.zoneId === 'articles') return 'Article';
@@ -257,6 +303,7 @@ const publishedArticles = await listArticles();
   function initPegBoard() {
     const board = document.getElementById('peg-board-panel');
     if (!board) return;
+    const tiles = getRuntimeTiles();
 
     // Initialize/reset explored progress on page reload or fresh visit
     initExploredState();
@@ -409,7 +456,7 @@ const publishedArticles = await listArticles();
           discussBtn.removeAttribute('title');
           const pinnedTileObjs = pinnedSlugs
             .map((s) => tiles.find((t) => t.slug === s))
-            .filter(Boolean) as (typeof tiles)[number][];
+            .filter(Boolean) as BoardTileItem[];
 
           const origin = 'https://roundholesquarepeg.com';
           const subject = encodeURIComponent('Discussing my RHSP board');

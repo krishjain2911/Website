@@ -4,13 +4,47 @@ import Nav from '../../../components/Nav.astro';
 import Footer from '../../../components/Footer.astro';
 import Icon from '../../../components/Icon.astro';
 import AuthorAvatar from '../../../components/articles/AuthorAvatar.astro';
+import { siteConfig } from '../../../config/site';
 import { formatArticleDate, listArticles } from '../../../lib/articles';
 import '../../../styles/pegboard-tokens.css';
 
 const articles = await listArticles();
-const title = 'Articles | PEG Board | Round Hole Square Peg (RHSP)';
+const featured = articles[0] ?? null;
+const allTags = Array.from(new Set(articles.flatMap((a) => a.tags)));
+
+const title = 'Articles | RHSP Field Notes on Enterprise Engineering';
 const description =
-  'Architectural notes, enterprise AI analysis, and technical comparisons from Round Hole Square Peg (RHSP).';
+  'Field notes on enterprise engineering, OutSystems architecture, sovereign AI, and 3-year software TCO from Round Hole Square Peg (RHSP).';
+
+const statsItems = [
+  `${articles.length} ${articles.length === 1 ? 'article' : 'articles'}`,
+  'Enterprise architecture',
+  'Agentic AI',
+];
+
+const blogSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'RHSP Field Notes',
+  description,
+  url: new URL('/peg-board/articles', siteConfig.url).toString(),
+  inLanguage: 'en-IN',
+  publisher: {
+    '@type': 'Organization',
+    name: 'Round Hole Square Peg',
+    url: siteConfig.url,
+  },
+  blogPost: articles.map((article) => ({
+    '@type': 'BlogPosting',
+    headline: article.title,
+    url: new URL(`/peg-board/articles/${article.slug}`, siteConfig.url).toString(),
+    datePublished: article.publishedAt,
+    author: {
+      '@type': 'Person',
+      name: article.author.name,
+    },
+  })),
+};
 ---
 
 <BaseLayout
@@ -22,22 +56,97 @@ const description =
     { name: 'Articles', item: '/peg-board/articles' },
   ]}
 >
+  <Fragment slot="head">
+    <link rel="alternate" type="application/rss+xml" title="RHSP Field Notes RSS" href="/peg-board/articles/rss.xml" />
+    <script type="application/ld+json" set:html={JSON.stringify(blogSchema)} />
+  </Fragment>
+
   <Nav />
 
   <main id="main-content" class="pegboard-page articles-index-main">
     <div class="container articles-index-container">
-      <a href="/peg-board" class="back-link">
-        <Icon name="arrow-left" size={14} />
-        <span>Back to the board</span>
-      </a>
-
-      <header class="articles-hero" style="view-transition-name: tile-articles;">
+      <!-- Top Row: Back link + Eyebrow on one line -->
+      <div class="articles-topbar">
+        <a href="/peg-board" class="back-link">
+          <Icon name="arrow-left" size={14} />
+          <span>Back to the board</span>
+        </a>
         <span class="eyebrow">ARTICLES</span>
-        <h1 class="articles-heading">Field notes on enterprise engineering.</h1>
-        <p class="articles-lead">
-          Architectural breakdowns, total cost models, and practical perspectives across OutSystems, MERN, and sovereign enterprise AI.
-        </p>
-      </header>
+      </div>
+
+      <!-- Hero: 2 columns on desktop (>=1024px) -->
+      <section class="articles-hero" aria-labelledby="articles-index-heading">
+        <div class="articles-hero-left">
+          <h1 id="articles-index-heading" class="articles-heading">
+            Field notes on enterprise engineering.
+          </h1>
+          <p class="articles-lead">
+            Architectural breakdowns, total cost models, and practical perspectives across OutSystems, MERN, and sovereign enterprise AI.
+          </p>
+          <p class="articles-stats">{statsItems.join(' · ')}</p>
+        </div>
+
+        {featured && (
+          <article
+            class="featured-card card-mastercard"
+            style={`view-transition-name: article-card-${featured.slug};`}
+          >
+            <a href={`/peg-board/articles/${featured.slug}`} class="featured-card-link">
+              {featured.cover && (
+                <div class="card-cover-frame featured-cover-frame">
+                  <img
+                    src={featured.cover}
+                    alt={featured.title}
+                    width="1920"
+                    height="1080"
+                    class="card-cover-img"
+                    loading="eager"
+                    decoding="async"
+                  />
+                </div>
+              )}
+
+              <div class="featured-card-body">
+                <div class="card-kicker-row">
+                  <span
+                    class="article-kicker-badge"
+                    style={`view-transition-name: article-kicker-${featured.slug};`}
+                  >
+                    {featured.kicker}
+                  </span>
+                </div>
+
+                <h2
+                  class="featured-card-title"
+                  style={`view-transition-name: article-title-${featured.slug};`}
+                >
+                  {featured.title}
+                </h2>
+                <p class="featured-card-excerpt">{featured.excerpt ?? featured.subtitle}</p>
+
+                <div class="featured-card-footer">
+                  <div class="article-author-mini">
+                    <AuthorAvatar name={featured.author.name} avatar={featured.author.avatar} />
+                    <div class="article-author-mini-text">
+                      <span class="article-author-mini-name">{featured.author.name}</span>
+                      <span class="article-author-mini-meta">
+                        <time datetime={featured.publishedAt}>{formatArticleDate(featured.publishedAt)}</time>
+                        <span aria-hidden="true"> · </span>
+                        <span>{featured.readTimeMin} min read</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <span class="featured-read-btn">
+                    <span>Read article</span>
+                    <Icon name="arrow-right" size={14} />
+                  </span>
+                </div>
+              </div>
+            </a>
+          </article>
+        )}
+      </section>
 
       {articles.length === 0 ? (
         <div class="articles-empty card-mastercard">
@@ -45,48 +154,100 @@ const description =
           <a href="/peg-board" class="btn btn-secondary">Return to PEG Board</a>
         </div>
       ) : (
-        <div class="articles-grid">
-          {articles.map((article) => (
-            <article class="article-card card-mastercard">
-              <a href={`/peg-board/articles/${article.slug}`} class="article-card-link">
-                <div class="article-card-top">
-                  <span class="article-kicker-badge">{article.kicker}</span>
-                  <span class="article-read-meta">
-                    <time datetime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
-                    <span aria-hidden="true"> · </span>
-                    <span>{article.readTimeMin} min read</span>
-                  </span>
-                </div>
+        <section class="articles-browse" aria-label="All articles">
+          {allTags.length > 0 && (
+            <div class="articles-filter-bar" role="group" aria-label="Filter by topic">
+              <button
+                type="button"
+                class="topic-chip is-active"
+                data-topic-filter="all"
+                aria-pressed="true"
+              >
+                All
+              </button>
+              {allTags.map((tag) => (
+                <button
+                  type="button"
+                  class="topic-chip"
+                  data-topic-filter={tag}
+                  aria-pressed="false"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          )}
 
-                <h2 class="article-card-title">{article.title}</h2>
-                <p class="article-card-subtitle">{article.subtitle}</p>
+          <div class="articles-grid" data-articles-grid>
+            {articles.map((article, idx) => (
+              <article
+                class="article-card card-mastercard"
+                data-article-card
+                data-tags={JSON.stringify(article.tags)}
+                style={idx > 0 ? `view-transition-name: article-card-${article.slug};` : undefined}
+              >
+                <a href={`/peg-board/articles/${article.slug}`} class="article-card-link">
+                  {article.cover && (
+                    <div class="card-cover-frame">
+                      <img
+                        src={article.cover}
+                        alt={article.title}
+                        width="1920"
+                        height="1080"
+                        class="card-cover-img"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                  )}
 
-                {article.tags.length > 0 && (
-                  <ul class="article-tags-list" aria-label="Topics">
-                    {article.tags.map((tag) => (
-                      <li class="article-tag-chip">{tag}</li>
-                    ))}
-                  </ul>
-                )}
+                  <div class="article-card-content">
+                    <span
+                      class="article-kicker-badge"
+                      style={idx > 0 ? `view-transition-name: article-kicker-${article.slug};` : undefined}
+                    >
+                      {article.kicker}
+                    </span>
 
-                <div class="article-card-footer">
-                  <div class="article-author-mini">
-                    <AuthorAvatar name={article.author.name} avatar={article.author.avatar} />
-                    <div class="article-author-mini-text">
-                      <span class="article-author-mini-name">{article.author.name}</span>
-                      <span class="article-author-mini-role">{article.author.role}</span>
+                    <h2
+                      class="article-card-title"
+                      style={idx > 0 ? `view-transition-name: article-title-${article.slug};` : undefined}
+                    >
+                      {article.title}
+                    </h2>
+                    <p class="article-card-excerpt">{article.excerpt ?? article.subtitle}</p>
+
+                    <div class="article-card-footer">
+                      <div class="article-author-mini">
+                        <AuthorAvatar name={article.author.name} avatar={article.author.avatar} />
+                        <div class="article-author-mini-text">
+                          <span class="article-author-mini-name">{article.author.name}</span>
+                          <span class="article-author-mini-meta">
+                            <time datetime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
+                            <span aria-hidden="true"> · </span>
+                            <span>{article.readTimeMin} min read</span>
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
+                </a>
+              </article>
+            ))}
 
-                  <span class="article-read-cta">
-                    <span>Read article</span>
-                    <Icon name="arrow-right" size={15} />
-                  </span>
+            {articles.length < 3 && (
+              <div class="articles-placeholder-card" data-articles-placeholder>
+                <div class="placeholder-inner">
+                  <Icon name="file-text" size={22} class="placeholder-icon" />
+                  <p class="placeholder-title">More field notes coming soon</p>
+                  <p class="placeholder-sub">
+                    Deep dives on sovereign AI infrastructure, OutSystems ODC governance, and industrial automation.
+                  </p>
                 </div>
-              </a>
-            </article>
-          ))}
-        </div>
+              </div>
+            )}
+          </div>
+        </section>
       )}
     </div>
   </main>
@@ -94,34 +255,140 @@ const description =
   <Footer />
 </BaseLayout>
 
-<style>
-  @view-transition {
-    navigation: auto;
+<script>
+  let articlesFilterAbort: AbortController | null = null;
+
+  function initArticlesFilter() {
+    articlesFilterAbort?.abort();
+    const controller = new AbortController();
+    articlesFilterAbort = controller;
+    const { signal } = controller;
+
+    const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-topic-filter]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-article-card]'));
+    if (filterBtns.length === 0 || cards.length === 0) return;
+
+    function applyTopic(topic: string) {
+      filterBtns.forEach((btn) => {
+        const active = btn.dataset.topicFilter === topic;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      cards.forEach((card) => {
+        if (topic === 'all') {
+          card.hidden = false;
+          return;
+        }
+        try {
+          const tags = JSON.parse(card.dataset.tags || '[]') as string[];
+          card.hidden = !tags.includes(topic);
+        } catch {
+          card.hidden = false;
+        }
+      });
+    }
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => applyTopic(btn.dataset.topicFilter || 'all'),
+        { signal }
+      );
+    });
   }
 
+  initArticlesFilter();
+  document.addEventListener('astro:after-swap', initArticlesFilter);
+</script>
+
+<style is:global>
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+
+    ::view-transition-group(*) {
+      animation-duration: 380ms;
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    ::view-transition-old(root) {
+      animation: 200ms ease both vt-fade-out;
+    }
+
+    ::view-transition-new(root) {
+      animation: 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-slide-up;
+    }
+
+    @keyframes vt-fade-out {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+
+    @keyframes vt-slide-up {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  }
+</style>
+
+<style>
   .articles-index-main {
+    --nav-height: 72px;
     min-height: calc(100vh - 120px);
-    padding-top: calc(72px + 2.5rem);
+    padding-top: calc(var(--nav-height, 72px) + 1.5rem);
     padding-bottom: 5rem;
     background-color: var(--pb-page, #F7F7F8);
+    overflow-x: clip;
     transition: background-color 0.25s ease;
   }
 
+  @media (max-width: 767px) {
+    .articles-index-main {
+      --nav-height: 60px;
+    }
+  }
+
   .articles-index-container {
-    max-width: 960px;
+    max-width: 1280px;
+    padding-inline: 1.5rem;
     margin: 0 auto;
+  }
+
+  @media (max-width: 639px) {
+    .articles-index-container {
+      padding-inline: 20px;
+    }
+  }
+
+  .articles-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.35rem;
   }
 
   .back-link {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 44px;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--pb-text-2, var(--color-text-secondary));
     text-decoration: none;
-    margin-bottom: 1.75rem;
     transition: color 0.15s ease;
   }
 
@@ -134,33 +401,381 @@ const description =
     outline-offset: 2px;
   }
 
-  .articles-hero {
-    margin-bottom: 2.5rem;
-  }
-
   .eyebrow {
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: 0.12em;
-    color: var(--pb-accent, #F7941D);
+    color: var(--pb-accent-lo, #B86200);
     text-transform: uppercase;
   }
 
+  :global(html[data-theme="dark"]) .eyebrow {
+    color: var(--pb-accent, #F7941D);
+  }
+
+  /* Hero: 2 columns on desktop (>=1024px) */
+  .articles-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: center;
+    margin-bottom: 3rem;
+  }
+
+  @media (min-width: 1024px) {
+    .articles-hero {
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+      gap: 2.75rem;
+    }
+  }
+
   .articles-heading {
-    font-size: clamp(2rem, 3.4vw, 2.75rem);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    margin: 0.45rem 0 0.85rem;
+    font-size: clamp(2.1rem, 3.6vw, 3.1rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    margin: 0 0 1rem;
+    max-width: 18ch;
     color: var(--pb-text, var(--color-text-primary));
   }
 
   .articles-lead {
-    font-size: 1.1rem;
-    line-height: 1.6;
+    font-size: 1.08rem;
+    line-height: 1.65;
     color: var(--pb-text-2, var(--color-text-secondary));
-    max-width: 64ch;
+    max-width: 54ch;
+    margin: 0 0 1.25rem;
+  }
+
+  .articles-stats {
     margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  /* Featured Card */
+  .featured-card {
+    background: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    border-top: 3px solid var(--pb-accent, #F7941D);
+    border-radius: 22px;
+    box-shadow: var(--pb-shadow, var(--shadow-subtle));
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .featured-card:hover {
+    border-color: var(--pb-accent, #F7941D);
+    box-shadow: var(--pb-shadow-hover, var(--shadow-card-hover));
+    transform: translateY(-2px);
+  }
+
+  .featured-card-link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    height: 100%;
+  }
+
+  .featured-card-link:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: -2px;
+  }
+
+  .card-cover-frame {
+    background-color: #F8FAFC;
+    border-bottom: 1px solid var(--pb-line, var(--color-border));
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+
+  .card-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .featured-card-body {
+    padding: 1.35rem 1.5rem 1.45rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 1;
+  }
+
+  .card-kicker-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .article-kicker-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.24rem 0.7rem;
+    border-radius: 999px;
+    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.14));
+    border: 1px solid rgba(247, 148, 29, 0.35);
+    color: var(--pb-accent-lo, #B86200);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    align-self: flex-start;
+  }
+
+  :global(html[data-theme="dark"]) .article-kicker-badge {
+    color: var(--pb-accent-hi, #FFAE4A);
+  }
+
+  .featured-card-title {
+    margin: 0;
+    font-size: clamp(1.3rem, 2vw, 1.55rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .featured-card-excerpt {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.58;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .featured-card-footer {
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+  }
+
+  .featured-read-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    background: var(--pb-accent, #F7941D);
+    color: var(--pb-on-accent, #14110F);
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Filter Chips + Grid */
+  .articles-browse {
+    padding-top: 2rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+  }
+
+  .articles-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .topic-chip {
+    min-height: 36px;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background: var(--pb-tile, var(--color-surface));
+    color: var(--pb-text-2, var(--color-text-secondary));
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .topic-chip:hover {
+    border-color: var(--pb-accent, #F7941D);
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .topic-chip.is-active {
+    background: var(--pb-accent, #F7941D);
+    border-color: var(--pb-accent, #F7941D);
+    color: var(--pb-on-accent, #14110F);
+  }
+
+  .topic-chip:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  /* 3 / 2 / 1 responsive cards grid */
+  .articles-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .articles-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .articles-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .article-card {
+    background: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    border-top: 3px solid var(--pb-accent, #F7941D);
+    border-radius: 20px;
+    box-shadow: var(--pb-shadow, var(--shadow-subtle));
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .article-card[hidden] {
+    display: none;
+  }
+
+  .article-card:hover {
+    border-color: var(--pb-accent, #F7941D);
+    box-shadow: var(--pb-shadow-hover, var(--shadow-card-hover));
+    transform: translateY(-2px);
+  }
+
+  .article-card-link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    height: 100%;
+  }
+
+  .article-card-link:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: -2px;
+  }
+
+  .article-card-content {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    flex: 1;
+  }
+
+  .article-card-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--pb-text, var(--color-text-primary));
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .article-card-excerpt {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .article-card-footer {
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+  }
+
+  .article-author-mini {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .article-author-mini-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .article-author-mini-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .article-author-mini-meta {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  /* Dashed placeholder when < 3 articles */
+  .articles-placeholder-card {
+    border: 1.5px dashed var(--pb-line, var(--color-border));
+    border-radius: 20px;
+    padding: 2rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 260px;
+    background: transparent;
+  }
+
+  .placeholder-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    max-width: 28ch;
+  }
+
+  :global(.placeholder-icon) {
+    color: var(--pb-accent, #F7941D);
+    opacity: 0.8;
+  }
+
+  .placeholder-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .placeholder-sub {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--pb-text-3, var(--color-text-muted));
   }
 
   .articles-empty {
@@ -180,155 +795,18 @@ const description =
     color: var(--pb-text-2, var(--color-text-secondary));
   }
 
-  .articles-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
+  @media (prefers-reduced-motion: reduce) {
+    .articles-index-main,
+    .back-link,
+    .featured-card,
+    .article-card,
+    .topic-chip {
+      transition: none;
+    }
 
-  .article-card {
-    background: var(--pb-tile, var(--color-surface));
-    border: 1px solid var(--pb-line, var(--color-border));
-    border-top: 3px solid var(--pb-accent, #F7941D);
-    border-radius: 22px;
-    box-shadow: var(--pb-shadow, var(--shadow-subtle));
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-  }
-
-  .article-card:hover {
-    border-color: var(--pb-accent, #F7941D);
-    box-shadow: var(--pb-shadow-hover, var(--shadow-card-hover));
-    transform: translateY(-2px);
-  }
-
-  .article-card-link {
-    display: flex;
-    flex-direction: column;
-    gap: 0.95rem;
-    padding: clamp(1.35rem, 3vw, 2rem);
-    text-decoration: none;
-    color: inherit;
-    border-radius: 22px;
-  }
-
-  .article-card-link:focus-visible {
-    outline: 2px solid var(--pb-focus-ring, #F7941D);
-    outline-offset: 2px;
-  }
-
-  .article-card-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-  }
-
-  .article-kicker-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.75rem;
-    border-radius: 999px;
-    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.14));
-    border: 1px solid rgba(247, 148, 29, 0.35);
-    color: var(--pb-accent-lo, #B86200);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  :global(html[data-theme="dark"]) .article-kicker-badge {
-    color: var(--pb-accent-hi, #FFAE4A);
-  }
-
-  .article-read-meta {
-    font-size: 0.825rem;
-    font-weight: 600;
-    color: var(--pb-text-3, var(--color-text-muted));
-  }
-
-  .article-card-title {
-    margin: 0;
-    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-    font-weight: 700;
-    line-height: 1.24;
-    letter-spacing: -0.015em;
-    color: var(--pb-text, var(--color-text-primary));
-  }
-
-  .article-card-subtitle {
-    margin: 0;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--pb-text-2, var(--color-text-secondary));
-    max-width: 72ch;
-  }
-
-  .article-tags-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-  }
-
-  .article-tag-chip {
-    padding: 0.22rem 0.65rem;
-    border-radius: 999px;
-    background: var(--pb-blue-wash, rgba(30, 75, 143, 0.08));
-    color: var(--pb-blue, #1E4B8F);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  .article-card-footer {
-    margin-top: 0.35rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--pb-line, var(--color-border));
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .article-author-mini {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: 0;
-  }
-
-  .article-author-mini-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    min-width: 0;
-  }
-
-  .article-author-mini-name {
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: var(--pb-text, var(--color-text-primary));
-  }
-
-  .article-author-mini-role {
-    font-size: 0.8rem;
-    color: var(--pb-text-3, var(--color-text-muted));
-  }
-
-  .article-read-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--pb-accent-lo, #B86200);
-  }
-
-  :global(html[data-theme="dark"]) .article-read-cta {
-    color: var(--pb-accent, #F7941D);
+    .featured-card:hover,
+    .article-card:hover {
+      transform: none;
+    }
   }
 </style>
