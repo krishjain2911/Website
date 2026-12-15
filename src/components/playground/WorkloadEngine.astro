@@ -72,15 +72,8 @@ const RING_R = 49;
 const RING_C = 2 * Math.PI * RING_R; // ~307.876
 const INIT_OFFSET = RING_C * (1 - initialResult.score / 100);
 
-function getToneForLevel(key: ParamKey, level: number): string {
-  if (key === 'blastRadius') {
-    if (level === 0) return 'blast-low';
-    if (level === 1) return 'amber';
-    return 'blast-high';
-  }
-  if (level === 0) return 'low-slate';
-  if (level === 1) return 'amber';
-  return 'high-blue';
+function getToneForLevel(_key: ParamKey, level: number): string {
+  return level === 0 ? 'peg-low' : level === 1 ? 'peg-mid' : 'peg-high';
 }
 ---
 
@@ -292,15 +285,8 @@ function getToneForLevel(key: ParamKey, level: number): string {
   const RING_R = 49;
   const RING_C = 2 * Math.PI * RING_R;
 
-  function getToneForLevel(key: ParamKey, level: number): string {
-    if (key === 'blastRadius') {
-      if (level === 0) return 'blast-low';
-      if (level === 1) return 'amber';
-      return 'blast-high';
-    }
-    if (level === 0) return 'low-slate';
-    if (level === 1) return 'amber';
-    return 'high-blue';
+  function getToneForLevel(_key: ParamKey, level: number): string {
+    return level === 0 ? 'peg-low' : level === 1 ? 'peg-mid' : 'peg-high';
   }
 
   function initWorkloadEngine() {
@@ -904,34 +890,17 @@ function getToneForLevel(key: ParamKey, level: number): string {
     z-index: 0;
   }
 
-  /* Distinct semantic selected fills:
-     - low-slate: slate/grey-blue fill
-     - amber: orange fill
-     - high-blue: brand blue fill
-     - blast-low: green fill
-     - blast-high: red fill */
-  .we-row[data-tone="low-slate"] .we-seg-thumb {
-    background-color: color-mix(in srgb, var(--pb-blue) 42%, var(--pb-text-2));
+  /* PEG palette selected fills (same for all 5 rows, light and dark mode) */
+  .we-row[data-tone="peg-low"] .we-seg-thumb {
+    background-color: #1E4B8F;
   }
 
-  .we-row[data-tone="amber"] .we-seg-thumb {
-    background-color: var(--pb-accent);
+  .we-row[data-tone="peg-mid"] .we-seg-thumb {
+    background-color: #F7941D;
   }
 
-  .we-row[data-tone="high-blue"] .we-seg-thumb {
-    background-color: var(--pb-blue, var(--brand-blue-text));
-  }
-
-  .we-row[data-tone="blast-low"] .we-seg-thumb {
-    background-color: hsl(152 68% 30%);
-  }
-
-  .we-row[data-tone="blast-high"] .we-seg-thumb {
-    background-color: var(--rhsp-peg-end);
-  }
-
-  :global(html[data-theme="dark"]) .we-row[data-tone="blast-low"] .we-seg-thumb {
-    background-color: hsl(152 62% 48%);
+  .we-row[data-tone="peg-high"] .we-seg-thumb {
+    background-color: #EE4B2B;
   }
 
   .we-seg-opt {
@@ -980,18 +949,16 @@ function getToneForLevel(key: ParamKey, level: number): string {
 
   /* AA/AAA contrast text per selected fill */
   .we-seg-opt:has(.we-radio-input:checked) {
-    color: var(--color-text-inverse);
     font-weight: 700;
   }
 
-  .we-row[data-tone="amber"] .we-seg-opt:has(.we-radio-input:checked),
-  .we-row[data-tone="blast-high"] .we-seg-opt:has(.we-radio-input:checked) {
-    color: var(--color-text-primary);
+  .we-row[data-tone="peg-low"] .we-seg-opt:has(.we-radio-input:checked),
+  .we-row[data-tone="peg-high"] .we-seg-opt:has(.we-radio-input:checked) {
+    color: #FFFFFF;
   }
 
-  :global(html[data-theme="dark"]) .we-row[data-tone="amber"] .we-seg-opt:has(.we-radio-input:checked),
-  :global(html[data-theme="dark"]) .we-row[data-tone="blast-high"] .we-seg-opt:has(.we-radio-input:checked) {
-    color: var(--color-bg);
+  .we-row[data-tone="peg-mid"] .we-seg-opt:has(.we-radio-input:checked) {
+    color: #14110F;
   }
 
   /* Right Pane: Compact 114px Score Ring Card + Single-Source Recommendation Ladder */
@@ -1358,24 +1325,16 @@ function getToneForLevel(key: ParamKey, level: number): string {
       display: none;
     }
 
-    .we-seg-opt:has(.we-radio-input:checked) {
-      background-color: var(--pb-blue, var(--brand-blue-text));
+    .we-row[data-tone="peg-low"] .we-seg-opt:has(.we-radio-input:checked) {
+      background-color: #1E4B8F;
     }
 
-    .we-row[data-tone="low-slate"] .we-seg-opt:has(.we-radio-input:checked) {
-      background-color: color-mix(in srgb, var(--pb-blue) 42%, var(--pb-text-2));
+    .we-row[data-tone="peg-mid"] .we-seg-opt:has(.we-radio-input:checked) {
+      background-color: #F7941D;
     }
 
-    .we-row[data-tone="amber"] .we-seg-opt:has(.we-radio-input:checked) {
-      background-color: var(--pb-accent);
-    }
-
-    .we-row[data-tone="blast-low"] .we-seg-opt:has(.we-radio-input:checked) {
-      background-color: hsl(152 68% 30%);
-    }
-
-    .we-row[data-tone="blast-high"] .we-seg-opt:has(.we-radio-input:checked) {
-      background-color: var(--rhsp-peg-end);
+    .we-row[data-tone="peg-high"] .we-seg-opt:has(.we-radio-input:checked) {
+      background-color: #EE4B2B;
     }
   }
 

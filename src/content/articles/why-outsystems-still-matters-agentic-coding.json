@@ -17,9 +17,8 @@
   "cover": "/articles/why-outsystems-still-matters-agentic-coding/fig1-spider.svg",
   "excerpt": "AI coding agents have made syntax generation nearly free, exposing the real enterprise bottleneck: Day-2 governance, security guardrails, deterministic…",
   "tags": [
-    "Agentic AI",
-    "OutSystems ODC",
-    "Sovereign Open-Source Stacks"
+    "Manufacturing",
+    "BFSI"
   ],
   "focusAreas": "Agentic AI, OutSystems ODC, Sovereign Open-Source Stacks",
   "targetAudience": "CIOs, CTOs & Enterprise Architects",
