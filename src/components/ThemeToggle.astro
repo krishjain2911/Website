@@ -137,18 +137,17 @@ import Icon from './Icon.astro';
 
     const refreshedBtns = document.querySelectorAll('.theme-toggle');
     refreshedBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        try {
-          const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-          const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-          
-          document.documentElement.setAttribute('data-theme', nextTheme);
-          localStorage.setItem('rhsp-theme', nextTheme);
-          
+           btn.addEventListener('click', () => {
+        const root = document.documentElement;
+        const nextTheme = (root.getAttribute('data-theme') || 'light') === 'dark' ? 'light' : 'dark';
+        const apply = () => {
+          root.setAttribute('data-theme', nextTheme);
+          try { localStorage.setItem('rhsp-theme', nextTheme); } catch (err) {}
           window.dispatchEvent(new CustomEvent('rhsp-theme-change', { detail: { theme: nextTheme } }));
-        } catch (err) {
-          console.warn('LocalStorage unavailable for theme persistence', err);
-        }
+        };
+        if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
+        root.classList.add('theme-switching');
+        document.startViewTransition(apply).finished.finally(() => root.classList.remove('theme-switching'));
       });
     });
   }

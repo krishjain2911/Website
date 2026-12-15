@@ -2,6 +2,7 @@ node_modules/
 dist/
 .astro/
 .env*
+!.env.example
 lighthouse*.json
 lh-*.json
 scratch-lh-*.json

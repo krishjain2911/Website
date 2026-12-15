@@ -40,7 +40,7 @@ async function startDevServer(port) {
   const child = spawn(process.execPath, [astroBin, 'dev', '--port', String(port), '--host', '127.0.0.1'], {
     env: {
       ...process.env,
-      PUBLIC_LUCKY_DRAW_OPEN: 'true',
+      SUMMIT_PAGES_LIVE: 'true',
       PUBLIC_LUCKY_DRAW_SHEET_URL: FAKE_SHEET_URL,
     },
     stdio: ['ignore', 'pipe', 'pipe'],

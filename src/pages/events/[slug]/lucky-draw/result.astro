@@ -214,7 +214,7 @@ const sheetEndpoint = (
   type DrawPhase = 'loading' | 'wall' | 'collecting' | 'ready' | 'mixing' | 'presenting' | 'podium' | 'error';
 
   const POLL_INTERVAL_MS = 15000;
-  const BUTTON_BY_STEP = ['Reveal Winner 3', 'Reveal Winner 2', 'Reveal Winner 1', 'Replay'] as const;
+  const BUTTON_BY_STEP = ['Reveal Winner 1', 'Reveal Winner 2', 'Reveal Winner 3', 'Draw Again'] as const;
 
   const stage = document.getElementById('main-content');
   const endpoint = (stage?.getAttribute('data-endpoint') || '').trim();
@@ -351,10 +351,10 @@ const sheetEndpoint = (
       actionLabel.textContent = 'Start the Lucky Draw';
       actionBtn.disabled = !hasEnoughWinners || totalEntries <= 0;
     } else if (phase === 'ready') {
-      actionLabel.textContent = BUTTON_BY_STEP[revealStep] ?? 'Replay';
+      actionLabel.textContent = BUTTON_BY_STEP[revealStep] ?? 'Draw Again';
       actionBtn.disabled = !hasEnoughWinners;
     } else if (phase === 'podium') {
-      actionLabel.textContent = 'Replay';
+      actionLabel.textContent = 'Draw Again';
       actionBtn.disabled = false;
     } else if (phase === 'error') {
       actionLabel.textContent = 'Start the Lucky Draw';

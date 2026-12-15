@@ -75,7 +75,7 @@ async function startStaticServer(port, outDir) {
       {
         env: {
           ...process.env,
-          PUBLIC_LUCKY_DRAW_OPEN: 'true',
+          SUMMIT_PAGES_LIVE: 'true',
           PUBLIC_LUCKY_DRAW_SHEET_URL: FAKE_SHEET_URL,
         },
         stdio: ['ignore', 'pipe', 'pipe'],

@@ -1,7 +1,7 @@
 import { toShortDisplayName, type Winner, type WinnerRank } from './winners';
 import { createTicketElement, type TicketWallHandle } from './ticketWall';
 
-export const REVEAL_ORDER: readonly WinnerRank[] = [3, 2, 1];
+export const REVEAL_ORDER: readonly WinnerRank[] = [1, 2, 3];
 
 export const RANK_LABEL: Record<WinnerRank, string> = {
   3: 'Winner 3',
@@ -60,7 +60,7 @@ function waitMs(ms: number): Promise<void> {
 async function waitAnim(anim: Animation | undefined, maxMs: number): Promise<void> {
   if (!anim) return;
   await Promise.race([
-    anim.finished.catch(() => {}),
+    anim.finished.catch(() => { }),
     waitMs(maxMs + 150),
   ]);
 }

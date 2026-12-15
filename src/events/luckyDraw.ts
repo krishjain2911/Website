@@ -1,7 +1,5 @@
 import { getLegacyLuckyDrawStorageKeys, getLuckyDrawStorageKey } from './config';
 
-// Set PUBLIC_LUCKY_DRAW_OPEN=true in Vercel (and redeploy) to open the lucky draw.
-export const LUCKY_DRAW_OPEN = import.meta.env.PUBLIC_LUCKY_DRAW_OPEN === 'true';
 export const LUCKY_DRAW_OPENS_AT = '';
 
 export const POLL_1_OPTIONS = [
@@ -22,7 +20,7 @@ export type Poll2OptionId = (typeof POLL_2_OPTIONS)[number]['id'];
 
 export type LeadQuestionKey =
   | 'usage'
-  | 'trial'
+  | 'reason'
   | 'leadership'
   | 'autonomy'
   | 'blocker'
@@ -55,15 +53,15 @@ export const LEAD_QUESTIONS: readonly LeadQuestion[] = [
     ],
   },
   {
-    key: 'trial',
-    emoji: '🔬',
-    question: 'How did your last AI experiment go?',
+    key: 'reason',
+    emoji: '🎯',
+    question: 'What is the main reason your organisation uses AI (or plans to)?',
     options: [
-      { id: 'trial_rolled_out', emoji: '🎉', label: 'Rolled out widely' },
-      { id: 'trial_one_team', emoji: '✅', label: 'Running in one team or line' },
-      { id: 'trial_stalled', emoji: '⏳', label: 'Still in trial after 6+ months' },
-      { id: 'trial_paused', emoji: '⏸️', label: 'Paused for now' },
-      { id: 'trial_planning', emoji: '🗓️', label: 'Planning our first' },
+      { id: 'reason_costs', emoji: '💸', label: 'Cutting operating costs' },
+      { id: 'reason_output', emoji: '📈', label: 'Getting more output from the same team' },
+      { id: 'reason_turnaround', emoji: '⚡', label: 'Faster turnaround on everyday work' },
+      { id: 'reason_non_standard', emoji: '🧩', label: "Handling non-standard tasks that fixed rules can't manage" },
+      { id: 'reason_redesign', emoji: '🔄', label: "Redesigning processes that weren't possible before" },
     ],
   },
   {
