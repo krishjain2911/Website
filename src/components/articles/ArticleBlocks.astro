@@ -1,0 +1,240 @@
+---
+import type { ArticleBlock } from '../../lib/articleSchema';
+import BlockHeading from './blocks/BlockHeading.astro';
+import BlockParagraph from './blocks/BlockParagraph.astro';
+import BlockList from './blocks/BlockList.astro';
+import BlockQuote from './blocks/BlockQuote.astro';
+import BlockCallout from './blocks/BlockCallout.astro';
+import BlockKpis from './blocks/BlockKpis.astro';
+import BlockTable from './blocks/BlockTable.astro';
+import BlockFigure from './blocks/BlockFigure.astro';
+
+interface Props {
+  blocks: ArticleBlock[];
+}
+
+const { blocks } = Astro.props;
+
+// Register one small renderer per block type; unknown types are skipped safely.
+const BLOCK_RENDERERS: Record<string, any> = {
+  heading: BlockHeading,
+  paragraph: BlockParagraph,
+  list: BlockList,
+  quote: BlockQuote,
+  callout: BlockCallout,
+  kpis: BlockKpis,
+  table: BlockTable,
+  figure: BlockFigure,
+};
+
+const hasZoomableFigure = blocks.some(
+  (block) => block.type === 'figure' && (block as { zoomable?: boolean }).zoomable !== false
+);
+---
+
+<div class="article-blocks">
+  {blocks.map((block) => {
+    const Renderer = BLOCK_RENDERERS[block.type];
+    return Renderer ? <Renderer block={block} /> : null;
+  })}
+</div>
+
+{hasZoomableFigure && (
+  <div
+    class="ab-modal-overlay"
+    id="articleFigureLightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="abModalTitle"
+    aria-hidden="true"
+  >
+    <div class="ab-modal-header">
+      <div class="ab-modal-title" id="abModalTitle">Diagram Preview</div>
+      <button
+        type="button"
+        class="ab-modal-close"
+        id="abModalClose"
+        aria-label="Close full-window view"
+      >
+        <span aria-hidden="true">✕</span>
+        <span>Close (Esc)</span>
+      </button>
+    </div>
+    <div class="ab-modal-stage" id="abModalStage"></div>
+  </div>
+)}
+
+<script>
+  function initArticleFigureLightbox() {
+    const modal = document.getElementById('articleFigureLightbox');
+    const modalStage = document.getElementById('abModalStage');
+    const modalTitle = document.getElementById('abModalTitle');
+    const modalClose = document.getElementById('abModalClose') as HTMLButtonElement | null;
+    if (!modal || !modalStage || !modalTitle || !modalClose) return;
+    if (modal.dataset.bound === '1') return;
+    modal.dataset.bound = '1';
+
+    let lastFocusedEl: HTMLElement | null = null;
+    let prevBodyOverflow = '';
+
+    function openModal(triggerEl: HTMLElement) {
+      const src = triggerEl.getAttribute('data-fig-src');
+      if (!src) return;
+      const alt = triggerEl.getAttribute('data-fig-alt') || '';
+      const title = triggerEl.getAttribute('data-modal-title') || alt || 'Diagram Preview';
+
+      lastFocusedEl = document.activeElement as HTMLElement | null;
+      modalStage.innerHTML = '';
+
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = alt;
+      img.className = 'ab-modal-img';
+      modalStage.appendChild(img);
+
+      modalTitle.textContent = title;
+      modal.classList.add('is-open');
+      modal.setAttribute('aria-hidden', 'false');
+      prevBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      modalClose.focus();
+    }
+
+    function closeModal() {
+      if (!modal.classList.contains('is-open')) return;
+      modal.classList.remove('is-open');
+      modal.setAttribute('aria-hidden', 'true');
+      modalStage.innerHTML = '';
+      document.body.style.overflow = prevBodyOverflow;
+      if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+        lastFocusedEl.focus();
+      }
+      lastFocusedEl = null;
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-open-article-figure]').forEach((el) => {
+      el.addEventListener('click', () => openModal(el));
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openModal(el);
+        }
+      });
+    });
+
+    modalClose.addEventListener('click', closeModal);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal || e.target === modalStage) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+        closeModal();
+      }
+    });
+  }
+
+  initArticleFigureLightbox();
+  document.addEventListener('astro:after-swap', initArticleFigureLightbox);
+</script>
+
+<style>
+  .article-blocks {
+    min-width: 0;
+  }
+
+  .ab-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 16, 18, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    padding: 1rem 1.5rem 1.5rem;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .ab-modal-overlay.is-open {
+    display: flex;
+    opacity: 1;
+  }
+
+  .ab-modal-header {
+    width: 100%;
+    max-width: 96vw;
+    margin: 0 auto 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    color: #F7F7F8;
+    flex-shrink: 0;
+  }
+
+  .ab-modal-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #F7F7F8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ab-modal-close {
+    background: #1A1B20;
+    color: #ECECEF;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 0.45rem 1.05rem;
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .ab-modal-close:hover,
+  .ab-modal-close:focus-visible {
+    background: #F7941D;
+    border-color: #F7941D;
+    color: #141413;
+  }
+
+  .ab-modal-close:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 2px;
+  }
+
+  .ab-modal-stage {
+    flex: 1;
+    width: 100%;
+    max-width: 96vw;
+    margin: 0 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  :global(.ab-modal-img) {
+    width: 100%;
+    height: 100%;
+    max-width: 96vw;
+    max-height: calc(100vh - 5.25rem);
+    object-fit: contain;
+    border-radius: 14px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+    background: #F8FAFC;
+  }
+</style>

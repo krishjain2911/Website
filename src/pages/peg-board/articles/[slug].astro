@@ -1,0 +1,475 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Nav from '../../../components/Nav.astro';
+import Footer from '../../../components/Footer.astro';
+import Icon from '../../../components/Icon.astro';
+import ArticleBlocks from '../../../components/articles/ArticleBlocks.astro';
+import ArticleToc from '../../../components/articles/ArticleToc.astro';
+import AuthorAvatar from '../../../components/articles/AuthorAvatar.astro';
+import { siteConfig } from '../../../config/site';
+import {
+  formatArticleDate,
+  getArticle,
+  getArticleHeadings,
+  listArticles,
+} from '../../../lib/articles';
+import '../../../styles/pegboard-tokens.css';
+
+export async function getStaticPaths() {
+  const articles = await listArticles();
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+  }));
+}
+
+const slug = Astro.params.slug ?? '';
+const article = await getArticle(slug);
+
+if (!article) {
+  return Astro.redirect('/404');
+}
+
+const headings = getArticleHeadings(article);
+const canonicalUrl = new URL(`/peg-board/articles/${article.slug}`, siteConfig.url).toString();
+const ogImageUrl = new URL(article.seo.ogImage, siteConfig.url).toString();
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: article.seo.title,
+  description: article.seo.description,
+  image: ogImageUrl,
+  datePublished: article.publishedAt,
+  dateModified: article.updatedAt,
+  author: {
+    '@type': 'Person',
+    name: article.author.name,
+    jobTitle: article.author.role,
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'Round Hole Square Peg',
+    logo: {
+      '@type': 'ImageObject',
+      url: `${siteConfig.url}/brand/rhsp-logo.png`,
+    },
+  },
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': canonicalUrl,
+  },
+  keywords: article.tags.join(', '),
+};
+---
+
+<BaseLayout
+  title={article.seo.title}
+  description={article.seo.description}
+  ogImage={article.seo.ogImage}
+  ogType="article"
+  breadcrumbs={[
+    { name: 'Home', item: '/' },
+    { name: 'PEG Board', item: '/peg-board' },
+    { name: 'Articles', item: '/peg-board/articles' },
+    { name: article.title, item: `/peg-board/articles/${article.slug}` },
+  ]}
+>
+  <Fragment slot="head">
+    <meta property="article:published_time" content={article.publishedAt} />
+    <meta property="article:modified_time" content={article.updatedAt} />
+    <meta property="article:author" content={article.author.name} />
+    {article.tags.map((tag) => (
+      <meta property="article:tag" content={tag} />
+    ))}
+    <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
+  </Fragment>
+
+  <Nav />
+
+  <main id="main-content" class="pegboard-page article-page-main">
+    <div class="container article-page-container">
+      <!-- Breadcrumb Navigation -->
+      <nav class="article-breadcrumbs" aria-label="Breadcrumb">
+        <a href="/peg-board/articles" class="back-link">
+          <Icon name="arrow-left" size={14} />
+          <span>All articles</span>
+        </a>
+        <span class="breadcrumb-sep" aria-hidden="true">/</span>
+        <a href="/peg-board" class="back-link">PEG Board</a>
+      </nav>
+
+      <!-- Hero Header -->
+      <header class="article-hero">
+        <span class="article-kicker">{article.kicker}</span>
+        <h1 class="article-title">{article.title}</h1>
+        <p class="article-subtitle">{article.subtitle}</p>
+
+        <!-- Clean Metadata Bar (author + fixed focus/audience details) -->
+        <div class="article-meta-bar">
+          <div class="author-box">
+            <AuthorAvatar name={article.author.name} avatar={article.author.avatar} />
+            <div class="author-details">
+              <span class="author-name">{article.author.name}</span>
+              <span class="author-role">{article.author.role}</span>
+            </div>
+          </div>
+
+          <div class="article-pub-meta">
+            <time datetime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
+            <span aria-hidden="true">•</span>
+            <span>{article.readTimeMin} min read</span>
+          </div>
+        </div>
+
+        {(article.focusAreas || article.targetAudience) && (
+          <div class="article-context-bar">
+            {article.focusAreas && (
+              <span>
+                <strong>Focus Areas:</strong> {article.focusAreas}
+              </span>
+            )}
+            {article.focusAreas && article.targetAudience && (
+              <span aria-hidden="true">•</span>
+            )}
+            {article.targetAudience && (
+              <span>
+                <strong>Target Audience:</strong> {article.targetAudience}
+              </span>
+            )}
+          </div>
+        )}
+
+        {article.tags.length > 0 && (
+          <ul class="article-tags" aria-label="Article tags">
+            {article.tags.map((tag) => (
+              <li class="article-tag">{tag}</li>
+            ))}
+          </ul>
+        )}
+      </header>
+
+      <!-- Editorial Content + Sticky TOC Layout -->
+      <div class="article-layout">
+        <article class="article-body-col">
+          <ArticleToc headings={headings} variant="mobile" />
+          <ArticleBlocks blocks={article.blocks} />
+        </article>
+
+        <div class="article-toc-col">
+          <ArticleToc headings={headings} variant="desktop" />
+        </div>
+      </div>
+
+      <!-- Footer CTA Card -->
+      <section class="article-cta-footer card-mastercard">
+        <div class="cta-content-col">
+          <h2 class="cta-heading">Ready to talk through your architecture?</h2>
+          <p class="cta-sub">
+            Let's discuss how this applies to your team, timeline, and existing systems.
+          </p>
+        </div>
+
+        <div class="cta-actions-col">
+          <a href="/#contact" class="btn btn-primary cta-talk-btn">
+            <span>Talk to us</span>
+            <Icon name="arrow-right" size={14} />
+          </a>
+
+          <a href="/peg-board/articles" class="btn btn-secondary cta-browse-btn">
+            <span>More articles</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  @view-transition {
+    navigation: auto;
+  }
+
+  .article-page-main {
+    min-height: calc(100vh - 120px);
+    padding-top: calc(72px + 2.5rem);
+    padding-bottom: 5rem;
+    background-color: var(--pb-page, #F7F7F8);
+    transition: background-color 0.25s ease;
+  }
+
+  .article-page-container {
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  .article-breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .back-link:hover {
+    color: var(--pb-accent, #F7941D);
+  }
+
+  .back-link:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .breadcrumb-sep {
+    color: var(--pb-text-3, var(--color-text-muted));
+    font-size: 0.85rem;
+  }
+
+  .article-hero {
+    max-width: 900px;
+    margin-bottom: 2.25rem;
+  }
+
+  .article-kicker {
+    display: inline-block;
+    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.14));
+    color: var(--pb-accent-lo, #B86200);
+    border: 1px solid rgba(247, 148, 29, 0.38);
+    padding: 0.3rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 1.15rem;
+  }
+
+  :global(html[data-theme="dark"]) .article-kicker {
+    color: var(--pb-accent-hi, #FFAE4A);
+  }
+
+  .article-title {
+    font-size: clamp(2rem, 3.8vw, 3rem);
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.025em;
+    margin: 0 0 1.1rem;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .article-subtitle {
+    max-width: 740px;
+    font-size: clamp(1.0625rem, 1.6vw, 1.2rem);
+    line-height: 1.58;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    margin: 0 0 1.65rem;
+    font-weight: 400;
+  }
+
+  .article-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    flex-wrap: wrap;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+  }
+
+  .author-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .author-details {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+  }
+
+  .author-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .author-role {
+    font-size: 0.825rem;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  .article-pub-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  .article-context-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+    margin-top: 0.9rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  .article-context-bar strong {
+    color: var(--pb-text, var(--color-text-primary));
+    font-weight: 700;
+  }
+
+  .article-tags {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .article-tag {
+    padding: 0.22rem 0.68rem;
+    border-radius: 999px;
+    background: var(--pb-blue-wash, rgba(30, 75, 143, 0.08));
+    color: var(--pb-blue, #1E4B8F);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  /* Body + Sticky TOC Grid */
+  .article-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  .article-body-col {
+    min-width: 0;
+  }
+
+  .article-toc-col {
+    display: none;
+  }
+
+  @media (min-width: 1080px) {
+    .article-layout {
+      grid-template-columns: minmax(0, 1fr) 260px;
+      gap: 2.75rem;
+    }
+
+    .article-body-col > :global(.toc-desktop) {
+      display: none;
+    }
+
+    .article-toc-col {
+      display: block;
+      position: sticky;
+      top: calc(var(--nav-height, 72px) + 1.5rem);
+    }
+
+    .article-toc-col > :global(.toc-mobile) {
+      display: none;
+    }
+  }
+
+  /* Footer CTA */
+  .article-cta-footer {
+    margin-top: 3.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    border-radius: 22px;
+    background-color: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    box-shadow: var(--pb-shadow, var(--shadow-subtle));
+  }
+
+  .cta-content-col {
+    max-width: 500px;
+  }
+
+  .cta-heading {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0 0 0.4rem;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .cta-sub {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    margin: 0;
+  }
+
+  .cta-actions-col {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .cta-talk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.75rem 1.4rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    border-radius: 999px;
+    background-color: var(--pb-accent, #F7941D);
+    color: var(--pb-on-accent, #14110F);
+    border: 1px solid var(--pb-accent-lo, #B86200);
+    text-decoration: none;
+    box-shadow: 0 4px 14px var(--pb-glow);
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .cta-talk-btn:hover {
+    background-color: var(--pb-accent-hi, #FFAE4A);
+    transform: translateY(-1px);
+  }
+
+  .cta-browse-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    border-radius: 999px;
+    background-color: var(--pb-tile);
+    border: 1px solid var(--pb-line);
+    color: var(--pb-text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .cta-browse-btn:hover {
+    border-color: var(--pb-accent, #F7941D);
+    color: var(--pb-accent, #F7941D);
+  }
+</style>

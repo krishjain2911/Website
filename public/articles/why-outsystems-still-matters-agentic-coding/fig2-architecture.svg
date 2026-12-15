@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <pattern id="gridArch" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="1" opacity="0.7"/>
+    </pattern>
+    <pattern id="watermarkPatternArch" width="200" height="200" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+      <text x="10" y="100" font-family="Arial, sans-serif" font-size="15" fill="#000000" opacity="0.15">
+        RHSP Solutions LLP
+      </text>
+    </pattern>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0284c7"/></marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#dc2626"/></marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669"/></marker>
+    <marker id="arrPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4f46e5"/></marker>
+  </defs>
+  <rect width="1920" height="1080" fill="#f8fafc"/>
+  <rect width="1920" height="1080" fill="url(#gridArch)"/>
+  <rect width="100%" height="100%" fill="url(#watermarkPatternArch)" pointer-events="none" />
+
+  <text x="80" y="76" fill="#0f172a" font-size="34" font-weight="700" letter-spacing="-0.5">Governed Hybrid Agentic Architecture</text>
+  <text x="80" y="114" fill="#475569" font-size="19">Uniting High-Velocity Agentic Coding (AX/MCP), Deterministic OutSystems ODC Governance, and Sovereign Open-Source AI</text>
+  <line x1="80" y1="138" x2="1840" y2="138" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Col 1 -->
+  <g transform="translate(80, 175)">
+    <rect width="330" height="780" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+    <rect x="22" y="22" width="286" height="44" rx="10" fill="#e0f2fe"/>
+    <text x="165" y="50" text-anchor="middle" fill="#0369a1" font-size="16" font-weight="700">1. BUILD-TIME PLANE</text>
+    <rect x="26" y="105" width="278" height="210" rx="14" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+    <text x="165" y="148" text-anchor="middle" fill="#0f172a" font-size="20" font-weight="700">Agentic Coding IDEs</text>
+    <text x="165" y="198" text-anchor="middle" fill="#334155" font-size="16">• Claude Code &amp; Cursor</text>
+    <text x="165" y="228" text-anchor="middle" fill="#334155" font-size="16">• Windsurf &amp; Antigravity</text>
+    <text x="165" y="272" text-anchor="middle" fill="#0369a1" font-size="14" font-weight="600">Conversational Scaffolding</text>
+
+    <line x1="165" y1="322" x2="165" y2="412" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="6 5" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+
+    <rect x="26" y="420" width="278" height="230" rx="14" fill="#f8fafc" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="165" y="468" text-anchor="middle" fill="#0f172a" font-size="20" font-weight="700">OutSystems AX &amp;</text>
+    <text x="165" y="494" text-anchor="middle" fill="#0f172a" font-size="20" font-weight="700">MCP Servers</text>
+    <text x="165" y="544" text-anchor="middle" fill="#334155" font-size="15">Model Context Protocol</text>
+    <text x="165" y="572" text-anchor="middle" fill="#334155" font-size="15">Tenant &amp; App Metadata</text>
+    <text x="165" y="612" text-anchor="middle" fill="#0369a1" font-size="14" font-weight="600">Zero Unmanaged Code Sprawl</text>
+  </g>
+
+  <!-- Col 2 -->
+  <g transform="translate(500, 175)">
+    <rect width="460" height="780" rx="18" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+    <rect x="24" y="22" width="412" height="44" rx="10" fill="#fee2e2"/>
+    <text x="230" y="50" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="700">2. DETERMINISTIC CONTROL PLANE (ODC)</text>
+
+    <rect x="30" y="96" width="400" height="132" rx="12" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.8"/>
+    <text x="230" y="134" text-anchor="middle" fill="#881337" font-size="19" font-weight="700">Visual Full-Stack Apps &amp; Portals</text>
+    <text x="230" y="166" text-anchor="middle" fill="#334155" font-size="15">Deterministic UI, Workflows &amp; Human-in-the-Loop</text>
+    <text x="230" y="196" text-anchor="middle" fill="#be123c" font-size="14" font-weight="600">System of Record for Approvals &amp; Business Rules</text>
+
+    <rect x="30" y="248" width="400" height="132" rx="12" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.8"/>
+    <text x="230" y="286" text-anchor="middle" fill="#881337" font-size="19" font-weight="700">Agent Workbench &amp; Context Graph</text>
+    <text x="230" y="318" text-anchor="middle" fill="#334155" font-size="15">Model-Agnostic Orchestration, Evals &amp; Guardrails</text>
+    <text x="230" y="348" text-anchor="middle" fill="#be123c" font-size="14" font-weight="600">Unified Enterprise Context, Token &amp; Action Policies</text>
+
+    <rect x="30" y="400" width="400" height="122" rx="12" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.8"/>
+    <text x="230" y="438" text-anchor="middle" fill="#881337" font-size="19" font-weight="700">.NET C# External Logic Extensions</text>
+    <text x="230" y="468" text-anchor="middle" fill="#334155" font-size="15">Custom High-Throughput SDKs, Parsers &amp; Crypto</text>
+    <text x="230" y="496" text-anchor="middle" fill="#be123c" font-size="14" font-weight="600">Sandboxed Traditional code Extensibility</text>
+
+    <rect x="30" y="564" width="400" height="186" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2.2"/>
+    <text x="230" y="602" text-anchor="middle" fill="#7f1d1d" font-size="19" font-weight="700">Compile-Time &amp; Runtime Guardrails</text>
+    <text x="230" y="636" text-anchor="middle" fill="#334155" font-size="15">• True Dependency &amp; Impact Graph</text>
+    <text x="230" y="666" text-anchor="middle" fill="#334155" font-size="15">• Centralized RBAC, OWASP &amp; Audit Trails</text>
+    <text x="230" y="696" text-anchor="middle" fill="#334155" font-size="15">• LifeTime CI/CD &amp; Self-Hosted K8s Runtime</text>
+    <text x="230" y="728" text-anchor="middle" fill="#b91c1c" font-size="14" font-weight="700">Enterprise Architectural Shock Absorber</text>
+  </g>
+
+  <!-- Col 3 -->
+  <g transform="translate(1050, 175)">
+    <rect width="380" height="780" rx="18" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
+    <rect x="22" y="22" width="336" height="44" rx="10" fill="#d1fae5"/>
+    <text x="190" y="50" text-anchor="middle" fill="#047857" font-size="16" font-weight="700">3. SOVEREIGN AI &amp; EVENT PLANE</text>
+
+    <rect x="26" y="100" width="328" height="165" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+    <text x="190" y="140" text-anchor="middle" fill="#064e3b" font-size="20" font-weight="700">n8n / LangGraph</text>
+    <text x="190" y="172" text-anchor="middle" fill="#047857" font-size="15">Async Event &amp; Ingestion Engine</text>
+    <text x="190" y="216" text-anchor="middle" fill="#334155" font-size="14">Webhooks, Email &amp; Document Parsing</text>
+
+    <line x1="190" y1="270" x2="190" y2="306" stroke="#059669" stroke-width="2" marker-start="url(#arrGreen)" marker-end="url(#arrGreen)"/>
+
+    <rect x="26" y="312" width="328" height="175" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+    <text x="190" y="352" text-anchor="middle" fill="#064e3b" font-size="20" font-weight="700">vLLM / LiteLLM</text>
+    <text x="190" y="384" text-anchor="middle" fill="#047857" font-size="15">Sovereign Open-Weight Inference</text>
+    <text x="190" y="428" text-anchor="middle" fill="#334155" font-size="14">Gemma 4, Llama &amp; Local GPU Clusters</text>
+
+    <line x1="190" y1="492" x2="190" y2="528" stroke="#059669" stroke-width="2" marker-start="url(#arrGreen)" marker-end="url(#arrGreen)"/>
+
+    <rect x="26" y="534" width="328" height="165" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+    <text x="190" y="574" text-anchor="middle" fill="#064e3b" font-size="20" font-weight="700">Qdrant Vector DB</text>
+    <text x="190" y="606" text-anchor="middle" fill="#047857" font-size="15">High-Speed Hybrid RAG Memory</text>
+    <text x="190" y="650" text-anchor="middle" fill="#334155" font-size="14">SOPs, Engineering BOMs &amp; Policies</text>
+  </g>
+
+  <!-- Col 4 -->
+  <g transform="translate(1520, 175)">
+    <rect width="320" height="780" rx="18" fill="#ffffff" stroke="#6366f1" stroke-width="2"/>
+    <rect x="22" y="22" width="276" height="44" rx="10" fill="#e0e7ff"/>
+    <text x="160" y="50" text-anchor="middle" fill="#3730a3" font-size="16" font-weight="700">4. SYSTEMS OF RECORD</text>
+
+    <rect x="24" y="115" width="272" height="245" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text x="160" y="162" text-anchor="middle" fill="#1e1b4b" font-size="20" font-weight="700">BFSI Core Systems</text>
+    <text x="160" y="212" text-anchor="middle" fill="#334155" font-size="15">• Core Banking &amp; LOS</text>
+    <text x="160" y="242" text-anchor="middle" fill="#334155" font-size="15">• CKYC, ULI &amp; AEPS APIs</text>
+    <text x="160" y="272" text-anchor="middle" fill="#334155" font-size="15">• Treasury &amp; Risk Engines</text>
+
+    <rect x="24" y="420" width="272" height="255" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text x="160" y="468" text-anchor="middle" fill="#1e1b4b" font-size="20" font-weight="700">Manufacturing &amp; OT</text>
+    <text x="160" y="518" text-anchor="middle" fill="#334155" font-size="15">• SAP ERP (MM / PP / PM)</text>
+    <text x="160" y="548" text-anchor="middle" fill="#334155" font-size="15">• MES &amp; Quality Systems</text>
+    <text x="160" y="578" text-anchor="middle" fill="#334155" font-size="15">• Shop-Floor PLC / SCADA</text>
+  </g>
+
+  <!-- Inter-Column Bridges -->
+  <line x1="384" y1="740" x2="522" y2="740" stroke="#dc2626" stroke-width="3.5" marker-end="url(#arrRed)"/>
+  <line x1="936" y1="340" x2="1070" y2="340" stroke="#059669" stroke-width="2.5" marker-start="url(#arrGreen)" marker-end="url(#arrGreen)"/>
+  <line x1="936" y1="490" x2="1070" y2="490" stroke="#059669" stroke-width="2.5" marker-start="url(#arrGreen)" marker-end="url(#arrGreen)"/>
+  <path d="M 930 635 L 995 635 L 995 985 L 1475 985 L 1475 410 L 1538 410" fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrPurple)"/>
+  <path d="M 1475 720 L 1538 720" fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrPurple)"/>
+  <rect x="1085" y="968" width="310" height="32" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+  <text x="1240" y="989" text-anchor="middle" fill="#3730a3" font-size="13" font-weight="700">OutSystems Cloud Connector / Governed APIs</text>
+
+  <text x="80" y="1038" fill="#475569" font-size="15" font-weight="700">ARCHITECTURAL PRINCIPLE:</text>
+  <text x="292" y="1038" fill="#0f172a" font-size="15">Use open-source for sovereign inference &amp; async plumbing; use OutSystems ODC to govern code, permissions, and human sign-off.</text>
+</svg>

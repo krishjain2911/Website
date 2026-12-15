@@ -1,0 +1,59 @@
+---
+import type { CalloutBlock } from '../../../lib/articleSchema';
+import { sanitizeInlineHtml } from '../../../lib/sanitizeInlineHtml';
+
+interface Props {
+  block: CalloutBlock;
+}
+
+const { block } = Astro.props;
+const safeHtml = sanitizeInlineHtml(block.html);
+---
+
+<aside class="ab-callout card-mastercard" aria-label={block.title}>
+  <div class="ab-callout-title">{block.title}</div>
+  <p class="ab-callout-body" set:html={safeHtml} />
+</aside>
+
+<style>
+  .ab-callout {
+    max-width: 740px;
+    margin: 1.75rem 0 2.25rem;
+    padding: 1.45rem 1.65rem;
+    background: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    border-left: 4px solid var(--pb-accent, #F7941D);
+    border-radius: 0 20px 20px 0;
+    box-shadow: var(--pb-shadow, var(--shadow-subtle));
+  }
+
+  .ab-callout-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--pb-accent-lo, #B86200);
+    margin-bottom: 0.55rem;
+  }
+
+  :global(html[data-theme="dark"]) .ab-callout-title {
+    color: var(--pb-accent, #F7941D);
+  }
+
+  .ab-callout-body {
+    margin: 0;
+    font-size: var(--fs-body, 1.03rem);
+    line-height: 1.7;
+    color: var(--pb-text-2, var(--color-text-secondary));
+  }
+
+  .ab-callout-body :global(strong) {
+    color: var(--pb-text, var(--color-text-primary));
+    font-weight: 700;
+  }
+
+  .ab-callout-body :global(a) {
+    color: var(--pb-blue, var(--brand-blue-text, #1E4B8F));
+    text-decoration: underline;
+  }
+</style>

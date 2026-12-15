@@ -1,4 +1,5 @@
 import { defineCollection, z } from 'astro:content';
+import { articleSchema } from '../lib/articleSchema';
 
 export const mediaItemSchema = z.object({
   type: z.enum(['image', 'video', 'gif', 'embed']),
@@ -258,6 +259,12 @@ const products = defineCollection({
   }).passthrough()
 });
 
+const articles = defineCollection({
+  type: 'data',
+  schema: articleSchema
+});
+
 export const collections = {
-  products
+  products,
+  articles
 };

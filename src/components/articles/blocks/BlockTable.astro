@@ -1,0 +1,129 @@
+---
+import type { TableBlock } from '../../../lib/articleSchema';
+import { sanitizeInlineHtml } from '../../../lib/sanitizeInlineHtml';
+
+interface Props {
+  block: TableBlock;
+}
+
+const { block } = Astro.props;
+const badgeByColumn = new Map(
+  (block.badges ?? []).map((b) => [b.column, b])
+);
+---
+
+<div class="ab-table-wrap card-mastercard">
+  <table class="ab-table">
+    <thead>
+      <tr>
+        {block.headers.map((header, idx) => {
+          const badge = badgeByColumn.get(idx);
+          return (
+            <th scope="col">
+              <span class="ab-th-label">{header}</span>
+              {badge && (
+                <span class={`ab-table-badge ab-table-badge--${badge.tone}`}>
+                  {badge.label}
+                </span>
+              )}
+            </th>
+          );
+        })}
+      </tr>
+    </thead>
+    <tbody>
+      {block.rows.map((row) => (
+        <tr>
+          {row.map((cell) => (
+            <td set:html={sanitizeInlineHtml(cell)} />
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .ab-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 1.75rem 0 2.25rem;
+    border: 1px solid var(--pb-line, var(--color-border));
+    border-radius: 18px;
+    background: var(--pb-tile, var(--color-surface));
+    box-shadow: var(--pb-shadow, var(--shadow-subtle));
+  }
+
+  .ab-table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.9375rem;
+  }
+
+  .ab-table th {
+    background: var(--pb-board, var(--color-surface-alt));
+    color: var(--pb-text, var(--color-text-primary));
+    font-weight: 700;
+    padding: 0.95rem 1.1rem;
+    border-bottom: 2px solid var(--pb-line, var(--color-border));
+    vertical-align: bottom;
+    white-space: nowrap;
+  }
+
+  .ab-th-label {
+    display: block;
+  }
+
+  .ab-table-badge {
+    display: inline-block;
+    margin-top: 0.35rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .ab-table-badge--blue {
+    background: var(--pb-blue-wash, rgba(30, 75, 143, 0.1));
+    color: var(--pb-blue, #1E4B8F);
+  }
+
+  .ab-table-badge--accent {
+    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.14));
+    color: var(--pb-accent-lo, #B86200);
+  }
+
+  :global(html[data-theme="dark"]) .ab-table-badge--accent {
+    color: var(--pb-accent-hi, #FFAE4A);
+  }
+
+  .ab-table td {
+    padding: 0.95rem 1.1rem;
+    border-bottom: 1px solid var(--pb-line, var(--color-border));
+    vertical-align: top;
+    line-height: 1.58;
+    color: var(--pb-text-2, var(--color-text-secondary));
+  }
+
+  .ab-table td :global(strong) {
+    color: var(--pb-text, var(--color-text-primary));
+    font-weight: 700;
+  }
+
+  .ab-table td :global(a) {
+    color: var(--pb-blue, var(--brand-blue-text, #1E4B8F));
+    text-decoration: underline;
+  }
+
+  .ab-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .ab-table tbody tr:hover td {
+    background: var(--pb-blue-wash, rgba(30, 75, 143, 0.035));
+  }
+</style>

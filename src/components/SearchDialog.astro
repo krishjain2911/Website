@@ -1,5 +1,8 @@
 ---
 import Icon from './Icon.astro';
+import { listArticles } from '../lib/articles';
+
+const publishedArticles = await listArticles();
 
 // Pre-indexed items for instant search
 const searchIndex = [
@@ -98,7 +101,23 @@ const searchIndex = [
     category: 'Contact',
     badgeClass: 'badge-accent',
     tags: ['contact', 'email', 'mumbai', 'mulund', 'office', 'architects', 'consult']
-  }
+  },
+  {
+    title: 'Articles – PEG Board',
+    subtitle: 'Architectural breakdowns, TCO analysis, and enterprise AI perspectives',
+    href: '/peg-board/articles',
+    category: 'Articles',
+    badgeClass: 'badge-engineer',
+    tags: ['articles', 'blog', 'peg board', 'architecture', 'outsystems', 'ai']
+  },
+  ...publishedArticles.map((article) => ({
+    title: article.title,
+    subtitle: article.subtitle,
+    href: `/peg-board/articles/${article.slug}`,
+    category: 'Article',
+    badgeClass: 'badge-engineer',
+    tags: [...article.tags, article.kicker.toLowerCase(), 'article', 'peg board']
+  }))
 ];
 ---
 

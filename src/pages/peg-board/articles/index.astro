@@ -1,0 +1,334 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Nav from '../../../components/Nav.astro';
+import Footer from '../../../components/Footer.astro';
+import Icon from '../../../components/Icon.astro';
+import AuthorAvatar from '../../../components/articles/AuthorAvatar.astro';
+import { formatArticleDate, listArticles } from '../../../lib/articles';
+import '../../../styles/pegboard-tokens.css';
+
+const articles = await listArticles();
+const title = 'Articles | PEG Board | Round Hole Square Peg (RHSP)';
+const description =
+  'Architectural notes, enterprise AI analysis, and technical comparisons from Round Hole Square Peg (RHSP).';
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  breadcrumbs={[
+    { name: 'Home', item: '/' },
+    { name: 'PEG Board', item: '/peg-board' },
+    { name: 'Articles', item: '/peg-board/articles' },
+  ]}
+>
+  <Nav />
+
+  <main id="main-content" class="pegboard-page articles-index-main">
+    <div class="container articles-index-container">
+      <a href="/peg-board" class="back-link">
+        <Icon name="arrow-left" size={14} />
+        <span>Back to the board</span>
+      </a>
+
+      <header class="articles-hero" style="view-transition-name: tile-articles;">
+        <span class="eyebrow">ARTICLES</span>
+        <h1 class="articles-heading">Field notes on enterprise engineering.</h1>
+        <p class="articles-lead">
+          Architectural breakdowns, total cost models, and practical perspectives across OutSystems, MERN, and sovereign enterprise AI.
+        </p>
+      </header>
+
+      {articles.length === 0 ? (
+        <div class="articles-empty card-mastercard">
+          <p class="articles-empty-text">No published articles yet. Check back soon.</p>
+          <a href="/peg-board" class="btn btn-secondary">Return to PEG Board</a>
+        </div>
+      ) : (
+        <div class="articles-grid">
+          {articles.map((article) => (
+            <article class="article-card card-mastercard">
+              <a href={`/peg-board/articles/${article.slug}`} class="article-card-link">
+                <div class="article-card-top">
+                  <span class="article-kicker-badge">{article.kicker}</span>
+                  <span class="article-read-meta">
+                    <time datetime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
+                    <span aria-hidden="true"> · </span>
+                    <span>{article.readTimeMin} min read</span>
+                  </span>
+                </div>
+
+                <h2 class="article-card-title">{article.title}</h2>
+                <p class="article-card-subtitle">{article.subtitle}</p>
+
+                {article.tags.length > 0 && (
+                  <ul class="article-tags-list" aria-label="Topics">
+                    {article.tags.map((tag) => (
+                      <li class="article-tag-chip">{tag}</li>
+                    ))}
+                  </ul>
+                )}
+
+                <div class="article-card-footer">
+                  <div class="article-author-mini">
+                    <AuthorAvatar name={article.author.name} avatar={article.author.avatar} />
+                    <div class="article-author-mini-text">
+                      <span class="article-author-mini-name">{article.author.name}</span>
+                      <span class="article-author-mini-role">{article.author.role}</span>
+                    </div>
+                  </div>
+
+                  <span class="article-read-cta">
+                    <span>Read article</span>
+                    <Icon name="arrow-right" size={15} />
+                  </span>
+                </div>
+              </a>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  @view-transition {
+    navigation: auto;
+  }
+
+  .articles-index-main {
+    min-height: calc(100vh - 120px);
+    padding-top: calc(72px + 2.5rem);
+    padding-bottom: 5rem;
+    background-color: var(--pb-page, #F7F7F8);
+    transition: background-color 0.25s ease;
+  }
+
+  .articles-index-container {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    text-decoration: none;
+    margin-bottom: 1.75rem;
+    transition: color 0.15s ease;
+  }
+
+  .back-link:hover {
+    color: var(--pb-accent, #F7941D);
+  }
+
+  .back-link:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .articles-hero {
+    margin-bottom: 2.5rem;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--pb-accent, #F7941D);
+    text-transform: uppercase;
+  }
+
+  .articles-heading {
+    font-size: clamp(2rem, 3.4vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin: 0.45rem 0 0.85rem;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .articles-lead {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    max-width: 64ch;
+    margin: 0;
+  }
+
+  .articles-empty {
+    padding: 2.5rem;
+    border-radius: 20px;
+    background: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .articles-empty-text {
+    margin: 0;
+    color: var(--pb-text-2, var(--color-text-secondary));
+  }
+
+  .articles-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .article-card {
+    background: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    border-top: 3px solid var(--pb-accent, #F7941D);
+    border-radius: 22px;
+    box-shadow: var(--pb-shadow, var(--shadow-subtle));
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .article-card:hover {
+    border-color: var(--pb-accent, #F7941D);
+    box-shadow: var(--pb-shadow-hover, var(--shadow-card-hover));
+    transform: translateY(-2px);
+  }
+
+  .article-card-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    padding: clamp(1.35rem, 3vw, 2rem);
+    text-decoration: none;
+    color: inherit;
+    border-radius: 22px;
+  }
+
+  .article-card-link:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .article-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .article-kicker-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.14));
+    border: 1px solid rgba(247, 148, 29, 0.35);
+    color: var(--pb-accent-lo, #B86200);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  :global(html[data-theme="dark"]) .article-kicker-badge {
+    color: var(--pb-accent-hi, #FFAE4A);
+  }
+
+  .article-read-meta {
+    font-size: 0.825rem;
+    font-weight: 600;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  .article-card-title {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.24;
+    letter-spacing: -0.015em;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .article-card-subtitle {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    max-width: 72ch;
+  }
+
+  .article-tags-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .article-tag-chip {
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    background: var(--pb-blue-wash, rgba(30, 75, 143, 0.08));
+    color: var(--pb-blue, #1E4B8F);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .article-card-footer {
+    margin-top: 0.35rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .article-author-mini {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .article-author-mini-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .article-author-mini-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .article-author-mini-role {
+    font-size: 0.8rem;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  .article-read-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--pb-accent-lo, #B86200);
+  }
+
+  :global(html[data-theme="dark"]) .article-read-cta {
+    color: var(--pb-accent, #F7941D);
+  }
+</style>

@@ -1,0 +1,42 @@
+---
+import type { ParagraphBlock } from '../../../lib/articleSchema';
+import { sanitizeInlineHtml } from '../../../lib/sanitizeInlineHtml';
+
+interface Props {
+  block: ParagraphBlock;
+}
+
+const { block } = Astro.props;
+const safeHtml = sanitizeInlineHtml(block.html);
+---
+
+<p class="ab-paragraph" set:html={safeHtml} />
+
+<style>
+  .ab-paragraph {
+    max-width: 740px;
+    margin: 0 0 1.25rem;
+    font-size: var(--fs-body, 1.0625rem);
+    line-height: 1.72;
+    color: var(--pb-text-2, var(--color-text-secondary));
+  }
+
+  .ab-paragraph :global(strong) {
+    color: var(--pb-text, var(--color-text-primary));
+    font-weight: 700;
+  }
+
+  .ab-paragraph :global(em) {
+    font-style: italic;
+  }
+
+  .ab-paragraph :global(a) {
+    color: var(--pb-blue, var(--brand-blue-text, #1E4B8F));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ab-paragraph :global(a:hover) {
+    color: var(--pb-accent, #F7941D);
+  }
+</style>

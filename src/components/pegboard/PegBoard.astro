@@ -7,6 +7,9 @@ import AdapterWidget from './AdapterWidget.astro';
 import WorkloadEngine from '../playground/WorkloadEngine.astro';
 import BlueprintExplorer from '../playground/BlueprintExplorer.astro';
 import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
+import { listArticles } from '../../lib/articles';
+
+const publishedArticles = await listArticles();
 ---
 
 <div class="peg-board-component" id="peg-board-root">
@@ -86,6 +89,7 @@ import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
         <div class="board-zone-chips" role="tablist" aria-label="Zone filter">
           <button type="button" class="zone-filter-chip is-active" data-zone-filter="all" data-track="peg_zone_open" data-track-zone="all">All</button>
           <button type="button" class="zone-filter-chip" data-zone-filter="solutions" data-track="peg_zone_open" data-track-zone="solutions">Solutions</button>
+          <button type="button" class="zone-filter-chip" data-zone-filter="articles" data-track="peg_zone_open" data-track-zone="articles">Articles</button>
           <button type="button" class="zone-filter-chip" data-zone-filter="case-studies" data-track="peg_zone_open" data-track-zone="case-studies">Case studies</button>
           <button type="button" class="zone-filter-chip" data-zone-filter="playground" data-track="peg_zone_open" data-track-zone="playground">Playground</button>
           <button type="button" class="zone-filter-chip" data-zone-filter="events" data-track="peg_zone_open" data-track-zone="events">Events</button>
@@ -154,7 +158,9 @@ import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
                 <span>{zone.label}</span>
               </span>
               <span class="zone-count-chip">
-                {zoneTiles.length} {zone.id === 'solutions' ? 'solutions' : zone.id === 'case-studies' ? 'case studies' : zone.id === 'events' ? (zoneTiles.length === 1 ? 'event' : 'events') : 'tools'}
+                {zone.id === 'articles'
+                  ? `${publishedArticles.length} ${publishedArticles.length === 1 ? 'article' : 'articles'}`
+                  : `${zoneTiles.length} ${zone.id === 'solutions' ? 'solutions' : zone.id === 'case-studies' ? 'case studies' : zone.id === 'events' ? (zoneTiles.length === 1 ? 'event' : 'events') : 'tools'}`}
               </span>
               <span class="zone-reorder-hint" aria-hidden="true">
                 Drag or Alt+arrows to reorder
@@ -241,6 +247,7 @@ import { zones, tiles, ZONE_ORDER, FEATURES } from '../../data/pegBoard';
   function getTileTypeChip(tile: (typeof tiles)[number]): string {
     if (tile.tag === 'Comparison') return 'Comparison';
     if (tile.zoneId === 'solutions') return 'Solution';
+    if (tile.zoneId === 'articles') return 'Article';
     if (tile.zoneId === 'case-studies') return 'Case study';
     if (tile.zoneId === 'playground') return 'Playground';
     if (tile.zoneId === 'events') return 'Event';

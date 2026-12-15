@@ -1,0 +1,49 @@
+---
+import type { QuoteBlock } from '../../../lib/articleSchema';
+import { sanitizeInlineHtml } from '../../../lib/sanitizeInlineHtml';
+
+interface Props {
+  block: QuoteBlock;
+}
+
+const { block } = Astro.props;
+const safeHtml = sanitizeInlineHtml(block.html);
+---
+
+<blockquote class="ab-quote">
+  <p class="ab-quote-text" set:html={safeHtml} />
+</blockquote>
+
+<style>
+  .ab-quote {
+    max-width: 740px;
+    margin: 2rem 0;
+    padding: 1.4rem 1.65rem;
+    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.1));
+    border: 1px solid rgba(247, 148, 29, 0.25);
+    border-left: 4px solid var(--pb-accent, #F7941D);
+    border-radius: 0 18px 18px 0;
+  }
+
+  .ab-quote-text {
+    margin: 0;
+    font-size: clamp(1.0625rem, 1.5vw, 1.15rem);
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--pb-text, var(--color-text-primary));
+  }
+
+  .ab-quote-text :global(em) {
+    font-style: italic;
+    color: var(--pb-accent-lo, #B86200);
+  }
+
+  :global(html[data-theme="dark"]) .ab-quote-text :global(em) {
+    color: var(--pb-accent-hi, #FFAE4A);
+  }
+
+  .ab-quote-text :global(a) {
+    color: var(--pb-blue, var(--brand-blue-text, #1E4B8F));
+    text-decoration: underline;
+  }
+</style>

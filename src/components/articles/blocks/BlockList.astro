@@ -1,0 +1,67 @@
+---
+import type { ListBlock } from '../../../lib/articleSchema';
+import { sanitizeInlineHtml } from '../../../lib/sanitizeInlineHtml';
+
+interface Props {
+  block: ListBlock;
+}
+
+const { block } = Astro.props;
+const safeItems = block.items.map((item) => sanitizeInlineHtml(item));
+---
+
+{block.ordered ? (
+  <ol class="ab-list ab-list--ordered">
+    {safeItems.map((html) => (
+      <li class="ab-list-item" set:html={html} />
+    ))}
+  </ol>
+) : (
+  <ul class="ab-list ab-list--unordered">
+    {safeItems.map((html) => (
+      <li class="ab-list-item" set:html={html} />
+    ))}
+  </ul>
+)}
+
+<style>
+  .ab-list {
+    max-width: 740px;
+    margin: 0 0 1.5rem;
+    padding-left: 1.4rem;
+    color: var(--pb-text-2, var(--color-text-secondary));
+  }
+
+  .ab-list--unordered {
+    list-style: disc;
+  }
+
+  .ab-list--ordered {
+    list-style: decimal;
+  }
+
+  .ab-list-item {
+    margin-bottom: 0.7rem;
+    font-size: var(--fs-body, 1.0625rem);
+    line-height: 1.7;
+  }
+
+  .ab-list-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .ab-list-item :global(strong) {
+    color: var(--pb-text, var(--color-text-primary));
+    font-weight: 700;
+  }
+
+  .ab-list-item :global(a) {
+    color: var(--pb-blue, var(--brand-blue-text, #1E4B8F));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ab-list-item :global(a:hover) {
+    color: var(--pb-accent, #F7941D);
+  }
+</style>

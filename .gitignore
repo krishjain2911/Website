@@ -17,3 +17,4 @@ local-notes/
 
 # Raw media source assets (backed up externally, not committed)
 media-src/
+content-src/

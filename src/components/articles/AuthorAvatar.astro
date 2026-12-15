@@ -1,0 +1,62 @@
+---
+import { getAuthorInitials } from '../../lib/articles';
+
+interface Props {
+  name: string;
+  avatar?: string;
+}
+
+const { name, avatar } = Astro.props;
+const initials = getAuthorInitials(name);
+---
+
+<span class="author-avatar-wrap" aria-hidden="true">
+  <span class="author-avatar-initials">{initials}</span>
+  {avatar && (
+    <img
+      src={avatar}
+      alt={name}
+      width="44"
+      height="44"
+      class="author-avatar-img"
+      loading="lazy"
+      decoding="async"
+      onerror="this.remove()"
+    />
+  )}
+</span>
+
+<style>
+  .author-avatar-wrap {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--rhsp-navy, #1E4B8F);
+    border: 2px solid rgba(247, 148, 29, 0.45);
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    user-select: none;
+  }
+
+  .author-avatar-initials {
+    line-height: 1;
+  }
+
+  .author-avatar-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+</style>

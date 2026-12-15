@@ -7,6 +7,7 @@ interface Props {
   title?: string;
   description?: string;
   ogImage?: string;
+  ogType?: 'website' | 'article';
   noindex?: boolean;
   breadcrumbs?: Array<{ name: string; item: string }>;
 }
@@ -15,6 +16,7 @@ const {
   title = `${siteConfig.name} - ${siteConfig.tagline}`,
   description = siteConfig.description,
   ogImage = siteConfig.ogDefault,
+  ogType = 'website',
   noindex = false,
   breadcrumbs
 } = Astro.props;
@@ -178,7 +180,7 @@ const orgSchema = {
     </script>
 
     <!-- Open Graph / Social Meta -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

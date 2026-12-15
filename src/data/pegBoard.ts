@@ -12,7 +12,7 @@ export const FEATURES = {
   workloadEngine: false // Disabled from PEG Board; set true to re-enable
 };
 
-export const ZONE_ORDER = ['solutions', 'case-studies', 'playground', 'events'] as const;
+export const ZONE_ORDER = ['solutions', 'articles', 'case-studies', 'playground', 'events'] as const;
 export type ZoneId = (typeof ZONE_ORDER)[number];
 
 export interface BoardZone {
@@ -184,6 +184,12 @@ export const zones: BoardZone[] = [
     accentClass: 'zone-orange'
   },
   {
+    id: 'articles',
+    label: 'Articles',
+    accentColor: '#1E4B8F', // blue (lightened to #5B8FE0 in dark mode)
+    accentClass: 'zone-blue'
+  },
+  {
     id: 'case-studies',
     label: 'Case studies',
     accentColor: '#1E4B8F', // blue (lightened to #5B8FE0 in dark mode)
@@ -276,7 +282,20 @@ export const tiles: BoardTileItem[] = [
     pegColor: '#EE4B2B'
   },
 
-  // Zone 2: Case studies (1 tile)
+  // Zone 2: Articles (links to /peg-board/articles index)
+  {
+    slug: 'articles',
+    zoneId: 'articles',
+    title: 'Articles',
+    description: 'Architectural breakdowns, TCO analysis, and enterprise AI perspectives.',
+    tag: 'Articles',
+    href: '/peg-board/articles',
+    iconName: 'file-text',
+    pegColor: '#F7941D',
+    searchTerms: 'articles blog enterprise architecture outsystems agentic coding tco sovereign ai'
+  },
+
+  // Zone 3: Case studies (1 tile)
   {
     slug: 'case-studies',
     zoneId: 'case-studies',
