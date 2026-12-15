@@ -9,7 +9,7 @@ export const FEATURES = {
   quickTake: true,
   emptySlots: true,
   adapterMoment: true,
-  workloadEngine: false // Disabled from PEG Board; set true to re-enable
+  workloadEngine: true
 };
 
 export const ZONE_ORDER = ['solutions', 'articles', 'case-studies', 'playground', 'events'] as const;
@@ -279,6 +279,46 @@ export const tiles: BoardTileItem[] = [
     tag: 'Solution',
     href: '/solutions/whatsapp-journeys',
     iconName: 'message-square',
+    pegColor: '#EE4B2B'
+  },
+  {
+    slug: 'enquiry-to-quotation',
+    zoneId: 'solutions',
+    title: 'E2Q – Intelligent Enquiry Triage and Automation',
+    description: 'Reads every customer enquiry, matches your products and prices, and drafts the quotation.',
+    tag: 'Solution',
+    href: '/solutions/enquiry-to-quotation',
+    iconName: 'zap',
+    pegColor: '#EE4B2B'
+  },
+  {
+    slug: 'dispatch-operations-management',
+    zoneId: 'solutions',
+    title: 'Dispatch Operations Management',
+    description: 'End-to-end dispatch control, from invoice export to proof of delivery.',
+    tag: 'Solution',
+    href: '/solutions/dispatch-operations-management',
+    iconName: 'compass',
+    pegColor: '#EE4B2B'
+  },
+  {
+    slug: 'first-minute-lineup',
+    zoneId: 'solutions',
+    title: 'First Minute Line-up',
+    description: '60-Second Shift Readiness — Real-time shift headcount, absenteeism tracking, AI auto-routing, and critical manning flags.',
+    tag: 'Solution',
+    href: '/solutions/first-minute-lineup',
+    iconName: 'users',
+    pegColor: '#EE4B2B'
+  },
+  {
+    slug: 'smart-dock',
+    zoneId: 'solutions',
+    title: 'Smart Dock – RM Intake',
+    description: 'Zero Manual MTC & GRN Delays — Dockside mobile capture with AI tagging, SAP GRN entry, and 3-way matching.',
+    tag: 'Solution',
+    href: '/solutions/smart-dock',
+    iconName: 'layers',
     pegColor: '#EE4B2B'
   },
 
