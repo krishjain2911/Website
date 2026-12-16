@@ -4,7 +4,6 @@ shortTitle: "DMS"
 code: "05 / DOCUMENTS"
 order: 5
 pillar: "Engineer"
-imageKey: "product-dms"
 focus: "center"
 badge: "Low-code (OutSystems)"
 badges:
@@ -19,12 +18,6 @@ outcomes:
     label: "Audit traceability"
   - value: "Instant"
     label: "Document retrieval"
-hero:
-  type: "image"
-  src: "/media/projects/dms/hero.webp"
-  alt: "Document Management System intake and classification console"
-  caption: ""
-  frame: "browser"
 phases:
   problem:
     tagline: "Lost in the archive."

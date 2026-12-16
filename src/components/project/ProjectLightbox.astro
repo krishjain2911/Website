@@ -12,30 +12,45 @@ import Icon from '../Icon.astro';
 >
   <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
 
-  <div class="lightbox-dialog" role="document">
-    <div class="lightbox-toolbar">
+  <header class="lightbox-topbar">
+    <p class="lightbox-caption-text" id="lightbox-caption-text"></p>
+    <div class="lightbox-top-actions">
       <span class="lightbox-counter" id="lightbox-counter">1 / 1</span>
-      <button type="button" class="lightbox-close-btn" id="lightbox-close-btn" aria-label="Close media viewer">
-        <Icon name="x" size={20} />
+      <button
+        type="button"
+        class="lightbox-close-btn"
+        id="lightbox-close-btn"
+        aria-label="Close media viewer"
+      >
+        <Icon name="x" size={16} />
+        <span>Close</span>
       </button>
     </div>
+  </header>
 
-    <div class="lightbox-content-area" id="lightbox-content-area">
+  <div class="lightbox-stage" id="lightbox-content-area">
+    <button
+      type="button"
+      class="lightbox-nav-btn btn-prev"
+      id="lightbox-prev-btn"
+      aria-label="Previous item"
+    >
+      <Icon name="chevron-left" size={20} />
+    </button>
+
+    <div class="lightbox-card" id="lightbox-card">
       <img id="lightbox-img" class="lightbox-media-el" src="" alt="" style="display: none;" />
-      <video id="lightbox-video" class="lightbox-media-el" src="" controls playsinline style="display: none;"></video>
+      <video id="lightbox-video" class="lightbox-media-el" src="" controls muted loop playsinline style="display: none;"></video>
     </div>
 
-    <div class="lightbox-footer">
-      <button type="button" class="lightbox-nav-btn btn-prev" id="lightbox-prev-btn" aria-label="Previous item">
-        <Icon name="chevron-left" size={20} />
-      </button>
-      <div class="lightbox-caption-box">
-        <p class="lightbox-caption-text" id="lightbox-caption-text"></p>
-      </div>
-      <button type="button" class="lightbox-nav-btn btn-next" id="lightbox-next-btn" aria-label="Next item">
-        <Icon name="chevron-right" size={20} />
-      </button>
-    </div>
+    <button
+      type="button"
+      class="lightbox-nav-btn btn-next"
+      id="lightbox-next-btn"
+      aria-label="Next item"
+    >
+      <Icon name="chevron-right" size={20} />
+    </button>
   </div>
 </div>
 
@@ -45,237 +60,467 @@ import Icon from '../Icon.astro';
     inset: 0;
     z-index: 1000;
     display: none;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
     opacity: 0;
-    transition: opacity 0.25s ease;
+    transition: opacity 200ms ease;
   }
 
   .project-lightbox-modal.is-open {
-    display: flex;
     opacity: 1;
   }
 
   .lightbox-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(10, 15, 25, 0.88);
-    backdrop-filter: blur(10px);
+    background: rgba(10, 12, 16, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 
-  .lightbox-dialog {
+  .lightbox-topbar {
     position: relative;
-    z-index: 2;
-    width: 92%;
-    max-width: 1000px;
-    max-height: 90vh;
-    display: flex;
-    flex-direction: column;
-    background: #0D121D;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: var(--radius-lg, 12px);
-    overflow: hidden;
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
-  }
-
-  .lightbox-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 1.25rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    color: #FFFFFF;
-  }
-
-  .lightbox-counter {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.6);
-  }
-
-  .lightbox-close-btn {
-    background: transparent;
-    border: none;
-    color: #FFFFFF;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.35rem;
-    border-radius: 50%;
-    transition: background 0.2s ease;
-  }
-
-  .lightbox-close-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  .lightbox-content-area {
-    position: relative;
+    z-index: 3;
     width: 100%;
-    min-height: 320px;
-    max-height: calc(85vh - 120px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #05080E;
-    overflow: hidden;
-  }
-
-  .lightbox-media-el {
-    max-width: 100%;
-    max-height: calc(85vh - 120px);
-    object-fit: contain;
-  }
-
-  .lightbox-footer {
+    height: 56px;
+    padding: 0 1rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.85rem 1.25rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    background: #0D121D;
-  }
-
-  .lightbox-nav-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.15);
     color: #FFFFFF;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .lightbox-nav-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-  }
-
-  .lightbox-caption-box {
-    flex-grow: 1;
-    text-align: center;
+    flex-shrink: 0;
   }
 
   .lightbox-caption-text {
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.85);
+    flex: 1;
+    min-width: 0;
     margin: 0;
-    line-height: 1.4;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #F7F7F8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lightbox-top-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  .lightbox-counter {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.78);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lightbox-close-btn {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .lightbox-close-btn:hover,
+  .lightbox-nav-btn:hover {
+    background: #F7941D;
+    border-color: #F7941D;
+    color: #14110F;
+  }
+
+  .lightbox-close-btn:focus-visible,
+  .lightbox-nav-btn:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 2px;
+  }
+
+  .lightbox-stage {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .lightbox-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: calc(94vw + 20px);
+    max-height: calc(100vh - 120px);
+    transform: scale(0.96);
+    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .project-lightbox-modal.is-open .lightbox-card {
+    transform: scale(1);
+  }
+
+  .lightbox-media-el {
+    max-width: 94vw;
+    max-height: calc(100vh - 140px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .lightbox-nav-btn {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    background: rgba(18, 20, 26, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-prev {
+    left: 16px;
+  }
+
+  .btn-next {
+    right: 16px;
+  }
+
+  .lightbox-nav-btn[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 639px) {
+    .btn-prev {
+      left: 8px;
+    }
+
+    .btn-next {
+      right: 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-lightbox-modal,
+    .lightbox-card,
+    .lightbox-close-btn,
+    .lightbox-nav-btn {
+      transition: none;
+    }
+
+    .lightbox-card {
+      transform: none;
+    }
   }
 </style>
 
 <script>
+  interface LightboxMediaItem {
+    src: string;
+    alt: string;
+    caption: string;
+    type: 'image' | 'video';
+  }
+
+  let lightboxAbortController: AbortController | null = null;
+
   function initLightbox() {
+    lightboxAbortController?.abort();
+    const controller = new AbortController();
+    lightboxAbortController = controller;
+    const { signal } = controller;
+
     const modal = document.getElementById('project-lightbox');
     const backdrop = document.getElementById('lightbox-backdrop');
-    const closeBtn = document.getElementById('lightbox-close-btn');
-    const prevBtn = document.getElementById('lightbox-prev-btn');
-    const nextBtn = document.getElementById('lightbox-next-btn');
-    const imgEl = document.getElementById('lightbox-img') as HTMLImageElement;
-    const videoEl = document.getElementById('lightbox-video') as HTMLVideoElement;
+    const closeBtn = document.getElementById('lightbox-close-btn') as HTMLButtonElement | null;
+    const prevBtn = document.getElementById('lightbox-prev-btn') as HTMLButtonElement | null;
+    const nextBtn = document.getElementById('lightbox-next-btn') as HTMLButtonElement | null;
+    const contentArea = document.getElementById('lightbox-content-area');
+    const imgEl = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    const videoEl = document.getElementById('lightbox-video') as HTMLVideoElement | null;
     const captionEl = document.getElementById('lightbox-caption-text');
     const counterEl = document.getElementById('lightbox-counter');
 
     if (!modal) return;
 
-    let items: HTMLElement[] = [];
+    const triggerElements = Array.from(document.querySelectorAll<HTMLElement>('.lightbox-trigger'));
+    let activeItems: LightboxMediaItem[] = [];
     let currentIndex = 0;
     let lastFocusedElement: HTMLElement | null = null;
+    let closeTimer: number | null = null;
+    let prevBodyOverflow = '';
 
-    function refreshTriggers() {
-      items = Array.from(document.querySelectorAll<HTMLElement>('.lightbox-trigger'));
+    function getItemsFromTriggers(): LightboxMediaItem[] {
+      return triggerElements.map((target) => ({
+        src: target.getAttribute('data-lightbox-src') || '',
+        type: (target.getAttribute('data-lightbox-type') || 'image') as 'image' | 'video',
+        alt: target.getAttribute('data-lightbox-alt') || '',
+        caption: target.getAttribute('data-lightbox-caption') || target.getAttribute('data-lightbox-alt') || '',
+      }));
     }
 
-    function openLightbox(index: number) {
-      if (!modal || index < 0 || index >= items.length) return;
-      lastFocusedElement = document.activeElement as HTMLElement;
-      currentIndex = index;
-      const target = items[currentIndex];
+    function renderActiveItem() {
+      const item = activeItems[currentIndex];
+      if (!item) return;
 
-      const src = target.getAttribute('data-lightbox-src') || '';
-      const type = target.getAttribute('data-lightbox-type') || 'image';
-      const caption = target.getAttribute('data-lightbox-caption') || target.getAttribute('data-lightbox-alt') || '';
-      const alt = target.getAttribute('data-lightbox-alt') || '';
-
-      if (type === 'video') {
-        if (imgEl) imgEl.style.display = 'none';
+      if (item.type === 'video') {
+        if (imgEl) {
+          imgEl.style.display = 'none';
+          imgEl.src = '';
+        }
         if (videoEl) {
           videoEl.style.display = 'block';
-          videoEl.src = src;
+          videoEl.muted = true;
+          videoEl.loop = true;
+          videoEl.src = item.src;
           videoEl.play().catch(() => {});
         }
       } else {
         if (videoEl) {
           videoEl.pause();
           videoEl.style.display = 'none';
+          videoEl.src = '';
         }
         if (imgEl) {
           imgEl.style.display = 'block';
-          imgEl.src = src;
-          imgEl.alt = alt;
+          imgEl.src = item.src;
+          imgEl.alt = item.alt || item.caption || 'Expanded preview';
         }
       }
 
-      if (captionEl) captionEl.textContent = caption;
-      if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${items.length}`;
+      if (captionEl) captionEl.textContent = item.caption || item.alt || '';
+      if (counterEl) counterEl.textContent = `${currentIndex + 1} / ${activeItems.length}`;
+      const hideNav = activeItems.length <= 1;
+      if (prevBtn) prevBtn.hidden = hideNav;
+      if (nextBtn) nextBtn.hidden = hideNav;
+    }
+
+    function openWithItems(
+      items: LightboxMediaItem[],
+      index: number,
+      returnFocusEl?: HTMLElement | null
+    ) {
+      if (!modal || !items.length || index < 0 || index >= items.length) return;
+      if (closeTimer !== null) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+
+      const wasOpen = modal.classList.contains('is-open');
+      if (!wasOpen) {
+        lastFocusedElement = returnFocusEl || (document.activeElement as HTMLElement | null);
+        prevBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+      }
+
+      activeItems = items;
+      currentIndex = index;
+      renderActiveItem();
 
       modal.style.display = 'flex';
-      requestAnimationFrame(() => modal.classList.add('is-open'));
+      void modal.offsetWidth;
+      modal.classList.add('is-open');
       modal.setAttribute('aria-hidden', 'false');
       closeBtn?.focus();
-      document.body.style.overflow = 'hidden';
     }
 
     function closeLightbox() {
-      if (!modal) return;
+      if (!modal || !modal.classList.contains('is-open')) return;
       modal.classList.remove('is-open');
       modal.setAttribute('aria-hidden', 'true');
       if (videoEl) {
         videoEl.pause();
         videoEl.src = '';
       }
-      setTimeout(() => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      closeTimer = window.setTimeout(() => {
+        closeTimer = null;
         modal.style.display = 'none';
-        document.body.style.overflow = '';
+        document.body.style.overflow = prevBodyOverflow;
         lastFocusedElement?.focus();
-      }, 250);
+        lastFocusedElement = null;
+      }, reduced ? 0 : 200);
     }
 
     function stepLightbox(direction: number) {
-      if (!items.length) return;
-      let nextIdx = (currentIndex + direction + items.length) % items.length;
-      openLightbox(nextIdx);
+      if (activeItems.length <= 1) return;
+      currentIndex = (currentIndex + direction + activeItems.length) % activeItems.length;
+      renderActiveItem();
     }
 
-    // Event listeners
-    refreshTriggers();
-    items.forEach((item, idx) => {
-      item.addEventListener('click', () => openLightbox(idx));
-      item.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openLightbox(idx);
+    triggerElements.forEach((item, idx) => {
+      item.addEventListener(
+        'click',
+        () => openWithItems(getItemsFromTriggers(), idx, item),
+        { signal }
+      );
+      item.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openWithItems(getItemsFromTriggers(), idx, item);
+          }
+        },
+        { signal }
+      );
+    });
+
+    window.addEventListener(
+      'rhsp:open-gallery-lightbox',
+      (e: Event) => {
+        const detail = (e as CustomEvent).detail as {
+          items?: LightboxMediaItem[];
+          index?: number;
+          returnFocusEl?: HTMLElement | null;
+        };
+        if (detail?.items?.length) {
+          openWithItems(detail.items, detail.index ?? 0, detail.returnFocusEl ?? null);
         }
-      });
-    });
+      },
+      { signal }
+    );
 
-    closeBtn?.addEventListener('click', closeLightbox);
-    backdrop?.addEventListener('click', closeLightbox);
-    prevBtn?.addEventListener('click', () => stepLightbox(-1));
-    nextBtn?.addEventListener('click', () => stepLightbox(1));
+    closeBtn?.addEventListener('click', closeLightbox, { signal });
+    backdrop?.addEventListener('click', closeLightbox, { signal });
+    prevBtn?.addEventListener('click', () => stepLightbox(-1), { signal });
+    nextBtn?.addEventListener('click', () => stepLightbox(1), { signal });
 
-    window.addEventListener('keydown', (e) => {
-      if (!modal.classList.contains('is-open')) return;
-      if (e.key === 'Escape') closeLightbox();
-      if (e.key === 'ArrowLeft') stepLightbox(-1);
-      if (e.key === 'ArrowRight') stepLightbox(1);
-    });
+    // Swipe / click outside card inside stage
+    if (contentArea) {
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      let swiping = false;
+      let suppressStageCloseUntil = 0;
+
+      contentArea.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          if (e.target === videoEl) return;
+          if (activeItems.length <= 1) return;
+          swiping = true;
+          swipeStartX = e.clientX;
+          swipeStartY = e.clientY;
+        },
+        { signal }
+      );
+
+      contentArea.addEventListener(
+        'pointerup',
+        (e) => {
+          if (!swiping) return;
+          swiping = false;
+          const dx = e.clientX - swipeStartX;
+          const dy = e.clientY - swipeStartY;
+          if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+            suppressStageCloseUntil = performance.now() + 200;
+            stepLightbox(dx < 0 ? 1 : -1);
+          }
+        },
+        { signal }
+      );
+
+      contentArea.addEventListener(
+        'pointercancel',
+        () => {
+          swiping = false;
+        },
+        { signal }
+      );
+
+      contentArea.addEventListener(
+        'click',
+        (e) => {
+          if (performance.now() < suppressStageCloseUntil) return;
+          if (e.target === contentArea) {
+            closeLightbox();
+          }
+        },
+        { signal }
+      );
+    }
+
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!modal.classList.contains('is-open')) return;
+
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeLightbox();
+          return;
+        }
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepLightbox(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepLightbox(1);
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusables = Array.from(
+            modal.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+            )
+          ).filter((el) => !el.hidden && el.offsetParent !== null);
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement as HTMLElement | null;
+
+          if (e.shiftKey) {
+            if (active === first || !modal.contains(active)) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (active === last || !modal.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      },
+      { signal }
+    );
   }
 
   initLightbox();

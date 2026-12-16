@@ -15,6 +15,19 @@ export const FEATURES = {
 export const ZONE_ORDER = ['solutions', 'articles', 'case-studies', 'playground', 'events'] as const;
 export type ZoneId = (typeof ZONE_ORDER)[number];
 
+export const PINNABLE_ZONES = ['solutions', 'articles', 'events'] as const;
+export type PinnableZoneId = (typeof PINNABLE_ZONES)[number];
+
+export const PINNABLE_ZONE_LABELS: Record<PinnableZoneId, string> = {
+  solutions: 'Solutions',
+  articles: 'Articles',
+  events: 'Events',
+};
+
+export function isPinnableZone(zoneId: string): zoneId is PinnableZoneId {
+  return (PINNABLE_ZONES as readonly string[]).includes(zoneId);
+}
+
 export interface BoardZone {
   id: ZoneId;
   label: string;

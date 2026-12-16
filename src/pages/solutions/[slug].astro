@@ -1,5 +1,8 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import '../../styles/solution-dark.css';
+import '../../styles/solution-stage.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
@@ -94,11 +97,19 @@ const appSchema = {
     "url": "https://roundholesquarepeg.com"
   }
 };
+let cardOgImage: string | undefined;
+for (const ext of ['.png', '.jpg', '.jpeg', '.webp']) {
+  if (fs.existsSync(path.resolve(`public/images/solutions/${product.slug}/card${ext}`))) {
+    cardOgImage = `/images/solutions/${product.slug}/card${ext}`;
+    break;
+  }
+}
 ---
 
 <BaseLayout
   title={pageTitle}
   description={pageDescription}
+  ogImage={cardOgImage}
   breadcrumbs={[
     { name: 'Home', item: '/' },
     { name: 'Solutions', item: '/#solutions' },

@@ -49,6 +49,9 @@ export default defineConfig({
         if (!pollLiveEnabled && pathname === '/events/manufacturing-summit-2026/poll/live') {
           return false;
         }
+        if (pathname.startsWith('/events/') && (pathname.endsWith('/bottlenecks') || pathname.endsWith('/bottlenecks/result'))) {
+          return false;
+        }
         return true;
       },
       serialize: (item) => {

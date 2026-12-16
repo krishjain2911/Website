@@ -1014,6 +1014,39 @@ blockquote {
   }
 }
 
+/* Theme switch: light→dark wipes left→right, dark→light wipes right→left */
+html.theme-switching::view-transition-old(root) {
+  animation: none;
+}
+
+html.theme-switching::view-transition-new(root) {
+  animation: theme-wipe-ltr 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+html.theme-switching.theme-to-light::view-transition-new(root) {
+  animation-name: theme-wipe-rtl;
+}
+
+@keyframes theme-wipe-ltr {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes theme-wipe-rtl {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 /* Global image loading skeleton + brand-orange 24px CSS spinner */
 .rhsp-orange-spinner {
   display: inline-block;
@@ -1029,14 +1062,14 @@ blockquote {
   position: relative;
 }
 
-.img-loading > img,
-.img-loading > picture > img {
+.img-loading>img,
+.img-loading>picture>img {
   opacity: 0;
   transition: opacity 200ms ease;
 }
 
-.img-loading.is-loaded > img,
-.img-loading.is-loaded > picture > img {
+.img-loading.is-loaded>img,
+.img-loading.is-loaded>picture>img {
   opacity: 1;
 }
 
@@ -1044,8 +1077,8 @@ blockquote {
   background: var(--color-surface-alt, #F6F6F4);
 }
 
-.img-loading.is-error > img,
-.img-loading.is-error > picture > img {
+.img-loading.is-error>img,
+.img-loading.is-error>picture>img {
   opacity: 0;
 }
 
@@ -1055,12 +1088,10 @@ blockquote {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgba(20, 20, 24, 0.04) 25%,
-    rgba(20, 20, 24, 0.09) 50%,
-    rgba(20, 20, 24, 0.04) 75%
-  );
+  background: linear-gradient(90deg,
+      rgba(20, 20, 24, 0.04) 25%,
+      rgba(20, 20, 24, 0.09) 50%,
+      rgba(20, 20, 24, 0.04) 75%);
   background-size: 200% 100%;
   animation: rhsp-img-shimmer 1.4s ease-in-out infinite;
 }
@@ -1082,12 +1113,10 @@ blockquote {
 
 :root[data-theme="dark"] .img-loading::before,
 html[data-theme="dark"] .img-loading::before {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.05) 25%,
-    rgba(255, 255, 255, 0.11) 50%,
-    rgba(255, 255, 255, 0.05) 75%
-  );
+  background: linear-gradient(90deg,
+      rgba(255, 255, 255, 0.05) 25%,
+      rgba(255, 255, 255, 0.11) 50%,
+      rgba(255, 255, 255, 0.05) 75%);
   background-size: 200% 100%;
 }
 
@@ -1106,6 +1135,7 @@ html[data-theme="dark"] .img-loading.is-error {
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }
@@ -1118,8 +1148,9 @@ html[data-theme="dark"] .img-loading.is-error {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .img-loading > img,
-  .img-loading > picture > img {
+
+  .img-loading>img,
+  .img-loading>picture>img {
     transition: none;
   }
 

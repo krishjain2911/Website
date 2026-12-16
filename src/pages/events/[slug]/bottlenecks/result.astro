@@ -1,0 +1,1835 @@
+---
+import QRCode from 'qrcode';
+import '../../../../styles/global.css';
+import LogoMark from '../../../../components/brand/LogoMark.astro';
+import ThemeToggle from '../../../../components/ThemeToggle.astro';
+import { siteConfig } from '../../../../config/site';
+import { events, type EventItem } from '../../../../events/config';
+import { BOTTLENECK_OPTIONS } from '../../../../events/bottlenecks';
+import { isPollLiveEnabled } from '../../../../lib/flags';
+
+export function getStaticPaths() {
+  if (!isPollLiveEnabled()) {
+    return [];
+  }
+  return events
+    .filter((event) => event.bottlenecks === true)
+    .map((event) => ({
+      params: { slug: event.slug },
+      props: { event },
+    }));
+}
+
+interface Props {
+  event: EventItem;
+}
+
+const { event } = Astro.props;
+const sheetEndpoint = (
+  import.meta.env.PUBLIC_BOTTLENECK_SHEET_URL ??
+  process.env.PUBLIC_BOTTLENECK_SHEET_URL ??
+  ''
+).trim();
+const liveKey = (
+  import.meta.env.PUBLIC_LIVE_KEY ??
+  process.env.PUBLIC_LIVE_KEY ??
+  ''
+).trim();
+
+const baseOrigin = siteConfig.url.replace(/\/$/, '');
+const qrTargetUrl = `${baseOrigin}/events/${event.slug}/bottlenecks?src=screen`;
+const shortDisplayUrl = `${baseOrigin.replace(/^https?:\/\//, '')}/events/${event.slug}/bottlenecks`;
+
+const qrSvg = await QRCode.toString(qrTargetUrl, {
+  type: 'svg',
+  width: 180,
+  margin: 0,
+  color: {
+    dark: '#000000',
+    light: '#FFFFFF',
+  },
+});
+---
+
+<!doctype html>
+<html lang="en" data-theme="light" data-live-auth={liveKey ? 'pending' : 'granted'}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What Slows the Room Down | {event.shortTitle} | RHSP</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      href="/fonts/raleway-latin-var.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script is:inline>
+      (function () {
+        try {
+          var urlTheme = new URLSearchParams(window.location.search).get('theme');
+          if (urlTheme === 'dark' || urlTheme === 'light') {
+            document.documentElement.setAttribute('data-theme', urlTheme);
+            return;
+          }
+          var stored = localStorage.getItem('rhsp-theme');
+          if (stored === 'dark' || stored === 'light') {
+            document.documentElement.setAttribute('data-theme', stored);
+          } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script is:inline define:vars={{ liveKey }}>
+      (function () {
+        if (!liveKey) {
+          document.documentElement.setAttribute('data-live-auth', 'granted');
+          return;
+        }
+        try {
+          var provided = new URLSearchParams(window.location.search).get('key') || '';
+          document.documentElement.setAttribute(
+            'data-live-auth',
+            provided === liveKey ? 'granted' : 'denied',
+          );
+        } catch {
+          document.documentElement.setAttribute('data-live-auth', 'denied');
+        }
+      })();
+    </script>
+  </head>
+  <body class="bn-result-body">
+    <main class="live-not-found" id="live-not-found">
+      <p>Not found</p>
+    </main>
+
+    <!-- Custom Answer Spotlight Overlay -->
+    <div id="bn-spotlight-backdrop" class="bn-spotlight-backdrop" aria-hidden="true"></div>
+    <div
+      id="bn-spotlight-card"
+      class="bn-spotlight-card"
+      role="status"
+      aria-live="polite"
+      hidden
+    >
+      <span class="bn-spotlight-label">New from the room</span>
+      <blockquote id="bn-spotlight-text" class="bn-spotlight-text"></blockquote>
+    </div>
+
+    <main
+      id="bn-result-stage"
+      class="bn-result-stage"
+      data-endpoint={sheetEndpoint}
+      data-has-key-gate={liveKey ? '1' : '0'}
+    >
+      <div class="bn-result-frame">
+        <!-- Header Bar -->
+        <header class="bn-result-header">
+          <div class="bn-header-left">
+            <a href="/" class="brand-logo-link bn-logo-link" aria-label="Round Hole Square Peg (RHSP)">
+              <LogoMark size="md" showText={true} />
+            </a>
+
+            <div class="bn-title-stack">
+              <div class="bn-title-row">
+                <h1 class="bn-result-title">What slows the room down</h1>
+                <div class="bn-live-meta">
+                  <span class="bn-live-pill">
+                    <span class="bn-live-dot" aria-hidden="true"></span>
+                    <span>LIVE</span>
+                  </span>
+                  <span class="bn-total-count tabular-nums">
+                    <span id="bn-total-num" class="bn-total-num">0</span>
+                    <span id="bn-total-word">responses</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="bn-updated-label">updated <span id="bn-updated-ago">just now</span></span>
+                  </span>
+                  <span id="bn-demo-badge" class="bn-status-chip bn-demo-badge" hidden>DEMO</span>
+                  <span
+                    id="bn-reconnecting-badge"
+                    class="bn-status-chip bn-reconnecting-badge"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                  >
+                    <span class="bn-reconnecting-dot" aria-hidden="true"></span>
+                    <span>reconnecting</span>
+                  </span>
+                </div>
+              </div>
+              <p class="bn-result-question">What slows your floor down the most?</p>
+            </div>
+          </div>
+
+          <div class="bn-header-actions">
+            <span id="bn-esc-hint" class="bn-esc-hint" hidden>Esc to exit</span>
+            <div id="bn-theme-toggle-wrap" class="bn-theme-toggle-wrap">
+              <ThemeToggle />
+            </div>
+            <button
+              type="button"
+              id="bn-fullscreen-btn"
+              class="btn btn-secondary btn-pill-sm bn-util-btn"
+              aria-pressed="false"
+              title="Toggle fullscreen (F)"
+            >
+              <span>Fullscreen</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Main Two-Column Projector Grid (68% Heat Grid / 32% Custom Feed + QR) -->
+        <div class="bn-stage-grid">
+          <section class="heat-panel" aria-label="Common bottleneck frequency heat grid">
+            <div id="bn-heat-grid" class="heat-grid">
+              {BOTTLENECK_OPTIONS.map((opt, idx) => (
+                <article
+                  class="heat-tile"
+                  data-choice-id={opt.id}
+                  data-default-order={idx}
+                  data-heat-zero="true"
+                >
+                  <div class="heat-tile-top">
+                    <span class="heat-rank" data-rank>#{idx + 1}</span>
+                    <div class="heat-stat-group tabular-nums">
+                      <span class="heat-count" data-count>0</span>
+                      <span class="heat-pct" data-pct>—</span>
+                      <span class="heat-fx-layer" data-fx aria-hidden="true"></span>
+                    </div>
+                  </div>
+
+                  <h2 class="heat-text">{opt.text}</h2>
+
+                  <div class="heat-bar-track" aria-hidden="true">
+                    <div class="heat-bar-fill" data-bar style="width: 0%;"></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <aside class="feed-panel" aria-label="Custom floor notes and QR link">
+            <div class="feed-header">
+              <h2 class="feed-title">In their words</h2>
+              <span id="bn-custom-count" class="feed-count tabular-nums">0</span>
+            </div>
+
+            <div class="feed-body">
+              <p id="bn-feed-empty" class="feed-empty">
+                <span class="feed-empty-quote" aria-hidden="true">“</span>
+                <span>Typed answers will appear here</span>
+              </p>
+
+              <ul id="bn-feed-list" class="feed-list" aria-live="polite" hidden></ul>
+            </div>
+
+            <div class="bn-qr-card" aria-label="Scan QR code to submit your bottleneck">
+              <div class="bn-qr-frame" set:html={qrSvg} />
+              <div class="bn-qr-meta">
+                <p class="bn-qr-title">Scan to add yours</p>
+                <p class="bn-qr-url">{shortDisplayUrl}</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      import {
+        BOTTLENECK_OPTIONS,
+        createEmptyBottleneckResults,
+        fetchBottleneckResults,
+        formatRelativeTime,
+        maskProfanity,
+        sanitizeAndCollapseCustom,
+        type BottleneckCustomEntry,
+        type BottleneckResults,
+      } from '../../../../events/bottlenecks';
+
+      const authState = document.documentElement.getAttribute('data-live-auth');
+      if (authState !== 'denied') {
+        const POLL_INTERVAL_MS = 4000;
+        const SPOTLIGHT_HOLD_MS = 3000;
+        const SPOTLIGHT_FLY_MS = 600;
+        const DEFAULT_ORDER = new Map(BOTTLENECK_OPTIONS.map((o, idx) => [o.id, idx]));
+
+        const stage = document.getElementById('bn-result-stage');
+        const gridEl = document.getElementById('bn-heat-grid');
+        const totalNumEl = document.getElementById('bn-total-num');
+        const totalWordEl = document.getElementById('bn-total-word');
+        const updatedAgoEl = document.getElementById('bn-updated-ago');
+        const customCountEl = document.getElementById('bn-custom-count');
+        const feedListEl = document.getElementById('bn-feed-list');
+        const feedEmptyEl = document.getElementById('bn-feed-empty');
+        const demoBadge = document.getElementById('bn-demo-badge');
+        const reconnectingBadge = document.getElementById('bn-reconnecting-badge');
+        const escHintEl = document.getElementById('bn-esc-hint');
+        const themeToggleWrap = document.getElementById('bn-theme-toggle-wrap');
+        const fullscreenBtn = document.getElementById(
+          'bn-fullscreen-btn',
+        ) as HTMLButtonElement | null;
+
+        const spotlightBackdrop = document.getElementById('bn-spotlight-backdrop');
+        const spotlightCard = document.getElementById('bn-spotlight-card');
+        const spotlightTextEl = document.getElementById('bn-spotlight-text');
+
+        const endpoint = (stage?.getAttribute('data-endpoint') ?? '').trim();
+        const isDemo = new URLSearchParams(window.location.search).get('demo') === '1';
+
+        const tilesById = new Map<string, HTMLElement>();
+        document.querySelectorAll<HTMLElement>('.heat-tile[data-choice-id]').forEach((tile) => {
+          const id = tile.getAttribute('data-choice-id');
+          if (id) tilesById.set(id, tile);
+        });
+
+        let lastSnapshot: BottleneckResults = createEmptyBottleneckResults();
+        let hasLoadedOnce = false;
+        let lastCounts: Record<string, number> = { ...lastSnapshot.counts };
+        let prevTotal = 0;
+        let lastUpdatedAtMs = Date.now();
+
+        const seenRawSignatures = new Set<string>();
+        const displayedCustomEntries: BottleneckCustomEntry[] = [];
+        const spotlightQueue: BottleneckCustomEntry[] = [];
+        let isSpotlighting = false;
+        let knownCollapsedKeys = new Set<string>();
+
+        let pollTimer: number | null = null;
+        let demoVoteTimer: number | null = null;
+        let demoCustomTimer: number | null = null;
+        let updatedAgoTimer: number | null = null;
+        let ageTimer: number | null = null;
+        let escHintTimer: number | null = null;
+
+        function isDarkMode(): boolean {
+          return document.documentElement.getAttribute('data-theme') === 'dark';
+        }
+
+        function prefersReducedMotion(): boolean {
+          return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        }
+
+        function lerp(a: number, b: number, t: number): number {
+          return Math.round(a + (b - a) * t);
+        }
+
+        function formatUpdatedAgo(fromMs: number, nowMs: number = Date.now()): string {
+          const secs = Math.max(0, Math.floor((nowMs - fromMs) / 1000));
+          if (secs < 2) return 'just now';
+          if (secs < 60) return `${secs}s ago`;
+          const mins = Math.floor(secs / 60);
+          return `${mins}m ago`;
+        }
+
+        function updateUpdatedAgoText() {
+          if (updatedAgoEl) {
+            updatedAgoEl.textContent = formatUpdatedAgo(lastUpdatedAtMs);
+          }
+        }
+
+        /* Odometer Roll-up (digit by digit over 500ms) */
+        const activeOdoTimers = new WeakMap<HTMLElement, number>();
+
+        function rollOdometer(el: HTMLElement | null, fromVal: number, toVal: number) {
+          if (!el) return;
+          const prevTimer = activeOdoTimers.get(el);
+          if (prevTimer !== undefined) {
+            window.clearTimeout(prevTimer);
+            activeOdoTimers.delete(el);
+          }
+
+          if (prefersReducedMotion() || fromVal === toVal) {
+            el.textContent = String(toVal);
+            return;
+          }
+
+          const toStr = String(toVal);
+          const fromStr = String(fromVal).padStart(toStr.length, '0');
+          el.innerHTML = '';
+
+          const frag = document.createDocumentFragment();
+          for (let i = 0; i < toStr.length; i++) {
+            const targetDigit = Number(toStr[i]);
+            const startDigit = Number(fromStr[i]);
+
+            if (
+              Number.isNaN(targetDigit) ||
+              Number.isNaN(startDigit) ||
+              startDigit === targetDigit
+            ) {
+              const staticDigit = document.createElement('span');
+              staticDigit.className = 'odo-static';
+              staticDigit.textContent = toStr[i];
+              frag.appendChild(staticDigit);
+              continue;
+            }
+
+            const steps = (targetDigit - startDigit + 10) % 10 || 10;
+            const col = document.createElement('span');
+            col.className = 'odo-col';
+
+            const strip = document.createElement('span');
+            strip.className = 'odo-strip';
+            for (let s = 0; s <= steps; s++) {
+              const d = document.createElement('span');
+              d.className = 'odo-digit';
+              d.textContent = String((startDigit + s) % 10);
+              strip.appendChild(d);
+            }
+
+            col.appendChild(strip);
+            frag.appendChild(col);
+
+            window.requestAnimationFrame(() => {
+              strip.style.transform = `translate3d(0, -${steps}em, 0)`;
+            });
+          }
+
+          el.appendChild(frag);
+
+          const timer = window.setTimeout(() => {
+            activeOdoTimers.delete(el);
+            if (el.isConnected) {
+              el.textContent = toStr;
+            }
+          }, 520);
+          activeOdoTimers.set(el, timer);
+        }
+
+        type RGB = readonly [number, number, number];
+        type ColorStop = readonly [number, RGB];
+
+        const HEAT_STOPS_LIGHT: readonly ColorStop[] = [
+          [0.0, [233, 238, 246]], // #E9EEF6
+          [0.25, [246, 217, 176]], // #F6D9B0
+          [0.5, [247, 177, 90]], // #F7B15A
+          [0.75, [247, 148, 29]], // #F7941D
+          [1.0, [238, 75, 43]], // #EE4B2B
+        ];
+
+        const HEAT_STOPS_DARK: readonly ColorStop[] = [
+          [0.0, [28, 34, 48]], // #1C2230
+          [0.25, [74, 58, 38]], // #4A3A26
+          [0.5, [138, 90, 30]], // #8A5A1E
+          [0.75, [201, 116, 26]], // #C9741A
+          [1.0, [238, 75, 43]], // #EE4B2B
+        ];
+
+        function interpolateHeatStops(
+          stops: readonly ColorStop[],
+          h: number,
+        ): [number, number, number] {
+          const clamped = Math.min(1, Math.max(0, h));
+          for (let i = 0; i < stops.length - 1; i++) {
+            const [t0, c0] = stops[i];
+            const [t1, c1] = stops[i + 1];
+            if (clamped <= t1 || i === stops.length - 2) {
+              const localT = t1 === t0 ? 0 : (clamped - t0) / (t1 - t0);
+              return [
+                lerp(c0[0], c1[0], localT),
+                lerp(c0[1], c1[1], localT),
+                lerp(c0[2], c1[2], localT),
+              ];
+            }
+          }
+          const last = stops[stops.length - 1][1];
+          return [last[0], last[1], last[2]];
+        }
+
+        function mixRgb(a: RGB, b: RGB, weight: number): [number, number, number] {
+          return [lerp(a[0], b[0], weight), lerp(a[1], b[1], weight), lerp(a[2], b[2], weight)];
+        }
+
+        function rgbCss(c: RGB): string {
+          return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+        }
+
+        function channelLuminance(c255: number): number {
+          const s = c255 / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        }
+
+        function relativeLuminance(rgb: RGB): number {
+          return (
+            0.2126 * channelLuminance(rgb[0]) +
+            0.7152 * channelLuminance(rgb[1]) +
+            0.0722 * channelLuminance(rgb[2])
+          );
+        }
+
+        /* Continuous Heatmap Colors + Relative-Luminance Contrast */
+        function applyHeatColors(tile: HTMLElement, count: number, maxCount: number) {
+          const dark = isDarkMode();
+          const h = maxCount > 0 ? Math.min(1, Math.max(0, count / maxCount)) : 0;
+          const base = interpolateHeatStops(dark ? HEAT_STOPS_DARK : HEAT_STOPS_LIGHT, h);
+          const mixed = mixRgb(base, dark ? [0, 0, 0] : [255, 255, 255], 0.12);
+
+          tile.style.setProperty('--heat-c1', rgbCss(base));
+          tile.style.setProperty('--heat-c2', rgbCss(mixed));
+
+          const useWhiteInk = relativeLuminance(base) < 0.45;
+          tile.style.color = useWhiteInk ? '#FFFFFF' : '#1A1A1A';
+          tile.style.borderColor = useWhiteInk
+            ? 'rgba(255, 255, 255, 0.18)'
+            : 'rgba(26, 26, 26, 0.14)';
+          tile.setAttribute('data-heat-contrast', useWhiteInk ? 'light' : 'dark');
+          tile.setAttribute('data-heat-zero', count <= 0 ? 'true' : 'false');
+        }
+
+        function triggerVoteEffect(tile: HTMLElement, delta: number) {
+          if (prefersReducedMotion()) return;
+
+          tile.classList.remove('is-flashing');
+          void tile.offsetWidth;
+          tile.classList.add('is-flashing');
+          window.setTimeout(() => tile.classList.remove('is-flashing'), 620);
+
+          const fxLayer = tile.querySelector<HTMLElement>('[data-fx]');
+          if (!fxLayer) return;
+
+          const badge = document.createElement('span');
+          badge.className = 'heat-plus-badge';
+          badge.textContent = `+${delta}`;
+          fxLayer.appendChild(badge);
+          window.setTimeout(() => badge.remove(), 920);
+        }
+
+        function renderHeatGrid(snapshot: BottleneckResults) {
+          if (!gridEl) return;
+
+          const counts = snapshot.counts;
+          const values = BOTTLENECK_OPTIONS.map((o) => counts[o.id] ?? 0);
+          const maxCount = values.reduce((m, n) => Math.max(m, n), 0);
+          const defaultTotal = values.reduce((sum, n) => sum + n, 0);
+
+          const sorted = [...BOTTLENECK_OPTIONS].sort((a, b) => {
+            const diff = (counts[b.id] ?? 0) - (counts[a.id] ?? 0);
+            if (diff !== 0) return diff;
+            return (DEFAULT_ORDER.get(a.id) ?? 0) - (DEFAULT_ORDER.get(b.id) ?? 0);
+          });
+
+          const reduced = prefersReducedMotion();
+          const currentOrder = Array.from(gridEl.children).map((el) =>
+            el.getAttribute('data-choice-id'),
+          );
+          const nextOrder = sorted.map((o) => o.id);
+          const orderChanged = currentOrder.some((id, idx) => id !== nextOrder[idx]);
+
+          // Step 1 (First): capture before DOM reorder
+          const firstRects = new Map<string, DOMRect>();
+          if (hasLoadedOnce && orderChanged && !reduced) {
+            tilesById.forEach((tile, id) => {
+              firstRects.set(id, tile.getBoundingClientRect());
+            });
+          }
+
+          sorted.forEach((opt, rankIdx) => {
+            const tile = tilesById.get(opt.id);
+            if (!tile) return;
+
+            const val = counts[opt.id] ?? 0;
+            const prev = lastCounts[opt.id] ?? 0;
+            const pct = defaultTotal > 0 ? Math.round((val / defaultTotal) * 100) : 0;
+            const barPct = maxCount > 0 ? Math.round((val / maxCount) * 100) : 0;
+
+            const rankEl = tile.querySelector('[data-rank]');
+            const countEl = tile.querySelector<HTMLElement>('[data-count]');
+            const pctEl = tile.querySelector('[data-pct]');
+            const barEl = tile.querySelector<HTMLElement>('[data-bar]');
+
+            if (rankEl) rankEl.textContent = `#${rankIdx + 1}`;
+            if (pctEl) pctEl.textContent = val === 0 ? '—' : `${pct}%`;
+            if (barEl) barEl.style.width = `${barPct}%`;
+
+            if (hasLoadedOnce && val > prev) {
+              rollOdometer(countEl, prev, val);
+              triggerVoteEffect(tile, val - prev);
+            } else if (countEl) {
+              countEl.textContent = String(val);
+            }
+
+            applyHeatColors(tile, val, maxCount);
+
+            if (orderChanged) {
+              gridEl.appendChild(tile);
+            }
+          });
+
+          // Step 2-4 (Last -> Invert -> Play): 600ms FLIP transform without cancelling background transition
+          if (hasLoadedOnce && orderChanged && !reduced) {
+            firstRects.forEach((first, id) => {
+              const tile = tilesById.get(id);
+              if (!tile) return;
+              const last = tile.getBoundingClientRect();
+              const dx = first.left - last.left;
+              const dy = first.top - last.top;
+              if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+
+              tile.classList.add('is-flip-invert');
+              tile.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+            });
+
+            void gridEl.offsetHeight;
+
+            window.requestAnimationFrame(() => {
+              tilesById.forEach((tile) => {
+                if (!tile.style.transform) return;
+                tile.classList.remove('is-flip-invert');
+                tile.classList.add('is-flip-animating');
+                tile.style.transform = '';
+                const onEnd = (ev: TransitionEvent) => {
+                  if (ev.target !== tile || ev.propertyName !== 'transform') return;
+                  tile.classList.remove('is-flip-animating');
+                  tile.removeEventListener('transitionend', onEnd);
+                };
+                tile.addEventListener('transitionend', onEnd);
+              });
+            });
+          }
+
+          lastCounts = { ...counts };
+        }
+
+        function renderFeedFromList(entries: readonly BottleneckCustomEntry[], hideTopDuringFly = false) {
+          if (!feedListEl) return;
+
+          const collapsed = sanitizeAndCollapseCustom(entries, 12);
+          if (customCountEl) {
+            customCountEl.textContent = String(entries.length);
+          }
+
+          const hasItems = collapsed.length > 0;
+          if (feedEmptyEl) {
+            feedEmptyEl.hidden = hasItems;
+          }
+          feedListEl.hidden = !hasItems;
+
+          if (!hasItems) {
+            feedListEl.innerHTML = '';
+            knownCollapsedKeys.clear();
+            return;
+          }
+
+          const nowMs = Date.now();
+          const frag = document.createDocumentFragment();
+          const nextKeys = new Set<string>();
+
+          collapsed.forEach((item, idx) => {
+            nextKeys.add(item.key);
+            const li = document.createElement('li');
+            li.className = 'feed-card';
+            if (idx === 0 && hideTopDuringFly) {
+              li.style.opacity = '0';
+            } else if (hasLoadedOnce && !knownCollapsedKeys.has(item.key)) {
+              li.classList.add('is-entering');
+            }
+
+            const quoteMark = document.createElement('span');
+            quoteMark.className = 'feed-quote-icon';
+            quoteMark.setAttribute('aria-hidden', 'true');
+            quoteMark.textContent = '“';
+
+            const contentWrap = document.createElement('div');
+            contentWrap.className = 'feed-card-body';
+
+            const textEl = document.createElement('p');
+            textEl.className = 'feed-card-text';
+            textEl.textContent = item.text;
+
+            const metaEl = document.createElement('div');
+            metaEl.className = 'feed-card-meta';
+
+            const timeEl = document.createElement('span');
+            timeEl.className = 'feed-card-time';
+            timeEl.textContent = formatRelativeTime(item.ts, nowMs);
+            metaEl.appendChild(timeEl);
+
+            if (item.count > 1) {
+              const dupEl = document.createElement('span');
+              dupEl.className = 'feed-dup-badge tabular-nums';
+              dupEl.textContent = `×${item.count}`;
+              metaEl.appendChild(dupEl);
+            }
+
+            contentWrap.appendChild(textEl);
+            contentWrap.appendChild(metaEl);
+
+            li.appendChild(quoteMark);
+            li.appendChild(contentWrap);
+            frag.appendChild(li);
+          });
+
+          feedListEl.innerHTML = '';
+          feedListEl.appendChild(frag);
+          knownCollapsedKeys = nextKeys;
+        }
+
+        function delay(ms: number): Promise<void> {
+          return new Promise((resolve) => window.setTimeout(resolve, ms));
+        }
+
+        async function drainSpotlightQueue() {
+          if (isSpotlighting || spotlightQueue.length === 0) return;
+          isSpotlighting = true;
+
+          while (spotlightQueue.length > 0) {
+            const nextItem = spotlightQueue.shift()!;
+
+            if (
+              prefersReducedMotion() ||
+              !spotlightCard ||
+              !spotlightBackdrop ||
+              !spotlightTextEl ||
+              !feedListEl
+            ) {
+              displayedCustomEntries.unshift(nextItem);
+              renderFeedFromList(displayedCustomEntries, false);
+              continue;
+            }
+
+            spotlightTextEl.textContent = `“${nextItem.text}”`;
+            spotlightCard.style.transition = '';
+            spotlightCard.style.transform = '';
+            spotlightCard.style.opacity = '';
+            spotlightCard.classList.remove('is-popping');
+            spotlightCard.hidden = false;
+            spotlightBackdrop.setAttribute('data-open', 'true');
+            void spotlightCard.offsetWidth;
+            spotlightCard.classList.add('is-popping');
+
+            await delay(SPOTLIGHT_HOLD_MS);
+
+            displayedCustomEntries.unshift(nextItem);
+            renderFeedFromList(displayedCustomEntries, true);
+
+            const targetEl = feedListEl.firstElementChild as HTMLElement | null;
+            const fromRect = spotlightCard.getBoundingClientRect();
+            const toRect = targetEl?.getBoundingClientRect();
+
+            spotlightBackdrop.setAttribute('data-open', 'false');
+
+            if (toRect && fromRect.width > 0 && fromRect.height > 0) {
+              const fromCx = fromRect.left + fromRect.width / 2;
+              const fromCy = fromRect.top + fromRect.height / 2;
+              const toCx = toRect.left + toRect.width / 2;
+              const toCy = toRect.top + toRect.height / 2;
+              const dx = toCx - fromCx;
+              const dy = toCy - fromCy;
+              const sx = Math.max(0.25, toRect.width / fromRect.width);
+              const sy = Math.max(0.25, toRect.height / fromRect.height);
+
+              spotlightCard.classList.remove('is-popping');
+              spotlightCard.style.transition = `transform ${SPOTLIGHT_FLY_MS}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${SPOTLIGHT_FLY_MS}ms ease`;
+              spotlightCard.style.transform = `translate3d(calc(-50% + ${dx}px), calc(-50% + ${dy}px), 0) scale(${sx}, ${sy})`;
+              spotlightCard.style.opacity = '0.15';
+
+              await delay(SPOTLIGHT_FLY_MS);
+            }
+
+            if (targetEl) {
+              targetEl.style.opacity = '1';
+              targetEl.classList.add('is-entering');
+            }
+
+            spotlightCard.hidden = true;
+            spotlightCard.style.transition = '';
+            spotlightCard.style.transform = '';
+            spotlightCard.style.opacity = '';
+            spotlightCard.classList.remove('is-popping');
+
+            if (spotlightQueue.length > 0) {
+              await delay(220);
+            }
+          }
+
+          isSpotlighting = false;
+        }
+
+        function ingestCustomNotes(entries: readonly BottleneckCustomEntry[]) {
+          if (!hasLoadedOnce) {
+            entries.forEach((entry) => {
+              const cleaned = maskProfanity(entry.text.trim().replace(/\s+/g, ' '));
+              if (cleaned.length < 4) return;
+              const sig = `${cleaned.toLowerCase()}::${entry.ts}`;
+              seenRawSignatures.add(sig);
+              displayedCustomEntries.push({ text: cleaned, ts: entry.ts });
+            });
+            renderFeedFromList(displayedCustomEntries, false);
+            return;
+          }
+
+          let queuedAny = false;
+          const newlyArrived = entries
+            .filter((entry) => {
+              const cleaned = maskProfanity(entry.text.trim().replace(/\s+/g, ' '));
+              if (cleaned.length < 4) return false;
+              const sig = `${cleaned.toLowerCase()}::${entry.ts}`;
+              if (seenRawSignatures.has(sig)) return false;
+              seenRawSignatures.add(sig);
+              return true;
+            })
+            .sort((a, b) => a.ts - b.ts);
+
+          newlyArrived.forEach((entry) => {
+            const cleaned = maskProfanity(entry.text.trim().replace(/\s+/g, ' '));
+            spotlightQueue.push({ text: cleaned, ts: entry.ts });
+            queuedAny = true;
+          });
+
+          if (queuedAny) {
+            void drainSpotlightQueue();
+          } else if (!isSpotlighting) {
+            renderFeedFromList(displayedCustomEntries, false);
+          }
+        }
+
+        function renderSnapshot(snapshot: BottleneckResults) {
+          lastSnapshot = snapshot;
+          lastUpdatedAtMs = Date.now();
+          updateUpdatedAgoText();
+
+          const nextTotal = snapshot.total;
+          if (hasLoadedOnce && nextTotal > prevTotal) {
+            rollOdometer(totalNumEl, prevTotal, nextTotal);
+          } else if (totalNumEl) {
+            totalNumEl.textContent = String(nextTotal);
+          }
+          if (totalWordEl) {
+            totalWordEl.textContent = nextTotal === 1 ? 'response' : 'responses';
+          }
+          prevTotal = nextTotal;
+
+          renderHeatGrid(snapshot);
+          ingestCustomNotes(snapshot.custom);
+          hasLoadedOnce = true;
+        }
+
+        async function pollOnce() {
+          if (!endpoint) return;
+          const fresh = await fetchBottleneckResults(endpoint);
+          if (fresh) {
+            if (reconnectingBadge) reconnectingBadge.hidden = true;
+            renderSnapshot(fresh);
+          } else {
+            if (reconnectingBadge) reconnectingBadge.hidden = false;
+            if (hasLoadedOnce && !isSpotlighting) {
+              renderFeedFromList(displayedCustomEntries, false);
+            }
+          }
+        }
+
+        /* Live-ticking "updated Xs ago" timer */
+        updatedAgoTimer = window.setInterval(updateUpdatedAgoText, 1000);
+
+        /* Keep feed timestamps fresh every 15s */
+        ageTimer = window.setInterval(() => {
+          if (hasLoadedOnce && !isSpotlighting && displayedCustomEntries.length > 0) {
+            renderFeedFromList(displayedCustomEntries, false);
+          }
+        }, 15000);
+
+        /* Demo rehearsal mode (?demo=1) */
+        function startDemoMode() {
+          if (demoBadge) demoBadge.hidden = false;
+
+          const demoCounts: Record<string, number> = {
+            'material-gate': 7,
+            'stock-short': 11,
+            'plans-change': 14,
+            'idle-machines': 5,
+            'missing-part': 13,
+            'docs-mismatch': 0,
+            'repeat-quality': 9,
+            'dispatch-wait': 13,
+            'slow-complaints': 0,
+            'slow-reports': 4,
+          };
+
+          const demoCustomRaw: BottleneckCustomEntry[] = [];
+          const demoNotes = [
+            'Shift handover updates still sit in WhatsApp groups instead of one board',
+            'Material test certificates take 2 days after the truck already unloaded',
+            'SAP GRN lags behind physical inward receipt by a full shift',
+            'Subcontractor tooling delays stall Line 3 changeover every Friday',
+            'Material test certificates take 2 days after the truck already unloaded',
+            'Customer spec revisions miss the printed shop-floor traveller card',
+            'Forklift queue builds up at Finished Goods bay after 4 PM dispatch',
+            'Night shift supervisors spend an hour hunting for downtime causes',
+          ];
+
+          function emitDemoSnapshot() {
+            const defaultSum = Object.values(demoCounts).reduce((a, b) => a + b, 0);
+            renderSnapshot({
+              total: defaultSum + demoCustomRaw.length,
+              counts: { ...demoCounts },
+              custom: [...demoCustomRaw],
+            });
+          }
+
+          emitDemoSnapshot();
+
+          function scheduleNextVote() {
+            const delayMs = 2000 + Math.floor(Math.random() * 2000);
+            demoVoteTimer = window.setTimeout(() => {
+              const hotIds = [
+                'plans-change',
+                'missing-part',
+                'dispatch-wait',
+                'stock-short',
+                'repeat-quality',
+                'material-gate',
+                'docs-mismatch',
+                'slow-complaints',
+              ];
+              const pickId = hotIds[Math.floor(Math.random() * hotIds.length)];
+              demoCounts[pickId] = (demoCounts[pickId] ?? 0) + 1;
+              emitDemoSnapshot();
+              scheduleNextVote();
+            }, delayMs);
+          }
+
+          scheduleNextVote();
+
+          let noteIdx = 0;
+          function fireDemoNote() {
+            const text = demoNotes[noteIdx % demoNotes.length];
+            noteIdx += 1;
+            demoCustomRaw.unshift({ text, ts: Date.now() });
+            if (demoCustomRaw.length > 40) demoCustomRaw.pop();
+            emitDemoSnapshot();
+          }
+
+          demoCustomTimer = window.setTimeout(() => {
+            fireDemoNote();
+            demoCustomTimer = window.setInterval(fireDemoNote, 10000);
+          }, 4000);
+        }
+
+        const themeObserver = new MutationObserver(() => {
+          renderHeatGrid(lastSnapshot);
+        });
+        themeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-theme'],
+        });
+
+        /* Fullscreen control (hides controls & shows 3s "Esc to exit" hint in fullscreen) */
+        async function toggleFullscreen() {
+          try {
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+            } else {
+              await document.exitFullscreen();
+            }
+          } catch {}
+        }
+
+        function syncFullscreenUi() {
+          const isFs = Boolean(document.fullscreenElement);
+
+          if (escHintTimer !== null) {
+            window.clearTimeout(escHintTimer);
+            escHintTimer = null;
+          }
+
+          if (fullscreenBtn) {
+            fullscreenBtn.hidden = isFs;
+            fullscreenBtn.setAttribute('aria-pressed', isFs ? 'true' : 'false');
+          }
+          if (themeToggleWrap) {
+            themeToggleWrap.hidden = isFs;
+          }
+
+          if (escHintEl) {
+            if (isFs) {
+              escHintEl.hidden = false;
+              escHintTimer = window.setTimeout(() => {
+                escHintTimer = null;
+                if (escHintEl) escHintEl.hidden = true;
+              }, 3000);
+            } else {
+              escHintEl.hidden = true;
+            }
+          }
+        }
+
+        fullscreenBtn?.addEventListener('click', toggleFullscreen);
+        document.addEventListener('fullscreenchange', syncFullscreenUi);
+        document.addEventListener('keydown', (e) => {
+          if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+          if (e.key === 'f' || e.key === 'F') {
+            e.preventDefault();
+            toggleFullscreen();
+          }
+        });
+
+        if (isDemo) {
+          startDemoMode();
+        } else {
+          renderSnapshot(lastSnapshot);
+          void pollOnce();
+          pollTimer = window.setInterval(() => void pollOnce(), POLL_INTERVAL_MS);
+        }
+
+        window.addEventListener('pagehide', () => {
+          if (pollTimer !== null) window.clearInterval(pollTimer);
+          if (demoVoteTimer !== null) window.clearTimeout(demoVoteTimer);
+          if (demoCustomTimer !== null) {
+            window.clearTimeout(demoCustomTimer);
+            window.clearInterval(demoCustomTimer);
+          }
+          if (updatedAgoTimer !== null) window.clearInterval(updatedAgoTimer);
+          if (ageTimer !== null) window.clearInterval(ageTimer);
+          if (escHintTimer !== null) window.clearTimeout(escHintTimer);
+          themeObserver.disconnect();
+        });
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  html[data-live-auth="denied"] #bn-result-stage,
+  html[data-live-auth="pending"] #bn-result-stage {
+    display: none;
+  }
+
+  html[data-live-auth="granted"] #live-not-found,
+  html[data-live-auth="pending"] #live-not-found {
+    display: none;
+  }
+
+  .live-not-found {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  /* Custom Note Spotlight Overlay */
+  .bn-spotlight-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(15, 16, 18, 0.56);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms ease;
+  }
+
+  .bn-spotlight-backdrop[data-open="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .bn-spotlight-card {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    z-index: 50;
+    width: min(720px, calc(100vw - 2.5rem));
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border-radius: 24px;
+    border: 1px solid var(--color-border);
+    border-left: 5px solid #F7941D;
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    box-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.42);
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    transform-origin: center center;
+    pointer-events: none;
+  }
+
+  .bn-spotlight-card[hidden] {
+    display: none;
+  }
+
+  @keyframes bnSpotlightPop {
+    0% {
+      opacity: 0;
+      transform: translate3d(-50%, -50%, 0) scale(0.6);
+    }
+    70% {
+      opacity: 1;
+      transform: translate3d(-50%, -50%, 0) scale(1.04);
+    }
+    100% {
+      opacity: 1;
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+  }
+
+  .bn-spotlight-card.is-popping {
+    animation: bnSpotlightPop 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .bn-spotlight-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    background: rgba(247, 148, 29, 0.16);
+    color: #B86200;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.85rem;
+  }
+
+  :global(html[data-theme="dark"]) .bn-spotlight-label {
+    color: #FFAE4A;
+  }
+
+  .bn-spotlight-text {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+    font-weight: 700;
+    line-height: 1.38;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  /* Page & Frame (natural scrolling, starts cleanly under header with max 16px gap) */
+  .bn-result-body {
+    margin: 0;
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  .bn-result-stage {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .bn-result-frame {
+    width: 100%;
+    max-width: 1840px;
+    margin: 0 auto;
+    padding: clamp(1rem, 2vw, 1.75rem) clamp(1rem, 2.5vw, 2.25rem) 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+  }
+
+  /* Header Bar */
+  .bn-result-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .bn-header-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1.5rem;
+    min-width: 0;
+  }
+
+  .bn-logo-link {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    text-decoration: none;
+    margin-top: 2px;
+  }
+
+  .bn-title-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .bn-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .bn-result-title {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.3vw, 2.15rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+
+  .bn-result-question {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+  }
+
+  .bn-live-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .bn-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #047857;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+
+  :global(html[data-theme="dark"]) .bn-live-pill {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.35);
+    color: #34D399;
+  }
+
+  .bn-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #10B981;
+    animation: bnLivePulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes bnLivePulse {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(0.78);
+    }
+  }
+
+  .bn-total-count {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+
+  .bn-total-num {
+    color: var(--color-text-primary);
+    font-weight: 800;
+  }
+
+  .bn-updated-label {
+    color: var(--color-text-muted);
+    font-weight: 600;
+  }
+
+  /* Odometer Digits */
+  :global(.odo-col) {
+    display: inline-block;
+    height: 1em;
+    line-height: 1em;
+    overflow: hidden;
+    vertical-align: top;
+  }
+
+  :global(.odo-strip) {
+    display: flex;
+    flex-direction: column;
+    transform: translate3d(0, 0, 0);
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :global(.odo-digit),
+  :global(.odo-static) {
+    display: inline-block;
+    height: 1em;
+    line-height: 1em;
+  }
+
+  .bn-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .bn-status-chip[hidden] {
+    display: none;
+  }
+
+  .bn-demo-badge {
+    background: rgba(247, 148, 29, 0.16);
+    border: 1px solid rgba(247, 148, 29, 0.45);
+    color: #B86200;
+  }
+
+  :global(html[data-theme="dark"]) .bn-demo-badge {
+    color: #FFAE4A;
+  }
+
+  .bn-reconnecting-badge {
+    background: rgba(238, 75, 43, 0.12);
+    border: 1px solid rgba(238, 75, 43, 0.35);
+    color: #B42318;
+    text-transform: lowercase;
+  }
+
+  :global(html[data-theme="dark"]) .bn-reconnecting-badge {
+    color: #FF9482;
+  }
+
+  .bn-reconnecting-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #EE4B2B;
+    animation: bnLivePulse 1.1s ease-in-out infinite;
+  }
+
+  .bn-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-shrink: 0;
+  }
+
+  .bn-theme-toggle-wrap[hidden],
+  .bn-util-btn[hidden] {
+    display: none;
+  }
+
+  .bn-esc-hint {
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+  }
+
+  .bn-esc-hint[hidden] {
+    display: none;
+  }
+
+  /* Main 68 / 32 Grid */
+  .bn-stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (min-width: 1024px) {
+    .bn-stage-grid {
+      grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
+    }
+  }
+
+  /* Left Heat Grid (2 columns, auto rows, 18px gap) */
+  .heat-panel {
+    min-width: 0;
+  }
+
+  .heat-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 18px;
+  }
+
+  @media (min-width: 720px) {
+    .heat-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @property --heat-c1 {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: #E9EEF6;
+  }
+
+  @property --heat-c2 {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: #ECF0F7;
+  }
+
+  .heat-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 24px;
+    min-height: 150px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(26, 26, 26, 0.14);
+    --heat-c1: #E9EEF6;
+    --heat-c2: #ECF0F7;
+    background: linear-gradient(135deg, var(--heat-c1), var(--heat-c2));
+    color: #1A1A1A;
+    box-sizing: border-box;
+    will-change: transform;
+    transition:
+      --heat-c1 600ms ease,
+      --heat-c2 600ms ease,
+      background 600ms ease,
+      border-color 600ms ease,
+      color 300ms ease,
+      opacity 300ms ease;
+  }
+
+  .heat-tile.is-flip-invert {
+    transition:
+      --heat-c1 600ms ease,
+      --heat-c2 600ms ease,
+      background 600ms ease,
+      border-color 600ms ease,
+      color 300ms ease,
+      opacity 300ms ease;
+  }
+
+  .heat-tile.is-flip-animating {
+    transition:
+      transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
+      --heat-c1 600ms ease,
+      --heat-c2 600ms ease,
+      background 600ms ease,
+      border-color 600ms ease,
+      color 300ms ease,
+      opacity 300ms ease;
+  }
+
+  :global(html[data-theme="dark"]) .heat-tile {
+    --heat-c1: #1C2230;
+    --heat-c2: #191E2A;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+  }
+
+  .heat-tile[data-heat-zero="true"] {
+    opacity: 0.7;
+  }
+
+  @keyframes bnTileFlash {
+    0% {
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.98), 0 0 28px rgba(255, 255, 255, 0.85);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(255, 255, 255, 0);
+    }
+  }
+
+  .heat-tile.is-flashing {
+    animation: bnTileFlash 600ms ease-out;
+  }
+
+  /* Row 1: Rank left, 2.4rem/800 Count + % right */
+  .heat-tile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 12px;
+  }
+
+  .heat-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.15rem;
+    height: 1.6rem;
+    padding: 0 0.55rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    background: rgba(26, 26, 26, 0.09);
+    color: inherit;
+  }
+
+  .heat-tile[data-heat-contrast="light"] .heat-rank,
+  :global(html[data-theme="dark"]) .heat-tile:not([data-heat-contrast="dark"]) .heat-rank {
+    background: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+  }
+
+  .heat-stat-group {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+  }
+
+  .heat-count {
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+
+  .heat-pct {
+    font-size: 1rem;
+    font-weight: 700;
+    opacity: 0.9;
+  }
+
+  .heat-fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  :global(.heat-plus-badge) {
+    position: absolute;
+    right: 0;
+    top: -0.25rem;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: #1A1A1A;
+    font-size: 0.85rem;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+    animation: bnFloatPlus 880ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    z-index: 4;
+  }
+
+  @keyframes bnFloatPlus {
+    0% {
+      opacity: 0;
+      transform: translateY(4px) scale(0.82);
+    }
+    25% {
+      opacity: 1;
+      transform: translateY(-6px) scale(1.06);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-28px) scale(0.95);
+    }
+  }
+
+  /* Row 2: Option text 1.2rem/600, line-height 1.35, never clipped */
+  .heat-text {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  /* Row 3: Progress bar, 18px below text */
+  .heat-bar-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    margin-top: 18px;
+    background: rgba(26, 26, 26, 0.16);
+    overflow: hidden;
+  }
+
+  .heat-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: #1A1A1A;
+    transition: width 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .heat-tile[data-heat-contrast="light"] .heat-bar-track,
+  :global(html[data-theme="dark"]) .heat-tile:not([data-heat-contrast="dark"]) .heat-bar-track {
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .heat-tile[data-heat-contrast="light"] .heat-bar-fill,
+  :global(html[data-theme="dark"]) .heat-tile:not([data-heat-contrast="dark"]) .heat-bar-fill {
+    background: #FFFFFF;
+  }
+
+  /* Right Panel: In Their Words + Scan QR Card */
+  .feed-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.25rem;
+    border-radius: 18px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-subtle);
+    box-sizing: border-box;
+  }
+
+  .feed-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .feed-title {
+    margin: 0;
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: var(--color-text-primary);
+  }
+
+  .feed-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.85rem;
+    height: 1.55rem;
+    padding: 0 0.55rem;
+    border-radius: 999px;
+    background: rgba(247, 148, 29, 0.14);
+    color: #B86200;
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+
+  :global(html[data-theme="dark"]) .feed-count {
+    color: #FFAE4A;
+  }
+
+  .feed-body {
+    position: relative;
+    min-height: 88px;
+  }
+
+  .feed-empty {
+    margin: 0;
+    padding: 1.25rem 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.96rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .feed-empty[hidden] {
+    display: none;
+  }
+
+  .feed-empty-quote {
+    font-family: Georgia, serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    line-height: 0.8;
+    color: #F7941D;
+  }
+
+  .feed-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    max-height: 620px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
+  }
+
+  .feed-list[hidden] {
+    display: none;
+  }
+
+  :global(.feed-card) {
+    padding: 0.78rem 0.92rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid #F7941D;
+    background-color: var(--color-bg);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    transition: opacity 260ms ease;
+  }
+
+  :global(.feed-card.is-entering) {
+    animation: bnFeedSlideIn 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes bnFeedSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  :global(.feed-quote-icon) {
+    font-family: Georgia, serif;
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 0.9;
+    color: #F7941D;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+
+  :global(.feed-card-body) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    flex: 1;
+  }
+
+  :global(.feed-card-text) {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.38;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  :global(.feed-card-meta) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  :global(.feed-card-time) {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  :global(.feed-dup-badge) {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(30, 75, 143, 0.1);
+    color: #1E4B8F;
+    font-size: 0.76rem;
+    font-weight: 800;
+  }
+
+  :global(html[data-theme="dark"] .feed-dup-badge) {
+    background: rgba(111, 163, 245, 0.18);
+    color: #6FA3F5;
+  }
+
+  /* Scan to Add Yours QR Card (>= 1024px only) */
+  .bn-qr-card {
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.65rem;
+  }
+
+  @media (max-width: 1023px) {
+    .bn-qr-card {
+      display: none;
+    }
+  }
+
+  .bn-qr-frame {
+    padding: 12px;
+    background-color: #FFFFFF;
+    border-radius: 12px;
+    border: 1px solid rgba(20, 20, 24, 0.1);
+    box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.12);
+    line-height: 0;
+  }
+
+  .bn-qr-frame :global(svg) {
+    display: block;
+    width: 180px;
+    height: 180px;
+  }
+
+  .bn-qr-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .bn-qr-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .bn-qr-url {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bn-live-dot,
+    .bn-reconnecting-dot,
+    .heat-tile.is-flashing,
+    .bn-spotlight-card.is-popping,
+    :global(.heat-plus-badge),
+    :global(.feed-card.is-entering) {
+      animation: none;
+    }
+
+    .heat-tile,
+    .heat-bar-fill,
+    .bn-spotlight-backdrop,
+    :global(.odo-strip) {
+      transition: none;
+    }
+  }
+</style>

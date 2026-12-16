@@ -4,7 +4,6 @@ shortTitle: "WhatsApp"
 code: "06 / MESSAGING"
 order: 6
 pillar: "Engineer"
-imageKey: "product-whatsapp-journeys"
 focus: "center"
 badge: "Low-code (OutSystems)"
 badges:
@@ -19,12 +18,6 @@ outcomes:
     label: "Customer engagement"
   - value: "24/7"
     label: "Automated response"
-hero:
-  type: "image"
-  src: "/media/projects/whatsapp-journeys/hero.webp"
-  alt: "Conversational WhatsApp Banking interface"
-  caption: "Representative interface"
-  frame: "phone"
 phases:
   problem:
     tagline: "Drop-offs at every step."

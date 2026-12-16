@@ -86,15 +86,15 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
   tabindex="-1"
 >
   <div class="chapter-header">
-    <span class="chapter-eyebrow" style="color: #F7941D;">Stage 4 of 6</span>
-    <h2 id="heading-stage-04" class="chapter-heading">Pilot with on-ground teams</h2>
-    {tagline && <p class="chapter-tagline" style="color: #F7941D;">{tagline}</p>}
-    {!stage4 && story && <p class="chapter-story">{story}</p>}
+    <span class="stage-kicker">Stage 4 of 6</span>
+    <h2 id="heading-stage-04" class="stage-title">Pilot with on-ground teams</h2>
+    {tagline && <p class="stage-tagline">{tagline}</p>}
+    {!stage4 && story && <p class="stage-body">{story}</p>}
   </div>
 
   {stage4 ? (
     <div class="stage-streamlined-body">
-      <p class="chapter-intro-text">{stage4.intro}</p>
+      <p class="stage-body">{stage4.intro}</p>
       <VideoEmbed
         id={stage4.youtubeUrl || stage4.videoId}
         pageName={pageName || 'Solution'}
@@ -105,6 +105,14 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
     <StageComingSoon stageNumber="04" stageTitle="Pilot with on-ground teams" color="#F7941D" />
   ) : (
     <>
+      {pilotData?.points && pilotData.points.length > 0 && (
+        <ul class="stage-list" aria-label="Pilot highlights">
+          {pilotData.points.map((pt) => (
+            <li>{pt}</li>
+          ))}
+        </ul>
+      )}
+
       <!-- CLM: Six Roles Interactive Dashboard Tabs Component -->
       {pilotData?.roleTabs && pilotData.roleTabs.length > 0 && (
         <div class="clm-role-tabs-widget card-mastercard" id="clm-role-tabs">
@@ -147,8 +155,8 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
                   <div class="role-panel-content-split">
                     <div class="role-panel-info">
                       <div class="role-tasks-block">
-                        <span class="role-tasks-heading">Role responsibilities</span>
-                        <ul class="role-tasks-list">
+                        <span class="stage-subhead role-tasks-subhead">Role responsibilities</span>
+                        <ul class="stage-list stage-list--single">
                           {tab.tasks.map((task) => (
                             <li>{task}</li>
                           ))}
@@ -166,8 +174,8 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
                   </div>
                 ) : (
                   <div class="role-tasks-block">
-                    <span class="role-tasks-heading">Role responsibilities</span>
-                    <ul class="role-tasks-list">
+                    <span class="stage-subhead role-tasks-subhead">Role responsibilities</span>
+                    <ul class="stage-list">
                       {tab.tasks.map((task) => (
                         <li>{task}</li>
                       ))}
@@ -263,13 +271,13 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
         </div>
       )}
 
-      <!-- Sonakshi: Three Small Role Cards -->
+      <!-- Sonakshi: Role Cards -->
       {pilotData?.roleCards && pilotData.roleCards.length > 0 && (
-        <div class="sonakshi-roles-grid">
+        <div class="stage-cards-grid">
           {pilotData.roleCards.map((rc) => (
-            <div class="sonakshi-role-card card-mastercard">
-              <span class="sonakshi-role-badge">{rc.role}</span>
-              <p class="sonakshi-role-desc">{rc.desc}</p>
+            <div class="stage-card">
+              <span class="stage-card-title">{rc.role}</span>
+              <p class="stage-card-body">{rc.desc}</p>
             </div>
           ))}
         </div>
@@ -319,83 +327,6 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
 </section>
 
 <style>
-  .project-chapter-section {
-    position: relative;
-    border-radius: 24px;
-    border: 1px solid var(--color-border);
-    padding: 40px;
-    background-color: #FFFFFF;
-    overflow: hidden;
-    scroll-margin-top: calc(var(--nav-height, 72px) + 24px);
-    outline: none;
-    box-sizing: border-box;
-  }
-
-  .project-chapter-section::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background-color: #F7941D;
-    z-index: 2;
-  }
-
-  @media (max-width: 768px) {
-    .project-chapter-section {
-      padding: 24px;
-      border-radius: 24px;
-    }
-  }
-
-  .chapter-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .chapter-eyebrow {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .chapter-heading {
-    font-size: clamp(1.75rem, 2.8vw, 2.25rem);
-    font-weight: 800;
-    line-height: 1.2;
-    color: var(--color-text-primary);
-    margin: 0;
-    overflow: visible;
-    padding-left: 1px;
-  }
-
-  .chapter-tagline {
-    font-size: 1.15rem;
-    font-weight: 600;
-    line-height: 1.4;
-    margin: 0.2rem 0 0 0;
-  }
-
-  .chapter-intro-text {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0 0 1.25rem 0;
-    max-width: 62ch;
-  }
-
-  .chapter-story {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0.5rem 0 0 0;
-    max-width: 780px;
-  }
-
   /* CLM 6 Tabs Widget */
   .clm-role-tabs-widget {
     margin-top: 1.5rem;
@@ -498,53 +429,14 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
     }
   }
 
-  .stage-media-grid-2 {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-
-  @media (min-width: 768px) {
-    .stage-media-grid-2 {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  .stage-media-grid-3 {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-  }
-
-  @media (min-width: 768px) {
-    .stage-media-grid-3 {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
   .role-tasks-block {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
   }
 
-  .role-tasks-heading {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
-
-  .role-tasks-list {
+  .role-tasks-subhead {
     margin: 0;
-    padding-left: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    font-size: 0.95rem;
-    line-height: 1.55;
-    color: var(--color-text-secondary);
   }
 
   .component-note {
@@ -723,46 +615,7 @@ const primaryMedia = pilotData?.media && pilotData.media.length > 0 ? pilotData.
     color: var(--color-text-secondary);
   }
 
-  /* Sonakshi 3 Role Cards */
-  .sonakshi-roles-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1rem;
-    margin-top: 1.25rem;
-  }
-
-  @media (min-width: 768px) {
-    .sonakshi-roles-grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
-  .sonakshi-role-card {
-    padding: 1.25rem;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-
-  .sonakshi-role-badge {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: #F7941D;
-  }
-
-  .sonakshi-role-desc {
-    font-size: 0.9rem;
-    line-height: 1.5;
-    color: var(--color-text-secondary);
-    margin: 0;
-  }
-
   /* Video Demo Placeholder */
-  .stage-media-wrapper {
-    margin-top: 1.5rem;
-  }
-
   .video-placeholder-frame {
     aspect-ratio: 16 / 9;
     background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);

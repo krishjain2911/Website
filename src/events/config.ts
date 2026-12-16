@@ -21,6 +21,8 @@ export interface EventItem {
   entryClosesAt?: string;
   /** Live Apps Script / webhook endpoint URL for lucky draw submissions. */
   leadEndpoint?: string;
+  /** Whether the live shop-floor bottlenecks capture page is enabled for this event. */
+  bottlenecks?: boolean;
 }
 
 export function getLuckyDrawStorageKey(slug: string): string {
@@ -72,6 +74,7 @@ export const events: EventItem[] = [
     organizer: 'Inventicon',
     url: 'https://manufacturingleadersummit.com/',
     leadEndpoint: '',
+    bottlenecks: true,
     summitThemes: [
       'Smart Manufacturing',
       'AI & Industry 4.0',

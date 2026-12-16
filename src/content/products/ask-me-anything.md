@@ -4,7 +4,6 @@ shortTitle: "AskMeAnything"
 code: "03 / KNOWLEDGE"
 order: 3
 pillar: "Gen-AI"
-imageKey: "product-ask-me-anything"
 focus: "center"
 badge: "Low-code (OutSystems)"
 badges:
@@ -19,12 +18,6 @@ outcomes:
     label: "Source citation"
   - value: "Instant"
     label: "Operational lookup"
-hero:
-  type: "image"
-  src: "/media/projects/ask-me-anything/hero.webp"
-  alt: "Ask Me Anything knowledge search workspace and verifiable citation console"
-  caption: "Representative interface"
-  frame: "browser"
 phases:
   problem:
     tagline: "Questions without quick answers."

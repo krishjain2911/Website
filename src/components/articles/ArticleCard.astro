@@ -1,0 +1,226 @@
+---
+import AuthorAvatar from './AuthorAvatar.astro';
+import { formatArticleDate, type Article } from '../../lib/articles';
+
+interface Props {
+  article: Article;
+  initiallyHidden?: boolean;
+}
+
+const { article, initiallyHidden = false } = Astro.props;
+const excerpt = article.excerpt ?? article.subtitle;
+const searchHaystack = `${article.title} ${excerpt} ${article.tags.join(' ')}`.toLowerCase();
+---
+
+<article
+  class="article-card"
+  data-article-item="grid"
+  data-tags={JSON.stringify(article.tags)}
+  data-search={searchHaystack}
+  style={`view-transition-name: article-card-${article.slug};`}
+  hidden={initiallyHidden ? true : undefined}
+>
+  <a href={`/peg-board/articles/${article.slug}`} class="article-card-link">
+    {article.cover && (
+      <div class="article-card-cover img-loading">
+        <img
+          src={article.cover}
+          alt={article.title}
+          width="1920"
+          height="1080"
+          class="article-card-cover-img"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    )}
+
+    <div class="article-card-content">
+      <span
+        class="article-card-kicker"
+        style={`view-transition-name: article-kicker-${article.slug};`}
+      >
+        {article.kicker}
+      </span>
+
+      <h2
+        class="article-card-title"
+        style={`view-transition-name: article-title-${article.slug};`}
+      >
+        {article.title}
+      </h2>
+
+      <p class="article-card-excerpt">{excerpt}</p>
+
+      <div class="article-card-footer">
+        <div class="article-card-author">
+          <AuthorAvatar name={article.author.name} avatar={article.author.avatar} />
+          <div class="article-card-author-text">
+            <span class="article-card-author-name">{article.author.name}</span>
+            <span class="article-card-meta">
+              <time datetime={article.publishedAt}>{formatArticleDate(article.publishedAt)}</time>
+              <span aria-hidden="true"> · </span>
+              <span>{article.readTimeMin} min read</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </a>
+</article>
+
+<style>
+  .article-card {
+    height: 100%;
+    background: var(--pb-tile, var(--color-surface));
+    border: 1px solid var(--pb-line, var(--color-border));
+    border-radius: 20px;
+    box-shadow: var(--pb-shadow, var(--shadow-subtle));
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .article-card[hidden] {
+    display: none;
+  }
+
+  .article-card:hover {
+    border-color: var(--pb-accent, #F7941D);
+    box-shadow: var(--pb-shadow-hover, var(--shadow-card-hover));
+    transform: translateY(-1.5px);
+  }
+
+  .article-card-link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    height: 100%;
+  }
+
+  .article-card-link:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: -2px;
+  }
+
+  .article-card-cover {
+    background-color: #F8FAFC;
+    border-bottom: 1px solid var(--pb-line, var(--color-border));
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .article-card-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 600ms ease-out, opacity 200ms ease;
+  }
+
+  .article-card:hover .article-card-cover-img {
+    transform: scale(1.03);
+  }
+
+  .article-card-content {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .article-card-kicker {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.24rem 0.68rem;
+    border-radius: 999px;
+    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.14));
+    border: 1px solid rgba(247, 148, 29, 0.35);
+    color: var(--pb-accent-lo, #B86200);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    align-self: flex-start;
+  }
+
+  :global(html[data-theme="dark"]) .article-card-kicker {
+    color: var(--pb-accent-hi, #FFAE4A);
+  }
+
+  .article-card-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--pb-text, var(--color-text-primary));
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .article-card-excerpt {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .article-card-footer {
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--pb-line, var(--color-border));
+  }
+
+  .article-card-author {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .article-card-author-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .article-card-author-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--pb-text, var(--color-text-primary));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .article-card-meta {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .article-card,
+    .article-card-cover-img {
+      transition: none;
+    }
+
+    .article-card:hover,
+    .article-card:hover .article-card-cover-img {
+      transform: none;
+    }
+  }
+</style>

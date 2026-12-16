@@ -15,116 +15,72 @@ const contactEmail = siteConfig.contact.email;
     aria-modal="true"
   >
     <!-- Drawer Header -->
-    <div class="drawer-header">
-      <div class="drawer-title-group">
-        <span class="drawer-eyebrow">SAVED TOPICS</span>
-        <div class="drawer-heading-row">
-          <h2 id="my-board-heading" class="drawer-heading">Your pinned topics</h2>
-          <span id="drawer-pins-count" class="drawer-count-badge" aria-label="0 pinned topics">0</span>
-        </div>
+    <div class="mb-header">
+      <div class="mb-heading-row">
+        <h2 id="my-board-heading" class="mb-heading">Your board</h2>
+        <span id="drawer-pins-count" class="mb-count-badge" aria-label="0 bookmarked items">0</span>
       </div>
       <button
         type="button"
         id="my-board-close-btn"
-        class="drawer-close-btn"
-        aria-label="Close saved topics drawer"
+        class="mb-close-btn"
+        aria-label="Close your board drawer"
       >
         <Icon name="x" size={18} />
       </button>
     </div>
 
-    <!-- Pinned topics list / Empty state -->
-    <div class="drawer-content">
-      <!-- Empty State -->
-      <div id="pinned-empty-state" class="pinned-empty-state">
-        <div class="empty-illustration" aria-hidden="true">
-          <svg width="88" height="88" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="12" y="12" width="64" height="64" rx="16" fill="var(--pb-tile, #f8fafc)" stroke="var(--pb-line, #e2e8f0)" stroke-width="2" stroke-dasharray="4 4"/>
-            <!-- Grid holes -->
-            <circle cx="28" cy="28" r="4" fill="var(--pb-line, #cbd5e1)"/>
-            <circle cx="60" cy="28" r="4" fill="var(--pb-line, #cbd5e1)"/>
-            <circle cx="28" cy="60" r="4" fill="var(--pb-line, #cbd5e1)"/>
-            <circle cx="60" cy="60" r="4" fill="var(--pb-line, #cbd5e1)"/>
-            <!-- Target socket hole with dashed accent ring -->
-            <circle cx="44" cy="44" r="10" stroke="var(--pb-accent, #F7941D)" stroke-width="2" stroke-dasharray="3 3" fill="var(--pb-accent-wash, rgba(247,148,29,0.08))"/>
-            <circle cx="44" cy="44" r="4" fill="var(--pb-accent, #F7941D)" opacity="0.45"/>
-            <!-- Floating square peg ready to dock -->
-            <g transform="translate(48, 14) rotate(15)">
-              <rect x="0" y="0" width="16" height="16" rx="4" fill="url(#empty-peg-grad)" stroke="#EE4B2B" stroke-width="1.5"/>
-              <rect x="4" y="4" width="8" height="8" rx="2" fill="#FFFFFF" opacity="0.85"/>
-            </g>
-            <defs>
-              <linearGradient id="empty-peg-grad" x1="0" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#F7941D"/>
-                <stop offset="1" stop-color="#EE4B2B"/>
-              </linearGradient>
-            </defs>
-          </svg>
+    <!-- Grouped items / Empty state -->
+    <div class="mb-body">
+      <div id="pinned-empty-state" class="mb-empty-state">
+        <div class="mb-empty-icon" aria-hidden="true">
+          <Icon name="bookmark" size={22} />
         </div>
-        <p class="empty-text">Pin topics to build your board,</p>
-        <p class="empty-sub">and we'll tailor a strategic discussion around your chosen directions.</p>
-        <button type="button" id="empty-explore-btn" class="empty-explore-btn">
-          Explore topics
-        </button>
+        <p class="mb-empty-text">Bookmark solutions, articles or events to build your board.</p>
       </div>
 
-      <!-- Cards List -->
-      <ul id="pinned-tiles-list" class="pinned-tiles-list" aria-label="Pinned board topics">
-        <!-- Rendered dynamically by client script -->
-      </ul>
+      <div id="pinned-tiles-list" class="mb-groups" aria-label="Saved board items">
+        <!-- Rendered dynamically by PegBoard.astro -->
+      </div>
     </div>
 
-    <!-- Drawer Sticky Footer -->
-    <div class="drawer-footer">
-      <div class="drawer-actions-col">
-        <!-- Primary action: Discuss my board -->
+    <!-- Sticky Footer (visible only when >= 1 item) -->
+    <div id="drawer-footer" class="mb-footer" hidden>
+      <div class="mb-footer-actions">
         <a
           id="discuss-board-btn"
-          href={`mailto:${contactEmail}?subject=Discussing%20my%20RHSP%20board`}
-          class="btn drawer-discuss-btn"
-          data-track="peg_discuss_click"
-          aria-disabled="true"
-          title="Pin at least one topic to discuss"
+          href={`mailto:${contactEmail}`}
+          data-contact-email={contactEmail}
+          class="mb-email-btn"
         >
           <Icon name="mail" size={16} />
-          <span>Discuss my board</span>
+          <span>Email this board</span>
         </a>
 
-        <!-- Secondary row: Direct email with copy -->
-        <div class="email-fallback-row">
-          <span class="email-label">Or email us directly:</span>
-          <div class="email-copy-box">
-            <span class="selectable-email" id="selectable-contact-email">{contactEmail}</span>
-            <button
-              type="button"
-              id="copy-contact-email-btn"
-              class="copy-email-btn"
-              data-track="peg_interaction"
-              data-track-action="copy_email"
-              aria-label="Copy email address to clipboard"
-            >
-              <Icon name="copy" size={14} />
-              <span id="copy-email-feedback" aria-live="polite">Copy</span>
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          id="copy-board-list-btn"
+          class="mb-copy-btn"
+        >
+          <Icon name="copy" size={16} class="mb-copy-icon" />
+          <Icon name="check" size={16} class="mb-copied-check" />
+          <span id="copy-board-list-label">Copy list</span>
+        </button>
 
-        <!-- Secondary action: Reset board with inline confirmation -->
-        <div class="drawer-reset-row">
+        <div class="mb-clear-row">
           <button
             type="button"
-            class="drawer-reset-board-btn"
+            class="mb-clear-btn"
             id="drawer-reset-board-btn"
-            data-track="peg_reset"
           >
-            Reset board
+            Clear all
           </button>
 
-          <div id="drawer-reset-confirm" class="drawer-reset-confirm" style="display: none;" role="alert">
-            <span class="confirm-prompt-text">Remove all pinned topics?</span>
-            <div class="confirm-actions">
-              <button type="button" id="reset-confirm-yes" class="btn-confirm-yes">Confirm</button>
-              <button type="button" id="reset-confirm-cancel" class="btn-confirm-cancel">Cancel</button>
+          <div id="drawer-reset-confirm" class="mb-clear-confirm" style="display: none;" role="alert">
+            <span class="mb-confirm-text">Remove all saved items?</span>
+            <div class="mb-confirm-actions">
+              <button type="button" id="reset-confirm-yes" class="mb-confirm-yes">Confirm</button>
+              <button type="button" id="reset-confirm-cancel" class="mb-confirm-cancel">Cancel</button>
             </div>
           </div>
         </div>
@@ -133,7 +89,7 @@ const contactEmail = siteConfig.contact.email;
   </aside>
 </div>
 
-<style>
+<style is:global>
   .my-board-drawer-overlay {
     position: fixed;
     inset: 0;
@@ -151,7 +107,7 @@ const contactEmail = siteConfig.contact.email;
     visibility: visible;
   }
 
-  .my-board-backdrop {
+  .my-board-drawer-overlay .my-board-backdrop {
     position: absolute;
     inset: 0;
     background-color: rgba(10, 10, 12, 0.6);
@@ -162,23 +118,38 @@ const contactEmail = siteConfig.contact.email;
   .my-board-panel {
     position: relative;
     width: 100%;
-    max-width: 440px;
+    max-width: 420px;
     height: 100%;
     background-color: var(--pb-tile-raised, #FFFFFF);
+    color: var(--pb-text, #16161A);
     box-shadow: -8px 0 36px rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: column;
     transform: translateX(100%);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
     z-index: 2;
     border-left: 1px solid var(--pb-line, #E2E8F0);
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  html[data-theme="dark"] .my-board-panel {
+    background-color: #141519;
+    border-left-color: rgba(255, 255, 255, 0.08);
+    color: #F2F2F0;
   }
 
   .my-board-drawer-overlay.is-open .my-board-panel {
     transform: translateX(0);
   }
 
-  /* Bottom sheet on mobile (640px and below) */
+  .my-board-panel ul,
+  .my-board-panel ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
   @media (max-width: 640px) {
     .my-board-drawer-overlay {
       align-items: flex-end;
@@ -186,7 +157,10 @@ const contactEmail = siteConfig.contact.email;
 
     .my-board-panel {
       max-width: 100%;
-      height: 85dvh;
+      width: 100%;
+      height: auto;
+      max-height: 85vh;
+      max-height: 85dvh;
       border-radius: 20px 20px 0 0;
       border-left: none;
       border-top: 2px solid var(--pb-accent, #F7941D);
@@ -199,52 +173,45 @@ const contactEmail = siteConfig.contact.email;
   }
 
   /* Header */
-  .drawer-header {
+  .my-board-panel .mb-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.25rem 1.5rem;
+    padding: 16px 20px;
     border-bottom: 1px solid var(--pb-line, #E2E8F0);
-    background-color: var(--pb-tile-raised, #FFFFFF);
     flex-shrink: 0;
   }
 
-  .drawer-title-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
+  html[data-theme="dark"] .my-board-panel .mb-header {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
   }
 
-  .drawer-eyebrow {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--pb-accent, #F7941D);
-    text-transform: uppercase;
-  }
-
-  .drawer-heading-row {
+  .my-board-panel .mb-heading-row {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 10px;
   }
 
-  .drawer-heading {
-    font-size: 1.25rem;
-    font-weight: 700;
+  .my-board-panel .mb-heading {
+    font-size: 1.2rem;
+    font-weight: 800;
     line-height: 1.2;
     margin: 0;
-    color: var(--pb-text, #0f172a);
-    letter-spacing: -0.01em;
+    color: var(--pb-text, #16161A);
+    letter-spacing: -0.015em;
   }
 
-  .drawer-count-badge {
+  html[data-theme="dark"] .my-board-panel .mb-heading {
+    color: #F2F2F0;
+  }
+
+  .my-board-panel .mb-count-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 22px;
     height: 22px;
-    padding: 0 6px;
+    padding: 0 7px;
     border-radius: 999px;
     background: linear-gradient(135deg, #F7941D, #EE4B2B);
     color: #FFFFFF;
@@ -253,263 +220,313 @@ const contactEmail = siteConfig.contact.email;
     line-height: 1;
   }
 
-  .drawer-close-btn {
-    display: flex;
+  .my-board-panel .mb-close-btn {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border-radius: 10px;
     border: 1px solid var(--pb-line, #E2E8F0);
     background: transparent;
-    color: var(--pb-text-2, #64748b);
+    color: var(--pb-text-2, #55555E);
     cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
 
-  .drawer-close-btn:hover {
-    color: var(--pb-text, #0f172a);
+  html[data-theme="dark"] .my-board-panel .mb-close-btn {
+    border-color: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .my-board-panel .mb-close-btn:hover {
+    color: var(--pb-text, #16161A);
     background-color: var(--pb-accent-wash, rgba(247, 148, 29, 0.08));
     border-color: var(--pb-accent, #F7941D);
   }
 
-  .drawer-close-btn:focus-visible {
+  html[data-theme="dark"] .my-board-panel .mb-close-btn:hover {
+    color: #FFFFFF;
+  }
+
+  .my-board-panel .mb-close-btn:focus-visible {
     outline: 2px solid var(--pb-accent, #F7941D);
     outline-offset: 2px;
   }
 
-  /* Content */
-  .drawer-content {
+  /* Scrollable Body */
+  .my-board-panel .mb-body {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    padding: 1.25rem 1.5rem;
+    padding: 8px 20px 20px;
   }
 
   /* Empty State */
-  .pinned-empty-state {
+  .my-board-panel .mb-empty-state {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 2.5rem 1rem;
-    min-height: 280px;
+    padding: 48px 16px;
+    gap: 14px;
+    min-height: 240px;
   }
 
-  .empty-illustration {
-    margin-bottom: 1.25rem;
-  }
-
-  .empty-text {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--pb-text, #0f172a);
-    margin: 0 0 0.35rem;
-    letter-spacing: -0.01em;
-  }
-
-  .empty-sub {
-    font-size: 0.85rem;
-    line-height: 1.5;
-    color: var(--pb-text-2, #64748b);
-    margin: 0 0 1.5rem;
-    max-width: 32ch;
-  }
-
-  .empty-explore-btn {
+  .my-board-panel .mb-empty-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
-    padding: 0.5rem 1.25rem;
-    border-radius: 999px;
-    border: 1px solid var(--pb-line, #E2E8F0);
-    background: var(--pb-tile, #f8fafc);
-    color: var(--pb-text, #0f172a);
-    font-size: 0.875rem;
+    background-color: rgba(247, 148, 29, 0.12);
+    color: #F7941D;
+    border: 1px solid rgba(247, 148, 29, 0.28);
+  }
+
+  .my-board-panel .mb-empty-text {
+    font-size: 0.95rem;
     font-weight: 600;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-  }
-
-  .empty-explore-btn:hover {
-    border-color: var(--pb-accent, #F7941D);
-    background-color: var(--pb-accent-wash, rgba(247, 148, 29, 0.08));
-    color: var(--pb-accent, #F7941D);
-  }
-
-  .empty-explore-btn:focus-visible {
-    outline: 2px solid var(--pb-accent, #F7941D);
-    outline-offset: 2px;
-  }
-
-  /* Pinned Cards List */
-  .pinned-tiles-list {
-    list-style: none;
+    line-height: 1.5;
+    color: var(--pb-text-2, #55555E);
     margin: 0;
-    padding: 0;
+    max-width: 30ch;
+  }
+
+  html[data-theme="dark"] .my-board-panel .mb-empty-text {
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  /* Grouped Sections */
+  .my-board-panel .mb-groups {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
   }
 
-  :global(.pinned-card) {
-    display: flex;
-    align-items: flex-start;
-    padding: 1rem;
-    border-radius: 16px;
-    background-color: var(--pb-tile, #F8FAFC);
-    border: 1px solid var(--pb-line, #E2E8F0);
-    gap: 0.85rem;
-    position: relative;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
-    opacity: 1;
+  .my-board-panel .mb-group-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pb-text-3, #64748b);
+    margin: 18px 0 8px;
   }
 
-  :global(.pinned-card:hover) {
-    border-color: var(--pb-line-strong, #cbd5e1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  html[data-theme="dark"] .my-board-panel .mb-group-title {
+    color: rgba(255, 255, 255, 0.5);
   }
 
-  :global(.pinned-card.is-removing) {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :global(.pinned-card),
-    :global(.pinned-card.is-removing) {
-      transition: none !important;
-      transform: none !important;
-    }
-  }
-
-  :global(.pinned-card-icon-badge) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.08));
-    color: var(--pb-accent, #F7941D);
-    border: 1px solid var(--pb-line, #E2E8F0);
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
-
-  :global(.pinned-card-body) {
+  .my-board-panel .mb-list {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    flex: 1;
+    gap: 8px;
+  }
+
+  /* Item Card */
+  .my-board-panel .mb-item {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    gap: 12px;
+    align-items: start;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--pb-line, #E2E8F0);
+    background-color: var(--pb-tile, #FFFFFF);
+    transition: border-color 0.15s ease, opacity 0.16s ease, transform 0.16s ease;
     min-width: 0;
   }
 
-  :global(.pinned-card-meta) {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+  .my-board-panel .mb-item:hover {
+    border-color: rgba(20, 20, 24, 0.24);
   }
 
-  :global(.pinned-type-chip) {
-    display: inline-block;
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: var(--pb-accent-wash, rgba(247, 148, 29, 0.08));
-    color: var(--pb-accent, #F7941D);
-    border: 1px solid var(--pb-line, #E2E8F0);
-    line-height: 1.3;
+  html[data-theme="dark"] .my-board-panel .mb-item {
+    background-color: #1A1C21;
+    border-color: rgba(255, 255, 255, 0.08);
   }
 
-  :global(.pinned-card-title) {
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.3;
-    color: var(--pb-text, #0f172a);
-    text-decoration: none;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    transition: color 0.15s ease;
+  html[data-theme="dark"] .my-board-panel .mb-item:hover {
+    border-color: rgba(255, 255, 255, 0.2);
   }
 
-  :global(.pinned-card-title:hover) {
-    color: var(--pb-accent, #F7941D);
-    text-decoration: underline;
+  .my-board-panel .mb-item.is-removing {
+    opacity: 0;
+    transform: translateX(14px);
   }
 
-  :global(.pinned-card-title:focus-visible) {
-    outline: 2px solid var(--pb-accent, #F7941D);
-    outline-offset: 2px;
+  @media (prefers-reduced-motion: reduce) {
+    .my-board-panel .mb-item,
+    .my-board-panel .mb-item.is-removing {
+      transition: none;
+      transform: none;
+    }
   }
 
-  :global(.pinned-card-desc) {
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: var(--pb-text-2, #64748b);
-    margin: 0;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  :global(.pinned-remove-btn) {
+  /* Col 1: Icon */
+  .my-board-panel .mb-item-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(247, 148, 29, 0.12);
+    color: #F7941D;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: none;
-    background: transparent;
-    color: var(--pb-text-3, #94a3b8);
-    cursor: pointer;
-    border-radius: 8px;
     flex-shrink: 0;
-    margin: -6px -6px 0 0;
-    transition: color 0.15s ease, background-color 0.15s ease;
   }
 
-  :global(.pinned-remove-btn:hover) {
-    color: #EE4B2B;
-    background-color: rgba(238, 75, 43, 0.08);
+  .my-board-panel .mb-item-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
   }
 
-  :global(.pinned-remove-btn:focus-visible) {
+  /* Col 2: Title, Desc, Open Link */
+  .my-board-panel .mb-item-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .my-board-panel .mb-item-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--pb-text, #16161A);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html[data-theme="dark"] .my-board-panel .mb-item-title {
+    color: #F2F2F0;
+  }
+
+  .my-board-panel .mb-item-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--pb-text-2, #55555E);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html[data-theme="dark"] .my-board-panel .mb-item-desc {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .my-board-panel .mb-item-open,
+  .my-board-panel .mb-item-open:visited {
+    align-self: flex-start;
+    margin-top: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #1E4B8F;
+    text-decoration: none;
+  }
+
+  html[data-theme="dark"] .my-board-panel .mb-item-open,
+  html[data-theme="dark"] .my-board-panel .mb-item-open:visited {
+    color: #6FA3F5;
+  }
+
+  .my-board-panel .mb-item-open:hover {
+    text-decoration: underline;
+  }
+
+  .my-board-panel .mb-item-open:focus-visible {
     outline: 2px solid var(--pb-accent, #F7941D);
     outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Col 3: Remove Button */
+  .my-board-panel .mb-item-remove {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--pb-text-3, #8C96A5);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .my-board-panel .mb-item-remove svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+
+  .my-board-panel .mb-item-remove:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+    color: #EE4B2B;
+  }
+
+  html[data-theme="dark"] .my-board-panel .mb-item-remove {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  html[data-theme="dark"] .my-board-panel .mb-item-remove:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #EE4B2B;
+  }
+
+  .my-board-panel .mb-item-remove:focus-visible {
+    outline: 2px solid var(--pb-accent, #F7941D);
+    outline-offset: 1px;
   }
 
   /* Sticky Footer */
-  .drawer-footer {
-    padding: 1.25rem 1.5rem;
+  .my-board-panel .mb-footer {
+    padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--pb-line, #E2E8F0);
     background-color: var(--pb-tile-raised, #FFFFFF);
     flex-shrink: 0;
   }
 
-  .drawer-actions-col {
-    display: flex;
-    flex-direction: column;
-    gap: 0.9rem;
+  html[data-theme="dark"] .my-board-panel .mb-footer {
+    background-color: #141519;
+    border-top-color: rgba(255, 255, 255, 0.08);
   }
 
-  .drawer-discuss-btn {
+  .my-board-panel .mb-footer[hidden] {
+    display: none;
+  }
+
+  .my-board-panel .mb-footer-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .my-board-panel .mb-email-btn,
+  .my-board-panel .mb-email-btn:visited {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 8px;
     width: 100%;
-    min-height: 44px;
-    padding: 0.85rem 1.25rem;
-    font-size: 0.9375rem;
+    height: 52px;
+    min-height: 52px;
+    padding: 0 20px;
+    font-family: inherit;
+    font-size: 0.95rem;
     font-weight: 700;
     border-radius: 999px;
     background: linear-gradient(135deg, #F7941D 0%, #EE4B2B 100%);
@@ -518,188 +535,172 @@ const contactEmail = siteConfig.contact.email;
     text-decoration: none;
     box-shadow: 0 4px 14px rgba(247, 148, 29, 0.35);
     cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    box-sizing: border-box;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
 
-  .drawer-discuss-btn:hover:not([aria-disabled="true"]) {
+  .my-board-panel .mb-email-btn:hover {
     transform: translateY(-1px);
     box-shadow: 0 6px 18px rgba(247, 148, 29, 0.45);
   }
 
-  .drawer-discuss-btn[aria-disabled="true"] {
-    opacity: 0.55;
-    cursor: not-allowed;
-    box-shadow: none;
-  }
-
-  .drawer-discuss-btn:focus-visible {
+  .my-board-panel .mb-email-btn:focus-visible {
     outline: 2px solid var(--pb-accent, #F7941D);
     outline-offset: 2px;
   }
 
-  .email-fallback-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-  }
-
-  .email-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--pb-text-3, #94a3b8);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .email-copy-box {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.25rem 0.4rem 0.25rem 0.85rem;
-    border-radius: 10px;
-    background-color: var(--pb-tile, #F8FAFC);
-    border: 1px solid var(--pb-line, #E2E8F0);
-    gap: 0.5rem;
-  }
-
-  .selectable-email {
-    font-size: 12px;
-    color: var(--pb-text-2, #64748b);
-    user-select: all;
-    -webkit-user-select: all;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-mono, monospace);
-  }
-
-  .copy-email-btn {
+  .my-board-panel .mb-copy-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    min-height: 38px;
-    min-width: 44px;
-    padding: 0.35rem 0.75rem;
+    gap: 8px;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
     border: 1px solid var(--pb-line, #E2E8F0);
-    border-radius: 8px;
     background: transparent;
-    color: var(--pb-text, #0f172a);
-    font-size: 12px;
+    color: var(--pb-text, #16161A);
+    font-family: inherit;
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
-    flex-shrink: 0;
-    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    box-sizing: border-box;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
 
-  .copy-email-btn:hover {
-    border-color: var(--pb-accent, #F7941D);
-    color: var(--pb-accent, #F7941D);
-    background-color: var(--pb-accent-wash, rgba(247, 148, 29, 0.08));
+  .my-board-panel .mb-copy-btn:hover {
+    background-color: var(--pb-tile, #F8FAFC);
   }
 
-  .copy-email-btn:focus-visible {
+  html[data-theme="dark"] .my-board-panel .mb-copy-btn {
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #F2F2F0;
+  }
+
+  html[data-theme="dark"] .my-board-panel .mb-copy-btn:hover {
+    background-color: #1A1C21;
+  }
+
+  .my-board-panel .mb-copy-btn .mb-copied-check {
+    display: none;
+    color: #10B981;
+  }
+
+  .my-board-panel .mb-copy-btn.is-copied .mb-copy-icon {
+    display: none;
+  }
+
+  .my-board-panel .mb-copy-btn.is-copied .mb-copied-check {
+    display: inline-flex;
+  }
+
+  .my-board-panel .mb-copy-btn:focus-visible {
     outline: 2px solid var(--pb-accent, #F7941D);
     outline-offset: 2px;
   }
 
-  .drawer-reset-row {
+  .my-board-panel .mb-clear-row {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding-top: 0.5rem;
-    border-top: 1px dashed var(--pb-line, #E2E8F0);
-    min-height: 44px;
   }
 
-  .drawer-reset-board-btn {
+  .my-board-panel .mb-clear-btn {
     background: transparent;
     border: none;
-    color: var(--pb-text-3, #94a3b8);
-    font-size: 12px;
-    font-weight: 500;
-    text-decoration: underline;
+    color: var(--pb-text-3, #64748b);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
-    min-height: 44px;
-    padding: 0 0.75rem;
+    min-height: 36px;
+    padding: 0 12px;
     display: inline-flex;
     align-items: center;
     transition: color 0.15s ease;
   }
 
-  .drawer-reset-board-btn:hover {
+  .my-board-panel .mb-clear-btn:hover {
+    text-decoration: underline;
     color: #EE4B2B;
   }
 
-  .drawer-reset-board-btn:focus-visible {
+  html[data-theme="dark"] .my-board-panel .mb-clear-btn {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  html[data-theme="dark"] .my-board-panel .mb-clear-btn:hover {
+    color: #FF826E;
+  }
+
+  .my-board-panel .mb-clear-btn:focus-visible {
     outline: 2px solid var(--pb-accent, #F7941D);
     outline-offset: 2px;
   }
 
-  .drawer-reset-confirm {
+  .my-board-panel .mb-clear-confirm {
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 0.4rem 0.6rem;
-    border-radius: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
     background-color: var(--pb-accent-wash, rgba(247, 148, 29, 0.08));
     border: 1px solid var(--pb-line, #E2E8F0);
-    gap: 0.5rem;
+    gap: 8px;
+    box-sizing: border-box;
   }
 
-  .confirm-prompt-text {
+  html[data-theme="dark"] .my-board-panel .mb-clear-confirm {
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .my-board-panel .mb-confirm-text {
     font-size: 12px;
     font-weight: 600;
-    color: var(--pb-text, #0f172a);
+    color: var(--pb-text, #16161A);
   }
 
-  .confirm-actions {
+  html[data-theme="dark"] .my-board-panel .mb-confirm-text {
+    color: #F2F2F0;
+  }
+
+  .my-board-panel .mb-confirm-actions {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 6px;
   }
 
-  .btn-confirm-yes {
+  .my-board-panel .mb-confirm-yes {
     background-color: #EE4B2B;
     color: #FFFFFF;
     border: none;
     border-radius: 6px;
-    padding: 0.3rem 0.6rem;
+    padding: 5px 10px;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
-    min-height: 32px;
-    transition: opacity 0.15s ease;
+    min-height: 30px;
   }
 
-  .btn-confirm-yes:hover {
-    opacity: 0.9;
-  }
-
-  .btn-confirm-yes:focus-visible {
-    outline: 2px solid #EE4B2B;
-  }
-
-  .btn-confirm-cancel {
+  .my-board-panel .mb-confirm-cancel {
     background: transparent;
-    color: var(--pb-text-2, #64748b);
+    color: var(--pb-text-2, #55555E);
     border: 1px solid var(--pb-line, #E2E8F0);
     border-radius: 6px;
-    padding: 0.3rem 0.6rem;
+    padding: 5px 10px;
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
-    min-height: 32px;
-    transition: color 0.15s ease;
+    min-height: 30px;
   }
 
-  .btn-confirm-cancel:hover {
-    color: var(--pb-text, #0f172a);
-  }
-
-  .btn-confirm-cancel:focus-visible {
-    outline: 2px solid var(--pb-accent, #F7941D);
+  html[data-theme="dark"] .my-board-panel .mb-confirm-cancel {
+    color: rgba(255, 255, 255, 0.72);
+    border-color: rgba(255, 255, 255, 0.14);
   }
 </style>

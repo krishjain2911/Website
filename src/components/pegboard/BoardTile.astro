@@ -1,6 +1,6 @@
 ---
 import Icon from '../Icon.astro';
-import type { BoardTileItem } from '../../data/pegBoard';
+import { isPinnableZone, type BoardTileItem } from '../../data/pegBoard';
 
 interface Props {
   tile: BoardTileItem;
@@ -9,6 +9,7 @@ interface Props {
 
 const { tile } = Astro.props;
 const isPlayground = tile.zoneId === 'playground';
+const canPin = isPinnableZone(tile.zoneId);
 const tileTooltip = tile.quickTake
   ? `${tile.title}: ${tile.quickTake}`
   : `${tile.title}: ${tile.description}`;
@@ -26,6 +27,7 @@ const tileAriaLabel = tile.quickTake
   data-tile-slug={tile.slug}
   data-zone={tile.zoneId}
   data-zone-id={tile.zoneId}
+  data-pinnable={canPin ? 'true' : 'false'}
   data-has-quicktake={tile.quickTake ? 'true' : 'false'}
   tabindex="0"
   style={`view-transition-name: tile-${tile.slug};`}
@@ -76,20 +78,22 @@ const tileAriaLabel = tile.quickTake
     </div>
   </a>
 
-  <!-- Pin button (accessible focusable control) -->
-  <button
-    type="button"
-    class="tile-pin-btn"
-    data-pin-btn={tile.slug}
-    data-track="peg_interaction"
-    data-track-action="pin_tile"
-    data-track-item={tile.slug}
-    aria-label={`Pin ${tile.title} to my board`}
-    aria-pressed="false"
-  >
-    <Icon name="bookmark" size={13} class="pin-icon" />
-    <span class="pin-dot" aria-hidden="true"></span>
-  </button>
+  {canPin && (
+    <!-- Pin button (accessible focusable control) -->
+    <button
+      type="button"
+      class="tile-pin-btn"
+      data-pin-btn={tile.slug}
+      data-track="peg_interaction"
+      data-track-action="pin_tile"
+      data-track-item={tile.slug}
+      aria-label={`Pin ${tile.title} to my board`}
+      aria-pressed="false"
+    >
+      <Icon name="bookmark" size={13} class="pin-icon" />
+      <span class="pin-dot" aria-hidden="true"></span>
+    </button>
+  )}
 </article>
 
 <style>
@@ -101,7 +105,7 @@ const tileAriaLabel = tile.quickTake
     border-radius: 16px;
     position: relative;
     width: 100%;
-    height: auto;
+    height: 100%;
     min-height: 176px;
     transform-origin: 50% -22px;
     display: flex;
@@ -315,6 +319,10 @@ const tileAriaLabel = tile.quickTake
     margin-bottom: 0.5rem;
   }
 
+  .pb-tile[data-pinnable="false"] .tile-header-row {
+    padding-right: 0;
+  }
+
   .tile-icon-badge {
     display: inline-flex;
     align-items: center;
@@ -343,6 +351,11 @@ const tileAriaLabel = tile.quickTake
     letter-spacing: -0.01em;
     word-break: normal;
     overflow-wrap: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .tile-description {
@@ -354,6 +367,11 @@ const tileAriaLabel = tile.quickTake
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pb-tile[data-title-wrapped="true"] .tile-description {
+    -webkit-line-clamp: 2;
   }
 
   .tile-footer-row {
@@ -362,6 +380,10 @@ const tileAriaLabel = tile.quickTake
     display: flex;
     align-items: center;
     justify-content: flex-start;
+  }
+
+  :global(.pb-board:not([data-show-tile-tags="true"])) .pb-tile .tile-footer-row {
+    display: none;
   }
 
   .tile-tag {
@@ -457,5 +479,69 @@ const tileAriaLabel = tile.quickTake
       width: 100%;
       min-width: 0;
     }
+  }
+
+  /* Dark mode cards & contrast fixes */
+  :global(html[data-theme="dark"]) .pb-tile {
+    background: #1A1C21;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 12px 28px -14px rgba(0, 0, 0, 0.7);
+    transition:
+      border-color 250ms ease,
+      transform 250ms ease,
+      box-shadow 250ms ease,
+      opacity 250ms ease;
+  }
+
+  :global(html[data-theme="dark"]) .tile-glow-layer {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .pb-tile:hover:not(.is-dragging),
+  :global(html[data-theme="dark"]) .pb-tile.is-hovered:not(.is-dragging) {
+    border-color: rgba(255, 255, 255, 0.16);
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 20px 36px -14px rgba(0, 0, 0, 0.85);
+  }
+
+  :global(html[data-theme="dark"]) .pb-tile[data-pinned="true"],
+  :global(html[data-theme="dark"]) .pb-tile.is-pinned {
+    border-color: rgba(247, 148, 29, 0.45);
+  }
+
+  :global(html[data-theme="dark"]) .tile-title {
+    color: #F2F2F0;
+  }
+
+  :global(html[data-theme="dark"]) .tile-description {
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  :global(html[data-theme="dark"]) .tile-icon-badge {
+    background: rgba(247, 148, 29, 0.12);
+    color: #F7941D;
+  }
+
+  :global(html[data-theme="dark"]) .tile-pin-btn {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  :global(html[data-theme="dark"]) .tile-pin-btn:hover {
+    color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  :global(html[data-theme="dark"]) .tile-pin-btn[aria-pressed="true"] {
+    color: #F7941D;
+  }
+
+  :global(html[data-theme="dark"]) .tile-pin-btn[aria-pressed="true"] :global(.pin-icon) {
+    fill: #F7941D;
+    stroke: #F7941D;
   }
 </style>

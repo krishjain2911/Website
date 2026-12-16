@@ -28,25 +28,61 @@ const {
 
 const baseName = file.replace(/\.[^/.]+$/, '');
 
-// Dimensions lookup
-const knownDimensions: Record<string, { w: number; h: number }> = {
-  'image2': { w: 780, h: 372 },
-  'hero': { w: 780, h: 372 },
-  'image154': { w: 900, h: 429 },
-  'image173': { w: 515, h: 621 },
-  'image5': { w: 886, h: 420 },
-  'image47': { w: 900, h: 431 },
-  'image67': { w: 900, h: 498 },
-  'image103': { w: 1539, h: 767 },
-  'image118': { w: 900, h: 436 },
-  'image2v': { w: 900, h: 426 },
-  'image7v': { w: 900, h: 419 },
-  'image9v': { w: 900, h: 429 },
-  'image23v': { w: 900, h: 418 },
-  'image20v': { w: 900, h: 424 },
-  'image45v': { w: 900, h: 423 },
-  'sonakshi-admin-dashboard': { w: 1277, h: 710 },
-};
+function readImageDimensions(absPath: string): { w: number; h: number } | undefined {
+  try {
+    const buf = fs.readFileSync(absPath);
+    const lower = absPath.toLowerCase();
+
+    if (lower.endsWith('.png') && buf.length >= 24 && buf.toString('ascii', 12, 16) === 'IHDR') {
+      return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+    }
+
+    if (lower.endsWith('.webp') && buf.length >= 30 && buf.toString('ascii', 8, 12) === 'WEBP') {
+      const chunk = buf.toString('ascii', 12, 16);
+      if (chunk === 'VP8X') {
+        return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+      }
+      if (chunk === 'VP8 ' && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+        return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+      }
+      if (chunk === 'VP8L') {
+        const b0 = buf[21], b1 = buf[22], b2 = buf[23], b3 = buf[24];
+        return {
+          w: 1 + (b0 | ((b1 & 0x3f) << 8)),
+          h: 1 + ((b1 >> 6) | (b2 << 2) | ((b3 & 0x0f) << 10))
+        };
+      }
+    }
+
+    if ((lower.endsWith('.jpg') || lower.endsWith('.jpeg')) && buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 4 <= buf.length) {
+        if (buf[offset] !== 0xff) {
+          offset++;
+          continue;
+        }
+        while (offset < buf.length && buf[offset] === 0xff) offset++;
+        if (offset >= buf.length) break;
+        const marker = buf[offset];
+        offset++;
+        if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+        if (offset + 2 > buf.length) break;
+        const segLen = buf.readUInt16BE(offset);
+        const isSof =
+          (marker >= 0xc0 && marker <= 0xc3) ||
+          (marker >= 0xc5 && marker <= 0xc7) ||
+          (marker >= 0xc9 && marker <= 0xcb) ||
+          (marker >= 0xcd && marker <= 0xcf);
+        if (isSof && offset + 7 <= buf.length) {
+          return { h: buf.readUInt16BE(offset + 3), w: buf.readUInt16BE(offset + 5) };
+        }
+        if (segLen < 2) break;
+        offset += segLen;
+      }
+    }
+  } catch {}
+  return undefined;
+}
 
 // Check if image exists in public/images/solutions/<slug>/
 const webpPath = path.resolve(`public/images/solutions/${slug}/${baseName}.webp`);
@@ -54,20 +90,21 @@ const pngPath = path.resolve(`public/images/solutions/${slug}/${baseName}.png`);
 const jpgPath = path.resolve(`public/images/solutions/${slug}/${baseName}.jpg`);
 const jpegPath = path.resolve(`public/images/solutions/${slug}/${baseName}.jpeg`);
 
-let pngDimensions: { w: number; h: number } | undefined;
-if (!propWidth && !knownDimensions[baseName] && fs.existsSync(pngPath)) {
-  try {
-    const fd = fs.openSync(pngPath, 'r');
-    const buf = Buffer.alloc(24);
-    fs.readSync(fd, buf, 0, 24, 0);
-    fs.closeSync(fd);
-    if (buf.toString('ascii', 12, 16) === 'IHDR') {
-      pngDimensions = { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+const probeOrder = src
+  ? [path.resolve(`public${src.startsWith('/') ? src : `/${src}`}`)]
+  : [webpPath, pngPath, jpgPath, jpegPath];
+
+let fileDimensions: { w: number; h: number } | undefined;
+if (!propWidth || !propHeight) {
+  for (const probePath of probeOrder) {
+    if (fs.existsSync(probePath)) {
+      fileDimensions = readImageDimensions(probePath);
+      if (fileDimensions) break;
     }
-  } catch {}
+  }
 }
 
-const dimensions = knownDimensions[baseName] || pngDimensions || {
+const dimensions = fileDimensions || {
   w: propWidth || 900,
   h: propHeight || 500
 };

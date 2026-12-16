@@ -307,7 +307,7 @@ const governBlocks = [
 
               <div class="projects-rail-track" id="rail-track-engineer" role="region" aria-label="Engineer solutions carousel">
                 {engineerProjects.map((proj) => {
-                  const assetKey = proj.data.image || proj.data.imageKey || `product-${proj.slug}`;
+                  const assetKey = `product-${proj.slug}`;
                   const badge = proj.data.badge || (proj.data.badges && proj.data.badges[0]) || 'Low-code';
                   return (
                     <article class="stage-card project-rail-card card-mastercard">

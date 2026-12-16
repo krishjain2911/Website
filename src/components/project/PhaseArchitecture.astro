@@ -5,6 +5,7 @@ import MediaSlot from './MediaSlot.astro';
 import MediaPicture from './MediaPicture.astro';
 import MediaLoop from './MediaLoop.astro';
 import StageComingSoon from './StageComingSoon.astro';
+import StageCarousel, { type StageGalleryItem } from './StageCarousel.astro';
 
 interface ArchitectureLayer {
   name: string;
@@ -21,15 +22,6 @@ interface Stage3Data {
   intro?: string;
   features: FeatureItem[];
   builtWith: string[];
-  screenshot?: {
-    file: string;
-    alt: string;
-    caption: string;
-  };
-  loop?: {
-    name: string;
-    caption: string;
-  };
 }
 
 interface Props {
@@ -59,7 +51,6 @@ interface Props {
 const { slug, stage3, architectureData } = Astro.props;
 const tagline = stage3?.tagline || Astro.props.tagline || architectureData?.tagline;
 const story = architectureData?.story;
-const hideScreenshot = slug === 'clm' || slug === 'vernacular-documents';
 const hasContent = !!(
   stage3 ||
   (architectureData &&
@@ -77,6 +68,9 @@ const primaryMedia = architectureData?.media && architectureData.media.length > 
 interface DropInScreenshot {
   file: string;
   src: string;
+  mediaType: 'image' | 'video';
+  poster?: string;
+  label: string;
   width: number;
   height: number;
   isPortrait: boolean;
@@ -87,8 +81,31 @@ function readImageDimensions(absPath: string): { width: number; height: number }
     const buf = fs.readFileSync(absPath);
     const lower = absPath.toLowerCase();
 
+    if (lower.endsWith('.mp4') || lower.endsWith('.m4v')) {
+      const idx = buf.indexOf('tkhd');
+      if (idx !== -1 && idx + 5 < buf.length) {
+        const ver = buf[idx + 4];
+        const wOff = idx + 4 + (ver === 1 ? 88 : 76);
+        const hOff = idx + 4 + (ver === 1 ? 92 : 80);
+        if (hOff + 2 <= buf.length) {
+          const w = buf.readUInt16BE(wOff);
+          const h = buf.readUInt16BE(hOff);
+          if (w > 0 && h > 0) return { width: w, height: h };
+        }
+      }
+      return null;
+    }
+
     if (lower.endsWith('.png') && buf.length >= 24 && buf.toString('ascii', 12, 16) === 'IHDR') {
       return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    }
+
+    if (
+      lower.endsWith('.gif') &&
+      buf.length >= 10 &&
+      (buf.toString('ascii', 0, 6) === 'GIF87a' || buf.toString('ascii', 0, 6) === 'GIF89a')
+    ) {
+      return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
     }
 
     if (lower.endsWith('.webp') && buf.length >= 30 && buf.toString('ascii', 8, 12) === 'WEBP') {
@@ -151,21 +168,181 @@ function readImageDimensions(absPath: string): { width: number; height: number }
   return null;
 }
 
+function formatGalleryLabel(fileName: string): string {
+  return fileName
+    .replace(/\.[^/.]+$/, '')
+    .replace(/^\d+[-_\s]*/, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim() || 'Solution interface preview';
+}
+
+function resolveMediaLabel(
+  labelsMap: Record<string, string>,
+  fileName: string,
+  baseName: string
+): string | undefined {
+  const exact = labelsMap[fileName];
+  if (typeof exact === 'string' && exact.trim()) return exact.trim();
+  const stemMatch = Object.entries(labelsMap).find(
+    ([k, v]) =>
+      typeof v === 'string' &&
+      v.trim() &&
+      k.replace(/\.[^/.]+$/, '').toLowerCase() === baseName.toLowerCase()
+  );
+  return stemMatch?.[1].trim();
+}
+
+const galleryItems: StageGalleryItem[] = [];
+if (slug) {
+  const galleryDir = path.resolve(`public/images/solutions/${slug}/gallery`);
+  if (fs.existsSync(galleryDir)) {
+    const captionsMap: Record<string, string> = {};
+    for (const jsonName of ['screenshots.json', 'captions.json']) {
+      const captionsFile = path.join(galleryDir, jsonName);
+      if (fs.existsSync(captionsFile)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(captionsFile, 'utf8'));
+          if (parsed && typeof parsed === 'object') {
+            Object.assign(captionsMap, parsed);
+          }
+        } catch {
+          // Ignore malformed JSON file
+        }
+      }
+    }
+
+    const files = fs
+      .readdirSync(galleryDir)
+      .filter((file) => /\.(webp|png|jpe?g|gif|mp4|webm)$/i.test(file))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+    const videoBases = new Set(
+      files
+        .filter((file) => /\.(mp4|webm)$/i.test(file))
+        .map((file) => file.replace(/\.[^/.]+$/, ''))
+    );
+
+    const seenGalleryKeys = new Set<string>();
+    for (const file of files) {
+      const base = file.replace(/\.[^/.]+$/, '');
+      const isVideo = /\.(mp4|webm)$/i.test(file);
+
+      // Matching .jpg/.jpeg next to a gallery video is its poster, not a separate slide.
+      if (!isVideo && /\.(jpe?g)$/i.test(file) && videoBases.has(base)) {
+        continue;
+      }
+
+      if (isVideo) {
+        if (seenGalleryKeys.has(base)) continue;
+        seenGalleryKeys.add(base);
+        const mp4File = files.find((f) => f.toLowerCase() === `${base.toLowerCase()}.mp4`);
+        const chosenVideo = mp4File || file;
+        const posterFile = files.find(
+          (f) => f.toLowerCase() === `${base.toLowerCase()}.jpg` || f.toLowerCase() === `${base.toLowerCase()}.jpeg`
+        );
+        const absPath = path.join(galleryDir, chosenVideo);
+        const posterAbs = posterFile ? path.join(galleryDir, posterFile) : null;
+        const dims =
+          readImageDimensions(absPath) ??
+          (posterAbs ? readImageDimensions(posterAbs) : null) ??
+          { width: 1280, height: 720 };
+        const caption = resolveMediaLabel(captionsMap, chosenVideo, base);
+        galleryItems.push({
+          file: chosenVideo,
+          src: `/images/solutions/${slug}/gallery/${chosenVideo}`,
+          type: 'video',
+          poster: posterFile ? `/images/solutions/${slug}/gallery/${posterFile}` : undefined,
+          alt: caption || formatGalleryLabel(chosenVideo),
+          caption,
+          width: dims.width,
+          height: dims.height
+        });
+      } else {
+        const absPath = path.join(galleryDir, file);
+        const dims = readImageDimensions(absPath) ?? { width: 1280, height: 720 };
+        const caption = resolveMediaLabel(captionsMap, file, base);
+        galleryItems.push({
+          file,
+          src: `/images/solutions/${slug}/gallery/${file}`,
+          type: 'image',
+          alt: caption || formatGalleryLabel(file),
+          caption,
+          width: dims.width,
+          height: dims.height
+        });
+      }
+    }
+  }
+}
+
 const dropInScreenshots: DropInScreenshot[] = [];
-if (slug && !stage3?.screenshot) {
-  for (const name of ['screenshot-1', 'screenshot-2', 'screenshot-3']) {
-    for (const ext of ['.webp', '.png', '.jpg', '.jpeg']) {
+if (slug && galleryItems.length < 2) {
+  let screenshotLabels: Record<string, string> = {};
+  const screenshotsJsonPath = path.resolve(`public/images/solutions/${slug}/screenshots.json`);
+  if (fs.existsSync(screenshotsJsonPath)) {
+    try {
+      screenshotLabels = JSON.parse(fs.readFileSync(screenshotsJsonPath, 'utf8')) || {};
+    } catch {
+      screenshotLabels = {};
+    }
+  }
+
+  for (let sIdx = 0; sIdx < 3; sIdx++) {
+    const name = `screenshot-${sIdx + 1}`;
+    let matchedFile: string | null = null;
+    let matchedAbs: string | null = null;
+    let isVideo = false;
+
+    for (const ext of ['.mp4', '.webm', '.webp', '.png', '.jpg', '.jpeg', '.gif']) {
       const absPath = path.resolve(`public/images/solutions/${slug}/${name}${ext}`);
       if (fs.existsSync(absPath)) {
-        const dims = readImageDimensions(absPath) ?? { width: 1280, height: 720 };
+        matchedFile = `${name}${ext}`;
+        matchedAbs = absPath;
+        isVideo = ext === '.mp4' || ext === '.webm';
+        break;
+      }
+    }
+
+    if (matchedFile && matchedAbs) {
+      if (isVideo) {
+        let posterFile: string | null = null;
+        let posterAbs: string | null = null;
+        for (const pExt of ['.jpg', '.jpeg']) {
+          const pAbs = path.resolve(`public/images/solutions/${slug}/${name}${pExt}`);
+          if (fs.existsSync(pAbs)) {
+            posterFile = `${name}${pExt}`;
+            posterAbs = pAbs;
+            break;
+          }
+        }
+        const dims =
+          readImageDimensions(matchedAbs) ??
+          (posterAbs ? readImageDimensions(posterAbs) : null) ??
+          { width: 1280, height: 720 };
+        const customLabel = resolveMediaLabel(screenshotLabels, matchedFile, name) || `View ${sIdx + 1}`;
         dropInScreenshots.push({
-          file: `${name}${ext}`,
-          src: `/images/solutions/${slug}/${name}${ext}`,
+          file: matchedFile,
+          src: `/images/solutions/${slug}/${matchedFile}`,
+          mediaType: 'video',
+          poster: posterFile ? `/images/solutions/${slug}/${posterFile}` : undefined,
+          label: customLabel,
           width: dims.width,
           height: dims.height,
           isPortrait: dims.height > dims.width
         });
-        break;
+      } else {
+        const dims = readImageDimensions(matchedAbs) ?? { width: 1280, height: 720 };
+        const customLabel = resolveMediaLabel(screenshotLabels, matchedFile, name) || `View ${sIdx + 1}`;
+        dropInScreenshots.push({
+          file: matchedFile,
+          src: `/images/solutions/${slug}/${matchedFile}`,
+          mediaType: 'image',
+          label: customLabel,
+          width: dims.width,
+          height: dims.height,
+          isPortrait: dims.height > dims.width
+        });
       }
     }
   }
@@ -173,6 +350,58 @@ if (slug && !stage3?.screenshot) {
 
 const portraitDropIns = dropInScreenshots.filter((s) => s.isPortrait);
 const landscapeDropIns = dropInScreenshots.filter((s) => !s.isPortrait);
+const firstLandscape = landscapeDropIns[0] ?? null;
+
+interface LoopItem {
+  name: string;
+  caption: string;
+  aspectRatio: string;
+}
+
+const loopItems: LoopItem[] = [];
+if (slug) {
+  const loopsDir = path.resolve(`public/images/solutions/${slug}/loops`);
+  if (fs.existsSync(loopsDir)) {
+    let loopCaptions: Record<string, string> = {};
+    const loopCaptionsFile = path.join(loopsDir, 'captions.json');
+    if (fs.existsSync(loopCaptionsFile)) {
+      try {
+        loopCaptions = JSON.parse(fs.readFileSync(loopCaptionsFile, 'utf8')) || {};
+      } catch {
+        loopCaptions = {};
+      }
+    }
+
+    const mediaFiles = fs
+      .readdirSync(loopsDir)
+      .filter((file) => /\.(mp4|webm|gif|webp)$/i.test(file))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+    const seenLoopNames = new Set<string>();
+    for (const file of mediaFiles) {
+      const name = file.replace(/\.[^/.]+$/, '');
+      if (seenLoopNames.has(name)) continue;
+      seenLoopNames.add(name);
+
+      const mp4Path = path.join(loopsDir, `${name}.mp4`);
+      const dims =
+        (fs.existsSync(mp4Path) ? readImageDimensions(mp4Path) : null) ??
+        readImageDimensions(path.join(loopsDir, file)) ??
+        { width: 1280, height: 720 };
+
+      const caption =
+        (typeof loopCaptions[name] === 'string' && loopCaptions[name].trim()) ||
+        (typeof loopCaptions[file] === 'string' && loopCaptions[file].trim()) ||
+        formatGalleryLabel(name);
+
+      loopItems.push({
+        name,
+        caption,
+        aspectRatio: `${dims.width} / ${dims.height}`
+      });
+    }
+  }
+}
 
 // Vernacular Languages Data for Interactive Sample Preview Component
 // NOTE: Non-Latin translations provided for Devanagari, Tamil, Bengali, Gujarati, Kannada and Telugu.
@@ -296,109 +525,36 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
   tabindex="-1"
 >
   <div class="chapter-header">
-    <span class="chapter-eyebrow" style="color: #0072CE;">Stage 3 of 6</span>
-    <h2 id="heading-stage-03" class="chapter-heading">Design adaptive systems</h2>
-    {tagline && <p class="chapter-tagline" style="color: #0072CE;">{tagline}</p>}
-    {!stage3 && story && <p class="chapter-story">{story}</p>}
+    <span class="stage-kicker">Stage 3 of 6</span>
+    <h2 id="heading-stage-03" class="stage-title">Design adaptive systems</h2>
+    {tagline && <p class="stage-tagline">{tagline}</p>}
+    {!stage3 && story && <p class="stage-body">{story}</p>}
   </div>
 
   {stage3 ? (
     <div class="stage-streamlined-body">
-      {stage3.intro && <p class="chapter-intro-text">{stage3.intro}</p>}
+      {stage3.intro && <p class="stage-body">{stage3.intro}</p>}
 
       <!-- Feature Cards (2 Columns) -->
-      <div class="feature-cards-grid" aria-label="Product features">
+      <div class="stage-cards-grid" aria-label="Product features">
         {stage3.features.map((feat) => (
-          <article class="feature-card">
-            <div class="feature-card-header">
-              <span class="feature-peg-marker" aria-hidden="true"></span>
-              <h3 class="feature-title">{feat.title}</h3>
-            </div>
-            <p class="feature-desc">{feat.description}</p>
+          <article class="stage-card">
+            <h3 class="stage-card-title">{feat.title}</h3>
+            <p class="stage-card-body">{feat.description}</p>
           </article>
         ))}
       </div>
 
       <!-- Built with Chips -->
       {stage3.builtWith && stage3.builtWith.length > 0 && (
-        <div class="built-with-strip">
-          <span class="built-with-label">Built with</span>
-          <div class="chips-wrap">
+        <div class="stage-chips-block">
+          <span class="stage-subhead">Built with</span>
+          <div class="stage-chips">
             {stage3.builtWith.map((chip) => (
-              <span class="meta-chip built-chip">{chip}</span>
+              <span class="stage-chip">{chip}</span>
             ))}
           </div>
         </div>
-      )}
-
-      <!-- Media: explicit screenshot + loop (legacy rebuilt) OR drop-in screenshot-1..3 if present on disk -->
-      {((stage3.screenshot || stage3.loop) && !hideScreenshot) ? (
-        <div class="stage3-media-grid">
-          {stage3.screenshot && (
-            <div class="stage3-media-item">
-              <MediaPicture
-                slug={slug || ''}
-                file={stage3.screenshot.file}
-                alt={stage3.screenshot.alt}
-                caption={stage3.screenshot.caption}
-              />
-            </div>
-          )}
-          {stage3.loop && (
-            <div class="stage3-media-item" style={slug === 'sonakshi' ? 'order:-1' : undefined}>
-              <MediaLoop
-                slug={slug || ''}
-                name={stage3.loop.name}
-                caption={stage3.loop.caption}
-                aspectRatio="1280 / 720"
-              />
-            </div>
-          )}
-        </div>
-      ) : dropInScreenshots.length > 0 && (
-        <>
-          {portraitDropIns.length > 0 && (
-            <div class="dropin-portrait-row">
-              {portraitDropIns.map((shot, idx) => (
-                <figure class="dropin-shot dropin-shot--portrait">
-                  <div class="dropin-phone-frame img-loading">
-                    <img
-                      src={shot.src}
-                      alt={`Solution interface preview ${idx + 1}`}
-                      width={shot.width}
-                      height={shot.height}
-                      loading="lazy"
-                      decoding="async"
-                      class="dropin-shot-img dropin-shot-img--portrait"
-                    />
-                  </div>
-                </figure>
-              ))}
-            </div>
-          )}
-
-          {landscapeDropIns.length > 0 && (
-            <div class:list={['stage3-media-grid dropin-landscape-grid', { 'has-single-media': landscapeDropIns.length === 1 }]}>
-              {landscapeDropIns.map((shot, idx) => (
-                <div class="stage3-media-item dropin-landscape-item">
-                  <figure class="dropin-shot dropin-shot--landscape">
-                    <div class="dropin-landscape-frame img-loading">
-                      <img
-                        src={shot.src}
-                        alt={`Solution interface preview ${portraitDropIns.length + idx + 1}`}
-                        width={shot.width}
-                        height={shot.height}
-                        loading="lazy"
-                        decoding="async"
-                        class="dropin-shot-img dropin-shot-img--landscape"
-                      />
-                    </div>
-                  </figure>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
       )}
     </div>
   ) : !hasContent ? (
@@ -407,19 +563,19 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
     <>
       <!-- CLM: Set by Admins Chips & Made for Volume Bullets -->
       {architectureData?.adminChips && (
-        <div class="stage-two-cols-grid">
-          <div class="stage-col-card card-mastercard">
-            <h3 class="col-card-title">Set by admins</h3>
-            <div class="chips-cluster" style="margin-top: 0.5rem;">
+        <div class="stage-cards-grid">
+          <div class="stage-card">
+            <h3 class="stage-card-title">Set by admins</h3>
+            <div class="stage-chips" style="margin-top: 0.35rem;">
               {architectureData.adminChips.map((chip) => (
-                <span class="meta-chip admin-chip">{chip}</span>
+                <span class="stage-chip">{chip}</span>
               ))}
             </div>
           </div>
 
-          <div class="stage-col-card card-mastercard">
-            <h3 class="col-card-title">Made for volume</h3>
-            <ul class="volume-bullets-list">
+          <div class="stage-card">
+            <h3 class="stage-card-title">Made for volume</h3>
+            <ul class="stage-list stage-list--single">
               {architectureData.volumeBullets?.map((bullet) => (
                 <li>{bullet}</li>
               ))}
@@ -487,9 +643,9 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
 
       <!-- Vernacular Guard Rails -->
       {architectureData?.guardRails && (
-        <div class="guard-rails-card card-mastercard">
-          <h3 class="col-card-title">Guard rails</h3>
-          <ul class="guard-rails-list">
+        <div class="stage-card" style="margin-top: 1.25rem;">
+          <h3 class="stage-card-title">Guard rails</h3>
+          <ul class="stage-list">
             {architectureData.guardRails.map((rail) => (
               <li>{rail}</li>
             ))}
@@ -497,43 +653,45 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
         </div>
       )}
 
-      <!-- Sonakshi: 5-Layer Component & Built with Chips -->
-      {architectureData?.layers && architectureData.layers.length > 0 && (
+      <!-- Architecture Layers, Built With Chips & Points -->
+      {((architectureData?.layers && architectureData.layers.length > 0) ||
+        (architectureData?.builtWithPills && architectureData.builtWithPills.length > 0) ||
+        (architectureData?.points && architectureData.points.length > 0)) && (
         <div class="sonakshi-arch-block">
-          <div class="layers-stack-grid">
-            {architectureData.layers.map((layer, idx) => (
-              <div class="layer-band-card card-mastercard">
-                <div class="layer-header">
-                  <span class="layer-step-num">0{idx + 1}</span>
-                  <span class="layer-name">{layer.name}</span>
+          {architectureData?.layers && architectureData.layers.length > 0 && (
+            <div class="layers-stack-grid">
+              {architectureData.layers.map((layer, idx) => (
+                <div class="layer-band-card stage-card">
+                  <div class="layer-header">
+                    <span class="layer-step-num">0{idx + 1}</span>
+                    <span class="layer-name">{layer.name}</span>
+                  </div>
+                  <div class="layer-items-grid">
+                    {layer.items.map((it) => (
+                      <div class="layer-item-pill">
+                        <span class="item-name">{it.name}</span>
+                        <span class="item-role">{it.role}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div class="layer-items-grid">
-                  {layer.items.map((it) => (
-                    <div class="layer-item-pill">
-                      <span class="item-name">{it.name}</span>
-                      <span class="item-role">{it.role}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
-          <!-- Built With Chip Row -->
           {architectureData?.builtWithPills && architectureData.builtWithPills.length > 0 && (
-            <div class="built-with-wrapper card-mastercard">
-              <span class="built-with-label">Built with</span>
-              <div class="built-with-chips">
+            <div class="stage-chips-block">
+              <span class="stage-subhead">Built with</span>
+              <div class="stage-chips">
                 {architectureData.builtWithPills.map((chip) => (
-                  <span class="tech-chip">{chip}</span>
+                  <span class="stage-chip">{chip}</span>
                 ))}
               </div>
             </div>
           )}
 
-          <!-- Bullet Points -->
           {architectureData?.points && architectureData.points.length > 0 && (
-            <ul class="arch-bullets-list">
+            <ul class="stage-list">
               {architectureData.points.map((pt) => (
                 <li>{pt}</li>
               ))}
@@ -580,180 +738,454 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
       ) : null}
     </>
   )}
+
+  {galleryItems.length >= 2 ? (
+    <StageCarousel items={galleryItems} id={`stage3-carousel-${slug}`} />
+  ) : dropInScreenshots.length > 0 && (
+    <>
+      {portraitDropIns.length > 0 && (
+        <div class="dropin-portrait-row">
+          {portraitDropIns.map((shot, idx) => (
+            <figure class="dropin-shot dropin-shot--portrait">
+              <div
+                class:list={['dropin-phone-frame lightbox-trigger', { 'img-loading': shot.mediaType === 'image' }]}
+                role="button"
+                tabindex="0"
+                aria-label={`Open ${shot.mediaType === 'video' ? 'video' : 'screenshot'} ${idx + 1} in fullscreen`}
+                data-lightbox-src={shot.src}
+                data-lightbox-type={shot.mediaType}
+                data-lightbox-alt={`Solution interface preview ${idx + 1}`}
+                data-lightbox-caption={`Interface preview ${idx + 1}`}
+              >
+                {shot.mediaType === 'video' ? (
+                  <video
+                    src={shot.src}
+                    poster={shot.poster}
+                    width={shot.width}
+                    height={shot.height}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    class="dropin-shot-img dropin-shot-img--portrait js-dropin-video"
+                    aria-label={`Solution interface preview ${idx + 1}`}
+                  />
+                ) : (
+                  <img
+                    src={shot.src}
+                    alt={`Solution interface preview ${idx + 1}`}
+                    width={shot.width}
+                    height={shot.height}
+                    loading="lazy"
+                    decoding="async"
+                    class="dropin-shot-img dropin-shot-img--portrait"
+                  />
+                )}
+              </div>
+            </figure>
+          ))}
+        </div>
+      )}
+
+      {landscapeDropIns.length > 0 && firstLandscape && (
+        <div
+          class="fv-root"
+          data-featured-viewer
+          data-items={JSON.stringify(
+            landscapeDropIns.map((shot) => ({
+              src: shot.src,
+              type: shot.mediaType,
+              poster: shot.poster,
+              alt: shot.label,
+              caption: shot.label,
+              width: shot.width,
+              height: shot.height
+            }))
+          )}
+        >
+          <div
+            class="fv-stage-card"
+            tabindex="0"
+            role="region"
+            aria-label="Solution interface preview"
+            data-fv-stage
+          >
+            {landscapeDropIns.length > 1 && (
+              <button
+                type="button"
+                class="fv-arrow-btn fv-arrow-prev"
+                data-fv-prev
+                aria-label="Previous screenshot"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+            )}
+
+            <button
+              type="button"
+              class="fv-main-trigger"
+              data-fv-open
+              aria-label={`Expand ${firstLandscape.label}`}
+            >
+              <div
+                class:list={['fv-main-media', { 'img-loading': firstLandscape.mediaType === 'image' }]}
+                data-fv-media-box
+                style={`aspect-ratio: ${firstLandscape.width} / ${firstLandscape.height};`}
+              >
+                {firstLandscape.mediaType === 'video' ? (
+                  <video
+                    src={firstLandscape.src}
+                    poster={firstLandscape.poster}
+                    width={firstLandscape.width}
+                    height={firstLandscape.height}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    class="fv-main-el js-dropin-video"
+                    aria-label={firstLandscape.label}
+                  />
+                ) : (
+                  <img
+                    src={firstLandscape.src}
+                    alt={firstLandscape.label}
+                    width={firstLandscape.width}
+                    height={firstLandscape.height}
+                    loading="lazy"
+                    decoding="async"
+                    class="fv-main-el"
+                  />
+                )}
+              </div>
+              <span class="fv-expand-chip" aria-hidden="true">⤢ Expand</span>
+            </button>
+
+            {landscapeDropIns.length > 1 && (
+              <button
+                type="button"
+                class="fv-arrow-btn fv-arrow-next"
+                data-fv-next
+                aria-label="Next screenshot"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            )}
+          </div>
+
+          {landscapeDropIns.length > 1 && (
+            <div class="fv-thumbs-row" role="tablist" aria-label="Choose screenshot">
+              {landscapeDropIns.map((shot, idx) => (
+                <button
+                  type="button"
+                  class:list={['fv-thumb-btn', { 'is-active': idx === 0 }]}
+                  data-fv-thumb
+                  data-index={idx}
+                  role="tab"
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  aria-label={shot.label}
+                >
+                  <span class="fv-thumb-media">
+                    {shot.mediaType === 'video' ? (
+                      shot.poster ? (
+                        <img
+                          src={shot.poster}
+                          alt=""
+                          width={shot.width}
+                          height={shot.height}
+                          loading="lazy"
+                          decoding="async"
+                          class="fv-thumb-el"
+                        />
+                      ) : (
+                        <video
+                          src={shot.src}
+                          width={shot.width}
+                          height={shot.height}
+                          muted
+                          playsinline
+                          preload="metadata"
+                          class="fv-thumb-el"
+                          aria-hidden="true"
+                        />
+                      )
+                    ) : (
+                      <img
+                        src={shot.src}
+                        alt=""
+                        width={shot.width}
+                        height={shot.height}
+                        loading="lazy"
+                        decoding="async"
+                        class="fv-thumb-el"
+                      />
+                    )}
+                  </span>
+                  <span class="fv-thumb-label">{shot.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  )}
+
+  {loopItems.length > 0 && (
+    <div class:list={['stage3-media-grid', { 'has-single-media': loopItems.length === 1 }]}>
+      {loopItems.map((lp) => (
+        <div class="stage3-media-item">
+          <MediaLoop
+            slug={slug || ''}
+            name={lp.name}
+            caption={lp.caption}
+            aspectRatio={lp.aspectRatio}
+          />
+        </div>
+      ))}
+    </div>
+  )}
 </section>
 
+<script>
+  let dropinVideoObserver: IntersectionObserver | null = null;
+  let featuredViewerAbort: AbortController | null = null;
+
+  function observeVideos(videos: HTMLVideoElement[]) {
+    dropinVideoObserver?.disconnect();
+    dropinVideoObserver = null;
+    if (videos.length === 0) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      dropinVideoObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const vid = entry.target as HTMLVideoElement;
+            if (entry.isIntersecting) {
+              vid.play().catch(() => {});
+            } else {
+              vid.pause();
+            }
+          });
+        },
+        { threshold: 0.25 }
+      );
+      videos.forEach((v) => dropinVideoObserver?.observe(v));
+    }
+  }
+
+  function initStage3DropIns() {
+    featuredViewerAbort?.abort();
+    const controller = new AbortController();
+    featuredViewerAbort = controller;
+    const { signal } = controller;
+
+    observeVideos(Array.from(document.querySelectorAll<HTMLVideoElement>('.js-dropin-video')));
+
+    document.querySelectorAll<HTMLElement>('[data-featured-viewer]').forEach((root) => {
+      const rawItems = root.getAttribute('data-items');
+      if (!rawItems) return;
+
+      let items: Array<{
+        src: string;
+        type: 'image' | 'video';
+        poster?: string;
+        alt: string;
+        caption: string;
+        width: number;
+        height: number;
+      }> = [];
+      try {
+        items = JSON.parse(rawItems);
+      } catch {
+        return;
+      }
+
+      const total = items.length;
+      if (total === 0) return;
+
+      const stage = root.querySelector<HTMLElement>('[data-fv-stage]');
+      const openBtn = root.querySelector<HTMLButtonElement>('[data-fv-open]');
+      const mediaBox = root.querySelector<HTMLElement>('[data-fv-media-box]');
+      const prevBtn = root.querySelector<HTMLButtonElement>('[data-fv-prev]');
+      const nextBtn = root.querySelector<HTMLButtonElement>('[data-fv-next]');
+      const thumbs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-fv-thumb]'));
+
+      if (!stage || !openBtn || !mediaBox) return;
+
+      let activeIndex = 0;
+      let fadeTimer: number | null = null;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function renderActive(nextIdx: number) {
+        const nextItem = items[nextIdx];
+        if (!nextItem) return;
+        activeIndex = nextIdx;
+
+        thumbs.forEach((btn, i) => {
+          const active = i === activeIndex;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        openBtn.setAttribute('aria-label', `Expand ${nextItem.caption || nextItem.alt}`);
+
+        const applyMedia = () => {
+          const prevVid = mediaBox.querySelector<HTMLVideoElement>('video');
+          if (prevVid) {
+            prevVid.pause();
+            dropinVideoObserver?.unobserve(prevVid);
+          }
+
+          mediaBox.style.aspectRatio = `${nextItem.width} / ${nextItem.height}`;
+          mediaBox.innerHTML = '';
+
+          if (nextItem.type === 'video') {
+            mediaBox.classList.remove('img-loading', 'is-loaded', 'is-error');
+            const vid = document.createElement('video');
+            vid.src = nextItem.src;
+            if (nextItem.poster) vid.poster = nextItem.poster;
+            vid.width = nextItem.width;
+            vid.height = nextItem.height;
+            vid.muted = true;
+            vid.loop = true;
+            vid.playsInline = true;
+            vid.preload = 'none';
+            vid.className = 'fv-main-el js-dropin-video';
+            vid.setAttribute('aria-label', nextItem.alt);
+            mediaBox.appendChild(vid);
+            dropinVideoObserver?.observe(vid);
+            if (!reducedMotion && !dropinVideoObserver) {
+              vid.play().catch(() => {});
+            }
+          } else {
+            mediaBox.classList.remove('is-loaded', 'is-error');
+            mediaBox.classList.add('img-loading');
+            const img = document.createElement('img');
+            img.src = nextItem.src;
+            img.alt = nextItem.alt;
+            img.width = nextItem.width;
+            img.height = nextItem.height;
+            img.decoding = 'async';
+            img.className = 'fv-main-el';
+            if (img.complete && img.naturalWidth > 0) {
+              mediaBox.classList.add('is-loaded');
+            } else {
+              img.addEventListener('load', () => mediaBox.classList.add('is-loaded'), { once: true });
+              img.addEventListener('error', () => mediaBox.classList.add('is-loaded', 'is-error'), { once: true });
+            }
+            mediaBox.appendChild(img);
+          }
+
+          requestAnimationFrame(() => {
+            mediaBox.style.opacity = '1';
+          });
+        };
+
+        if (fadeTimer !== null) {
+          clearTimeout(fadeTimer);
+          fadeTimer = null;
+        }
+
+        if (reducedMotion) {
+          applyMedia();
+          return;
+        }
+
+        mediaBox.style.opacity = '0';
+        fadeTimer = window.setTimeout(() => {
+          fadeTimer = null;
+          applyMedia();
+        }, 150);
+      }
+
+      function step(dir: number) {
+        if (total <= 1) return;
+        renderActive(((activeIndex + dir) % total + total) % total);
+      }
+
+      prevBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        step(-1);
+      }, { signal });
+
+      nextBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        step(1);
+      }, { signal });
+
+      thumbs.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          if (idx !== activeIndex) {
+            renderActive(idx);
+          }
+        }, { signal });
+      });
+
+      openBtn.addEventListener('click', () => {
+        window.dispatchEvent(
+          new CustomEvent('rhsp:open-gallery-lightbox', {
+            detail: {
+              items: items.map((item) => ({
+                src: item.src,
+                alt: item.alt,
+                caption: item.caption,
+                type: item.type,
+              })),
+              index: activeIndex,
+              returnFocusEl: openBtn,
+            },
+          })
+        );
+      }, { signal });
+
+      stage.addEventListener('keydown', (e) => {
+        if (total <= 1) return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          step(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          step(1);
+        }
+      }, { signal });
+
+      // Touch swipe support on the large viewer
+      if (total > 1) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touching = false;
+
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.pointerType !== 'touch') return;
+          if ((e.target as HTMLElement | null)?.closest('.fv-arrow-btn')) return;
+          touching = true;
+          touchStartX = e.clientX;
+          touchStartY = e.clientY;
+        }, { signal });
+
+        stage.addEventListener('pointerup', (e) => {
+          if (!touching) return;
+          touching = false;
+          const dx = e.clientX - touchStartX;
+          const dy = e.clientY - touchStartY;
+          if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+            step(dx < 0 ? 1 : -1);
+          }
+        }, { signal });
+
+        stage.addEventListener('pointercancel', () => {
+          touching = false;
+        }, { signal });
+      }
+    });
+  }
+
+  initStage3DropIns();
+  document.addEventListener('astro:after-swap', initStage3DropIns);
+</script>
+
 <style>
-  .project-chapter-section {
-    position: relative;
-    border-radius: 24px;
-    border: 1px solid var(--color-border);
-    padding: 40px;
-    background-color: var(--color-bg);
-    overflow: hidden;
-    scroll-margin-top: calc(var(--nav-height, 72px) + 24px);
-    outline: none;
-    box-sizing: border-box;
-  }
-
-  .project-chapter-section::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background-color: #1E4B8F;
-    z-index: 2;
-  }
-
-  @media (max-width: 768px) {
-    .project-chapter-section {
-      padding: 24px;
-      border-radius: 24px;
-    }
-  }
-
-  .chapter-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .chapter-eyebrow {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .chapter-heading {
-    font-size: clamp(1.75rem, 2.8vw, 2.25rem);
-    font-weight: 800;
-    line-height: 1.2;
-    color: var(--color-text-primary);
-    margin: 0;
-    overflow: visible;
-    padding-left: 1px;
-  }
-
-  .chapter-tagline {
-    font-size: 1.15rem;
-    font-weight: 600;
-    line-height: 1.4;
-    margin: 0.2rem 0 0 0;
-  }
-
-  .chapter-intro-text {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0 0 1.25rem 0;
-    max-width: 62ch;
-  }
-
-  /* Rebuilt Feature Cards Grid */
-  .feature-cards-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-    margin-bottom: 1.75rem;
-  }
-
-  @media (min-width: 768px) {
-    .feature-cards-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  .feature-card {
-    display: flex;
-    flex-direction: column;
-    padding: 1.25rem 1.5rem;
-    border: 1px solid var(--color-border);
-    border-radius: 16px;
-    background-color: var(--color-surface);
-    box-shadow: none;
-    transform: none;
-    transition: none;
-  }
-
-  .feature-card:hover {
-    box-shadow: none;
-    transform: none;
-  }
-
-  .feature-card-header {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin-bottom: 0.35rem;
-  }
-
-  .feature-peg-marker {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: #1E4B8F;
-    flex-shrink: 0;
-  }
-
-  .feature-title {
-    font-size: 1.05rem;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--color-text-primary);
-    margin: 0;
-  }
-
-  .feature-desc {
-    font-size: 0.95rem;
-    line-height: 1.5;
-    color: var(--color-text-secondary);
-    margin: 0;
-    padding-left: 1.15rem;
-  }
-
-  .built-with-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 2rem;
-  }
-
-  .built-with-strip:last-child {
-    margin-bottom: 0;
-  }
-
-  .built-with-label {
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--color-text-muted);
-  }
-
-  .chips-wrap {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .meta-chip.built-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.38rem 0.85rem;
-    border-radius: var(--radius-pill, 9999px);
-    font-size: 0.8rem;
-    font-weight: 600;
-    line-height: 1.35;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-secondary);
-  }
-
   .stage3-media-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -817,6 +1249,19 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
     background: var(--pb-tile, var(--color-surface));
     box-shadow: 0 12px 30px -10px rgba(20, 20, 24, 0.18);
     overflow: hidden;
+    cursor: zoom-in;
+    transition: border-color 0.2s ease;
+  }
+
+  .dropin-phone-frame:hover,
+  .dropin-landscape-frame:hover {
+    border-color: var(--pb-accent, #F7941D);
+  }
+
+  .dropin-phone-frame:focus-visible,
+  .dropin-landscape-frame:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
   }
 
   :global(html[data-theme="dark"]) .dropin-phone-frame {
@@ -835,119 +1280,215 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
     border-radius: 20px;
   }
 
-  .dropin-landscape-grid.has-single-media {
-    margin-inline: auto;
-  }
-
-  .dropin-landscape-frame {
-    display: flex;
-    justify-content: center;
+  /* Featured Viewer (landscape / GIF / video drop-ins) */
+  .fv-root {
+    margin-top: 1.5rem;
     width: 100%;
-    border-radius: 12px;
-    overflow: hidden;
+    min-width: 0;
   }
 
-  .dropin-shot-img--landscape {
+  .fv-stage-card {
+    position: relative;
+    width: 100%;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background: var(--pb-tile, var(--color-surface));
+    box-shadow: var(--pb-shadow, 0 8px 24px -10px rgba(20, 20, 24, 0.14));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    outline: none;
+  }
+
+  .fv-stage-card:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .fv-main-trigger {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+
+  .fv-main-trigger:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .fv-main-media {
+    width: 100%;
+    max-height: 600px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 150ms ease;
+  }
+
+  :global(.fv-main-el) {
+    max-width: 100%;
+    max-height: 600px;
     width: auto;
     height: auto;
-    max-width: 100%;
-    max-height: 520px;
+    object-fit: contain;
+    display: block;
     margin-inline: auto;
-    border-radius: 12px;
-    border: 1px solid var(--color-border);
-    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.08);
-    background: var(--color-surface);
+    border-radius: 10px;
   }
 
-  .stage-media-grid-2 {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1.5rem;
-    margin-top: 2rem;
-  }
-
-  @media (max-width: 768px) {
-    .stage-media-grid-2 {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 1.25rem;
-    }
-  }
-
-  .stage-media-wrapper {
-    margin-top: 2.5rem;
-  }
-
-  .chapter-story {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0.5rem 0 0 0;
-    max-width: 780px;
-  }
-
-  /* Two Columns */
-  .stage-two-cols-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    margin-top: 1.25rem;
-  }
-
-  @media (min-width: 768px) {
-    .stage-two-cols-grid {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  .stage-col-card {
-    padding: 1.5rem;
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .col-card-title {
-    font-size: 1.1rem;
+  .fv-expand-chip {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    height: 32px;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    background: rgba(18, 20, 26, 0.86);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 0.76rem;
     font-weight: 700;
-    color: var(--color-text-primary);
-    margin: 0;
+    pointer-events: none;
   }
 
-  .chips-cluster {
+  .fv-arrow-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background: var(--pb-tile, var(--color-surface));
+    color: var(--pb-text, var(--color-text-primary));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+
+  .fv-arrow-prev {
+    left: 16px;
+  }
+
+  .fv-arrow-next {
+    right: 16px;
+  }
+
+  .fv-arrow-btn:hover {
+    border-color: var(--pb-accent, #F7941D);
+    color: var(--pb-accent, #F7941D);
+    transform: translateY(-50%) scale(1.05);
+  }
+
+  .fv-arrow-btn:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .fv-thumbs-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    justify-content: center;
+    gap: 0.85rem;
+    margin-top: 1rem;
   }
 
-  .meta-chip {
-    padding: 0.35rem 0.8rem;
-    border-radius: var(--radius-pill, 9999px);
-    font-size: 0.85rem;
-    font-weight: 500;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-primary);
-  }
-
-  .admin-chip {
-    background-color: rgba(184, 107, 16, 0.08);
-    border-color: rgba(184, 107, 16, 0.25);
-    color: #B86B10;
-    font-weight: 600;
-  }
-
-  .volume-bullets-list,
-  .guard-rails-list,
-  .arch-bullets-list {
-    margin: 0;
-    padding-left: 1.25rem;
+  .fv-thumb-btn {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
-    color: var(--color-text-secondary);
-    font-size: 0.95rem;
-    line-height: 1.55;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .fv-thumb-media {
+    display: block;
+    width: 160px;
+    aspect-ratio: 16 / 10;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: var(--color-surface);
+    opacity: 0.6;
+    transition: opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  @media (max-width: 639px) {
+    .fv-thumb-media {
+      width: 110px;
+    }
+
+    .fv-thumb-label {
+      max-width: 110px;
+    }
+  }
+
+  .fv-thumb-btn:hover .fv-thumb-media,
+  .fv-thumb-btn.is-active .fv-thumb-media {
+    opacity: 1;
+  }
+
+  .fv-thumb-btn.is-active .fv-thumb-media {
+    border-color: #F7941D;
+    box-shadow: 0 0 0 2px rgba(247, 148, 29, 0.25);
+  }
+
+  .fv-thumb-btn:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 3px;
+    border-radius: 10px;
+  }
+
+  .fv-thumb-el {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .fv-thumb-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    max-width: 160px;
+    text-align: center;
+  }
+
+  .fv-thumb-btn.is-active .fv-thumb-label {
+    color: var(--pb-text, var(--color-text-primary));
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fv-main-media,
+    .fv-arrow-btn,
+    .fv-thumb-media {
+      transition: none;
+    }
   }
 
   /* Vernacular Interactive Document Card */
@@ -1054,7 +1595,6 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
     font-size: 1.05rem;
     line-height: 1.8;
     color: var(--color-text-primary);
-    font-family: var(--font-sans), 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Kannada', 'Noto Sans Telugu', sans-serif;
   }
 
   :global(.tok-token) {
@@ -1083,18 +1623,12 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
     color: var(--color-text-muted);
   }
 
-  .guard-rails-card {
-    margin-top: 1.25rem;
-    padding: 1.25rem 1.5rem;
-    border-radius: 10px;
-  }
-
-  /* Sonakshi 5-Layer Stack */
+  /* Architecture Stack Layers */
   .sonakshi-arch-block {
     margin-top: 1.25rem;
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1.5rem;
   }
 
   .layers-stack-grid {
@@ -1105,7 +1639,6 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
 
   .layer-band-card {
     padding: 1rem 1.25rem;
-    border-radius: 8px;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -1130,7 +1663,7 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
   .layer-step-num {
     font-size: 0.75rem;
     font-weight: 700;
-    color: #B86B10;
+    color: #F7941D;
   }
 
   .layer-name {
@@ -1148,6 +1681,7 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
 
   .layer-item-pill {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
     padding: 0.35rem 0.65rem;
@@ -1166,42 +1700,26 @@ const isVernacularPage = !!architectureData?.guardRails?.length;
     color: var(--color-text-muted);
   }
 
-  /* Built With Strip */
-  .built-with-wrapper {
-    padding: 1rem 1.25rem;
-    border-radius: 8px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
+  :global([data-theme="dark"]) .layer-name,
+  :global([data-theme="dark"]) .item-name {
+    color: var(--sd-text, #ECECEF);
   }
 
-  .built-with-label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
+  :global([data-theme="dark"]) .layer-item-pill {
+    background-color: var(--sd-page, #0F1012);
+    border-color: var(--sd-inner-line, rgba(255, 255, 255, 0.09));
   }
 
-  .built-with-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .layer-name,
+    :global(:root:not([data-theme="light"])) .item-name {
+      color: var(--sd-text, #ECECEF);
+    }
 
-  .tech-chip {
-    padding: 0.25rem 0.65rem;
-    border-radius: var(--radius-pill, 9999px);
-    font-size: 0.8rem;
-    font-weight: 600;
-    background-color: rgba(30, 75, 143, 0.08);
-    border: 1px solid rgba(30, 75, 143, 0.2);
-    color: var(--brand-blue-text, #1E4B8F);
-  }
-
-  .stage-media-wrapper {
-    margin-top: 1.5rem;
+    :global(:root:not([data-theme="light"])) .layer-item-pill {
+      background-color: var(--sd-page, #0F1012);
+      border-color: var(--sd-inner-line, rgba(255, 255, 255, 0.09));
+    }
   }
 </style>
 

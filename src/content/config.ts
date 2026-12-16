@@ -119,16 +119,7 @@ const stage3Schema = z.object({
   tagline: z.string(),
   intro: z.string().optional(),
   features: z.array(stageFeatureSchema),
-  builtWith: z.array(z.string()),
-  screenshot: z.object({
-    file: z.string(),
-    alt: z.string(),
-    caption: z.string()
-  }).optional(),
-  loop: z.object({
-    name: z.string(),
-    caption: z.string()
-  }).optional()
+  builtWith: z.array(z.string())
 });
 
 const stage4Schema = z.object({
@@ -195,7 +186,6 @@ const products = defineCollection({
     hideAudienceStack: z.boolean().default(false).optional(),
     focus: z.string().default('center').optional(),
     imagePosition: z.string().optional(),
-    imageKey: z.string().optional(),
     cardAlt: z.string().optional(),
     interfaceScreens: z.array(z.object({
       step: z.string(),
@@ -245,7 +235,6 @@ const products = defineCollection({
       value: z.string(),
       label: z.string()
     })).default([]),
-    hero: mediaItemSchema.optional(),
     flowStrip: z.array(flowStripItemSchema).optional(),
 
     phases: z.object({

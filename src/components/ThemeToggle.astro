@@ -146,8 +146,9 @@ import Icon from './Icon.astro';
           window.dispatchEvent(new CustomEvent('rhsp-theme-change', { detail: { theme: nextTheme } }));
         };
         if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
-        root.classList.add('theme-switching');
-        document.startViewTransition(apply).finished.finally(() => root.classList.remove('theme-switching'));
+        root.classList.add('theme-switching', nextTheme === 'dark' ? 'theme-to-dark' : 'theme-to-light');
+document.startViewTransition(apply).finished.finally(() =>
+  root.classList.remove('theme-switching', 'theme-to-dark', 'theme-to-light'));
       });
     });
   }

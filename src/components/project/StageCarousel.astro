@@ -1,0 +1,809 @@
+---
+import Icon from '../Icon.astro';
+
+export interface StageGalleryItem {
+  file: string;
+  src: string;
+  type?: 'image' | 'video';
+  poster?: string;
+  alt: string;
+  caption?: string;
+  width: number;
+  height: number;
+}
+
+interface Props {
+  items: StageGalleryItem[];
+  id?: string;
+}
+
+const { items, id = 'stage-carousel' } = Astro.props;
+const total = items.length;
+const firstItem = items[0];
+const hasPortrait = items.some((item) => item.height > item.width);
+
+function getInitialOffset(idx: number, count: number): string {
+  if (idx === 0) return '0';
+  let delta = idx;
+  if (delta > count / 2) delta -= count;
+  if (delta === -1 || delta === 1) return String(delta);
+  return delta < 0 ? '-2' : '2';
+}
+
+function isNearActive(idx: number, count: number): boolean {
+  return idx === 0 || idx === 1 || idx === count - 1;
+}
+---
+
+{total > 0 && (
+  <div
+    class:list={['sc-root', { 'has-portrait': hasPortrait }]}
+    id={id}
+    data-stage-carousel
+    data-items={JSON.stringify(
+      items.map((item) => ({
+        src: item.src,
+        type: item.type || 'image',
+        alt: item.alt,
+        caption: item.caption || item.alt,
+        width: item.width,
+        height: item.height,
+      }))
+    )}
+  >
+    <div
+      class="sc-viewport"
+      tabindex="0"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Solution interface gallery"
+      data-sc-viewport
+    >
+      <div class="sc-stage" data-sc-stage>
+        {items.map((item, idx) => {
+          const offset = getInitialOffset(idx, total);
+          const near = isNearActive(idx, total);
+          const isPortrait = item.height > item.width;
+          return (
+            <div
+              class:list={[
+                'sc-slide',
+                isPortrait ? 'sc-slide--portrait' : 'sc-slide--landscape',
+                { 'is-active': idx === 0 },
+              ]}
+              data-sc-slide
+              data-index={idx}
+              data-offset={offset}
+              aria-hidden={idx === 0 ? 'false' : 'true'}
+            >
+              <button
+                type="button"
+                class:list={['sc-card-trigger', { 'img-loading': item.type !== 'video' }]}
+                data-sc-card
+                data-index={idx}
+                aria-label={
+                  idx === 0
+                    ? `Expand ${item.caption || item.alt} (${idx + 1} of ${total})`
+                    : `View slide ${idx + 1}: ${item.caption || item.alt}`
+                }
+              >
+                {item.type === 'video' ? (
+                  <video
+                    src={item.src}
+                    poster={item.poster}
+                    width={item.width}
+                    height={item.height}
+                    muted
+                    loop
+                    playsinline
+                    preload={item.poster ? 'none' : 'metadata'}
+                    class="sc-img"
+                    aria-label={item.alt}
+                  />
+                ) : (
+                  <img
+                    src={item.src}
+                    alt={item.alt}
+                    width={item.width}
+                    height={item.height}
+                    loading={near ? 'eager' : 'lazy'}
+                    decoding="async"
+                    draggable="false"
+                    class="sc-img"
+                  />
+                )}
+                <span class="sc-expand-hint" aria-hidden="true">⤢ Expand</span>
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        class="sc-nav-btn sc-nav-prev"
+        data-sc-prev
+        aria-label="Previous slide"
+      >
+        <Icon name="chevron-left" size={20} />
+      </button>
+
+      <button
+        type="button"
+        class="sc-nav-btn sc-nav-next"
+        data-sc-next
+        aria-label="Next slide"
+      >
+        <Icon name="chevron-right" size={20} />
+      </button>
+    </div>
+
+    <div class="sc-footer">
+      <div class="sc-meta-row">
+        <p class="sc-caption" data-sc-caption aria-live="polite">
+          {firstItem?.caption || firstItem?.alt || ''}
+        </p>
+        <span class="sc-counter" data-sc-counter>
+          1 / {total}
+        </span>
+      </div>
+
+      <div class="sc-dots" role="tablist" aria-label="Choose slide">
+        {items.map((item, idx) => (
+          <button
+            type="button"
+            class:list={['sc-dot', { 'is-active': idx === 0 }]}
+            data-sc-dot
+            data-index={idx}
+            role="tab"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            aria-label={`Slide ${idx + 1}: ${item.caption || item.alt}`}
+          />
+        ))}
+      </div>
+    </div>
+  </div>
+)}
+
+<script>
+  let carouselAbortController: AbortController | null = null;
+
+  function initStageCarousels() {
+    carouselAbortController?.abort();
+    const controller = new AbortController();
+    carouselAbortController = controller;
+    const { signal } = controller;
+
+    document.querySelectorAll<HTMLElement>('[data-stage-carousel]').forEach((root) => {
+      const rawItems = root.getAttribute('data-items');
+      if (!rawItems) return;
+
+      let galleryItems: Array<{
+        src: string;
+        type?: 'image' | 'video';
+        alt: string;
+        caption: string;
+        width: number;
+        height: number;
+      }> = [];
+      try {
+        galleryItems = JSON.parse(rawItems);
+      } catch {
+        return;
+      }
+
+      const total = galleryItems.length;
+      if (total === 0) return;
+
+      const viewport = root.querySelector<HTMLElement>('[data-sc-viewport]');
+      const slides = Array.from(root.querySelectorAll<HTMLElement>('[data-sc-slide]'));
+      const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-sc-dot]'));
+      const prevBtn = root.querySelector<HTMLButtonElement>('[data-sc-prev]');
+      const nextBtn = root.querySelector<HTMLButtonElement>('[data-sc-next]');
+      const captionEl = root.querySelector<HTMLElement>('[data-sc-caption]');
+      const counterEl = root.querySelector<HTMLElement>('[data-sc-counter]');
+
+      if (!viewport) return;
+
+      let activeIndex = 0;
+      let isInView = true;
+      let suppressClickUntil = 0;
+      let wheelCooldownUntil = 0;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function syncVideos() {
+        slides.forEach((slide, idx) => {
+          const vid = slide.querySelector<HTMLVideoElement>('video');
+          if (!vid) return;
+          if (idx === activeIndex && isInView && !reducedMotion) {
+            vid.play().catch(() => {});
+          } else {
+            vid.pause();
+          }
+        });
+      }
+
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.target === root) {
+                isInView = entry.isIntersecting;
+                syncVideos();
+              }
+            }
+          },
+          { threshold: 0.25 }
+        );
+        io.observe(root);
+        signal.addEventListener('abort', () => io.disconnect(), { once: true });
+      }
+
+      function getCircularDelta(idx: number): number {
+        let delta = idx - activeIndex;
+        if (delta > total / 2) delta -= total;
+        if (delta < -total / 2) delta += total;
+        return delta;
+      }
+
+      function updateView() {
+        slides.forEach((slide, idx) => {
+          const delta = getCircularDelta(idx);
+          const isCenter = delta === 0;
+          const isVisible = Math.abs(delta) <= 1;
+          const offsetStr = isVisible ? String(delta) : delta < 0 ? '-2' : '2';
+
+          slide.setAttribute('data-offset', offsetStr);
+          slide.classList.toggle('is-active', isCenter);
+          slide.setAttribute('aria-hidden', isVisible ? 'false' : 'true');
+
+          const btn = slide.querySelector<HTMLButtonElement>('[data-sc-card]');
+          const img = slide.querySelector<HTMLImageElement>('img');
+          const vid = slide.querySelector<HTMLVideoElement>('video');
+          const item = galleryItems[idx];
+
+          if (img && Math.abs(delta) <= 1 && img.loading === 'lazy') {
+            img.loading = 'eager';
+          }
+
+          if (vid) {
+            if (isCenter && isInView && !reducedMotion) {
+              vid.play().catch(() => {});
+            } else {
+              vid.pause();
+            }
+          }
+
+          if (btn && item) {
+            btn.tabIndex = Math.abs(delta) <= 1 ? 0 : -1;
+            btn.setAttribute(
+              'aria-label',
+              isCenter
+                ? `Expand ${item.caption || item.alt} (${idx + 1} of ${total})`
+                : `View slide ${idx + 1}: ${item.caption || item.alt}`
+            );
+          }
+        });
+
+        dots.forEach((dot, idx) => {
+          const active = idx === activeIndex;
+          dot.classList.toggle('is-active', active);
+          dot.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        const activeItem = galleryItems[activeIndex];
+        if (captionEl && activeItem) {
+          captionEl.textContent = activeItem.caption || activeItem.alt || '';
+        }
+        if (counterEl) {
+          counterEl.textContent = `${activeIndex + 1} / ${total}`;
+        }
+      }
+
+      function goTo(nextIdx: number) {
+        activeIndex = ((nextIdx % total) + total) % total;
+        updateView();
+      }
+
+      function step(dir: number) {
+        goTo(activeIndex + dir);
+      }
+
+      function openGalleryLightbox() {
+        window.dispatchEvent(
+          new CustomEvent('rhsp:open-gallery-lightbox', {
+            detail: {
+              items: galleryItems.map((item) => ({
+                src: item.src,
+                alt: item.alt,
+                caption: item.caption,
+                type: item.type || 'image',
+              })),
+              index: activeIndex,
+              returnFocusEl: viewport,
+            },
+          })
+        );
+      }
+
+      prevBtn?.addEventListener('click', () => step(-1), { signal });
+      nextBtn?.addEventListener('click', () => step(1), { signal });
+
+      dots.forEach((dot, idx) => {
+        dot.addEventListener('click', () => goTo(idx), { signal });
+      });
+
+      slides.forEach((slide, idx) => {
+        const cardBtn = slide.querySelector<HTMLButtonElement>('[data-sc-card]');
+        cardBtn?.addEventListener(
+          'click',
+          () => {
+            if (performance.now() < suppressClickUntil) return;
+            if (idx === activeIndex) {
+              openGalleryLightbox();
+            } else {
+              goTo(idx);
+            }
+          },
+          { signal }
+        );
+      });
+
+      viewport.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            step(-1);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            step(1);
+          }
+        },
+        { signal }
+      );
+
+      // Horizontal trackpad wheel (debounced)
+      viewport.addEventListener(
+        'wheel',
+        (e) => {
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+          e.preventDefault();
+          const now = performance.now();
+          if (now < wheelCooldownUntil) return;
+          wheelCooldownUntil = now + 260;
+          step(e.deltaX > 0 ? 1 : -1);
+        },
+        { passive: false, signal }
+      );
+
+      // Mouse drag & touch swipe (40px threshold)
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+      let activePointerId: number | null = null;
+      let draggedPastThreshold = false;
+
+      viewport.addEventListener(
+        'pointerdown',
+        (e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest('.sc-nav-btn')) return;
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          tracking = true;
+          draggedPastThreshold = false;
+          activePointerId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+        },
+        { signal }
+      );
+
+      viewport.addEventListener(
+        'pointermove',
+        (e) => {
+          if (!tracking || e.pointerId !== activePointerId) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            draggedPastThreshold = true;
+          }
+        },
+        { signal }
+      );
+
+      const finishPointer = (e: PointerEvent) => {
+        if (!tracking || e.pointerId !== activePointerId) return;
+        tracking = false;
+        activePointerId = null;
+
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+          suppressClickUntil = performance.now() + 250;
+          step(dx < 0 ? 1 : -1);
+        } else if (draggedPastThreshold) {
+          suppressClickUntil = performance.now() + 150;
+        }
+      };
+
+      viewport.addEventListener('pointerup', finishPointer, { signal });
+      viewport.addEventListener('pointercancel', finishPointer, { signal });
+
+      updateView();
+    });
+  }
+
+  initStageCarousels();
+  document.addEventListener('astro:after-swap', initStageCarousels);
+</script>
+
+<style>
+  .sc-root {
+    margin-top: 1.5rem;
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .sc-viewport {
+    position: relative;
+    width: 100%;
+    overflow: visible;
+    padding: 0.75rem 0;
+    touch-action: pan-y;
+    user-select: none;
+    outline: none;
+    border-radius: 18px;
+  }
+
+  .sc-viewport:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .sc-stage {
+    position: relative;
+    width: 100%;
+    height: clamp(220px, 46vw, 450px);
+    perspective: 1400px;
+    transform-style: preserve-3d;
+  }
+
+  .sc-root.has-portrait .sc-stage {
+    height: clamp(320px, 76vw, 584px);
+  }
+
+  .sc-slide {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center center;
+    transition:
+      transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 450ms;
+    will-change: transform, opacity;
+  }
+
+  .sc-slide--landscape {
+    width: min(720px, 86vw, calc(100% - 16px));
+    height: auto;
+    max-height: 100%;
+  }
+
+  .sc-slide--portrait {
+    width: auto;
+    max-width: min(340px, 86vw, calc(100% - 16px));
+    height: auto;
+    max-height: 100%;
+  }
+
+  .sc-slide[data-offset="0"] {
+    transform: translate3d(-50%, -50%, 0) scale(1) rotateY(0deg);
+    opacity: 1;
+    z-index: 30;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .sc-slide[data-offset="-1"] {
+    transform: translate3d(calc(-50% - 58%), -50%, 0) scale(0.8) rotateY(22deg);
+    opacity: 0.55;
+    z-index: 20;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .sc-slide[data-offset="1"] {
+    transform: translate3d(calc(-50% + 58%), -50%, 0) scale(0.8) rotateY(-22deg);
+    opacity: 0.55;
+    z-index: 20;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .sc-slide[data-offset="-1"]:hover,
+  .sc-slide[data-offset="1"]:hover {
+    opacity: 1;
+  }
+
+  .sc-slide[data-offset="-2"] {
+    transform: translate3d(calc(-50% - 80%), -50%, 0) scale(0.6);
+    opacity: 0;
+    z-index: 5;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .sc-slide[data-offset="2"],
+  .sc-slide[data-offset="hidden"] {
+    transform: translate3d(calc(-50% + 80%), -50%, 0) scale(0.6);
+    opacity: 0;
+    z-index: 5;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .sc-card-trigger {
+    position: relative;
+    width: auto;
+    max-width: 100%;
+    padding: 10px;
+    border-radius: 16px;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background: var(--pb-tile, var(--color-surface));
+    box-shadow: var(--pb-shadow, 0 12px 30px -10px rgba(20, 20, 24, 0.18));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .sc-slide--portrait .sc-card-trigger {
+    width: auto;
+    padding: 8px;
+    border-radius: 24px;
+  }
+
+  .sc-slide.is-active .sc-card-trigger {
+    cursor: zoom-in;
+  }
+
+  .sc-card-trigger:hover {
+    border-color: var(--pb-accent, #F7941D);
+  }
+
+  .sc-card-trigger:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .sc-img {
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    border-radius: 10px;
+  }
+
+  .sc-slide--landscape .sc-img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: clamp(195px, 42vw, 425px);
+  }
+
+  .sc-slide--portrait .sc-img {
+    width: auto;
+    height: clamp(296px, 70vw, 560px);
+    max-height: 560px;
+    max-width: min(320px, 80vw);
+    border-radius: 16px;
+  }
+
+  .sc-expand-hint {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    z-index: 3;
+    height: 32px;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    background: rgba(18, 20, 26, 0.86);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+
+  .sc-slide.is-active .sc-card-trigger:hover .sc-expand-hint,
+  .sc-slide.is-active .sc-card-trigger:focus-visible .sc-expand-hint {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .sc-slide.is-active .sc-expand-hint {
+      opacity: 0.92;
+    }
+  }
+
+  .sc-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background: var(--pb-tile, var(--color-surface));
+    color: var(--pb-text, var(--color-text-primary));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+  }
+
+  .sc-nav-prev {
+    left: 8px;
+  }
+
+  .sc-nav-next {
+    right: 8px;
+  }
+
+  .sc-nav-btn:hover {
+    border-color: var(--pb-accent, #F7941D);
+    color: var(--pb-accent, #F7941D);
+    transform: translateY(-50%) scale(1.04);
+  }
+
+  .sc-nav-btn:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .sc-footer {
+    margin-top: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .sc-meta-row {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .sc-caption {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--pb-text-2, var(--color-text-secondary));
+    min-width: 0;
+  }
+
+  .sc-counter {
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--pb-text-3, var(--color-text-muted));
+  }
+
+  .sc-dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+  }
+
+  .sc-dot {
+    width: 8px;
+    height: 8px;
+    min-width: 8px;
+    min-height: 8px;
+    padding: 0;
+    border-radius: 999px;
+    border: none;
+    background: var(--pb-line, var(--color-border));
+    cursor: pointer;
+    transition: width 0.22s ease, background-color 0.22s ease;
+  }
+
+  @media (pointer: coarse) {
+    .sc-dot {
+      min-width: 24px;
+      min-height: 24px;
+      width: 24px;
+      height: 24px;
+      background: transparent;
+      position: relative;
+    }
+
+    .sc-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--pb-line, var(--color-border));
+    }
+
+    .sc-dot.is-active::after {
+      width: 20px;
+      background: var(--pb-accent, #F7941D);
+    }
+  }
+
+  .sc-dot.is-active {
+    width: 22px;
+    background: var(--pb-accent, #F7941D);
+  }
+
+  .sc-dot:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sc-slide {
+      transition: transform 200ms ease, opacity 200ms ease, visibility 200ms;
+    }
+
+    .sc-slide[data-offset="0"] {
+      transform: translate3d(-50%, -50%, 0);
+    }
+
+    .sc-slide[data-offset="-1"] {
+      transform: translate3d(calc(-50% - 58%), -50%, 0) scale(0.8);
+    }
+
+    .sc-slide[data-offset="1"] {
+      transform: translate3d(calc(-50% + 58%), -50%, 0) scale(0.8);
+    }
+
+    .sc-slide[data-offset="-2"] {
+      transform: translate3d(calc(-50% - 80%), -50%, 0) scale(0.6);
+    }
+
+    .sc-slide[data-offset="2"],
+    .sc-slide[data-offset="hidden"] {
+      transform: translate3d(calc(-50% + 80%), -50%, 0) scale(0.6);
+    }
+
+    .sc-nav-btn,
+    .sc-card-trigger,
+    .sc-expand-hint,
+    .sc-dot {
+      transition: none;
+    }
+  }
+</style>

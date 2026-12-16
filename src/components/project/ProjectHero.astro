@@ -147,39 +147,21 @@ const showHeroMedia = product.slug === 'sonakshi';
             </div>
 
             <div class="browser-content-wrap">
-              {product.slug === 'clm' ? (
-                <MediaPicture
-                  slug="clm"
-                  file="hero.png"
-                  alt="Contract dashboard with four summary tiles and a chart of requests over time."
-                  caption="Requestor dashboard. Illustrative screen."
-                  isHero={true}
-                />
-              ) : product.slug === 'vernacular-documents' ? (
-                <MediaPicture
-                  slug="vernacular-documents"
-                  file="hero.png"
-                  alt="Manage templates list with name, language, code, revision and status columns."
-                  caption="Template library. Illustrative screen."
-                  isHero={true}
-                />
-              ) : (
-                <MediaPicture
-                  slug="sonakshi"
-                  file="sonakshi-avatar@2x.webp"
-                  width={600}
-                  height={600}
-                  alt="AI-generated avatar for Sonakshi, a smiling woman in a grey blazer and white shirt."
-                  caption="AI-generated avatar for Sonakshi."
-                  class="hero-avatar-figure"
-                  isHero={true}
-                />
-              )}
+              <MediaPicture
+                slug="sonakshi"
+                file="sonakshi-avatar@2x.webp"
+                width={600}
+                height={600}
+                alt="AI-generated avatar for Sonakshi, a smiling woman in a grey blazer and white shirt."
+                caption="AI-generated avatar for Sonakshi."
+                class="hero-avatar-figure"
+                isHero={true}
+              />
             </div>
           </div>
         ) : (
           <MediaSlot
-            media={p.hero || (p.image ? { type: 'image', src: p.image, alt: p.title, frame: 'browser' } : undefined)}
+            media={p.image ? { type: 'image', src: p.image, alt: p.title, frame: 'browser' } : undefined}
             aspectRatio="16/10"
             priority={true}
             chapterId="hero"

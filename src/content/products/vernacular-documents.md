@@ -48,13 +48,6 @@ stage3:
     - "JSON API"
     - "Amazon S3 storage"
     - "Word and PDF output"
-  screenshot:
-    file: "image7v.png"
-    alt: "Template preview showing a Word document with placeholder tokens."
-    caption: "A template with its placeholders."
-  loop:
-    name: "vernacular-template-flow"
-    caption: "Add a template, preview it with sample data, submit for review."
 
 stage4:
   tagline: "Maker proposes, checker confirms."

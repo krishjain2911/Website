@@ -26,8 +26,10 @@ const widths =
       <tr>
         {block.headers.map((header, idx) => {
           const badge = badgeByColumn.get(idx);
+          const isKey = idx < keyCols;
+          const isLast = idx === cols - 1;
           return (
-            <th scope="col">
+            <th scope="col" class:list={[isKey ? 'ab-th-key' : 'ab-th-val', isLast && 'ab-th-os']}>
               <span class="ab-th-label">{header}</span>
               {badge && (
                 <span class={`ab-table-badge ab-table-badge--${badge.tone}`}>{badge.label}</span>
@@ -38,23 +40,33 @@ const widths =
       </tr>
     </thead>
     <tbody>
-      {block.rows.map((row) => (
-        <tr>
-          {row.map((cell, idx) => {
-            const badge = badgeByColumn.get(idx);
-            const isKey = idx < keyCols;
-            const isLast = idx === cols - 1;
-            return (
-              <td
-                class:list={[isKey ? 'ab-td-key' : 'ab-td-val', isLast && 'ab-td-os', cols === 4 && idx === 0 && 'ab-td-num']}
-                data-label={block.headers[idx]}
-                data-badge={!isKey && badge ? badge.label : undefined}
-                set:html={sanitizeInlineHtml(cell)}
-              />
-            );
-          })}
-        </tr>
-      ))}
+      {block.rows.map((row) => {
+        const groupHeadingHtml = row
+          .slice(0, keyCols)
+          .map((cell) => sanitizeInlineHtml(cell))
+          .join(' · ');
+        return (
+          <tr>
+            <td
+              class="ab-td-mobile-key"
+              set:html={groupHeadingHtml}
+            />
+            {row.map((cell, idx) => {
+              const badge = badgeByColumn.get(idx);
+              const isKey = idx < keyCols;
+              const isLast = idx === cols - 1;
+              return (
+                <td
+                  class:list={[isKey ? 'ab-td-key' : 'ab-td-val', isLast && 'ab-td-os']}
+                  data-label={block.headers[idx]}
+                  data-badge={!isKey && badge ? badge.label : undefined}
+                  set:html={sanitizeInlineHtml(cell)}
+                />
+              );
+            })}
+          </tr>
+        );
+      })}
     </tbody>
   </table>
 </div>
@@ -146,79 +158,133 @@ const widths =
 
   .ab-table tbody tr:last-child td { border-bottom: none; }
 
-  /* Tablet & phone: each row becomes a card, no horizontal scrolling */
+  .ab-td-mobile-key { display: none; }
+
+  /* Tablet & phone (<900px): compact 2-column comparison table, no horizontal scrolling */
   @media (max-width: 899px) {
     .ab-table-wrap {
-      border: none;
-      background: none;
-      box-shadow: none;
-      border-radius: 0;
-      overflow: visible;
+      border: 1px solid var(--pb-line, var(--color-border));
+      border-radius: 14px;
+      background: var(--pb-tile, var(--color-surface));
+      box-shadow: var(--pb-shadow, var(--shadow-subtle));
+      overflow: hidden;
+      overflow: clip;
     }
 
     .ab-table,
-    .ab-table tbody,
-    .ab-table tr,
-    .ab-table td { display: block; width: 100%; }
-
-    .ab-table colgroup,
-    .ab-table thead { display: none; }
-
-    .ab-table tbody { display: grid; gap: 0.9rem; }
-
-    .ab-table tr {
-      background: var(--pb-tile, var(--color-surface));
-      border: 1px solid var(--pb-line, var(--color-border));
-      border-radius: 16px;
-      box-shadow: var(--pb-shadow, var(--shadow-subtle));
-      overflow: hidden;
+    .ab-table thead,
+    .ab-table tbody {
+      display: block;
+      width: 100%;
     }
 
-    .ab-table td {
-      padding: 0.8rem 1.1rem;
+    .ab-table colgroup { display: none; }
+
+    .ab-table thead {
+      position: sticky;
+      top: 72px;
+      z-index: 5;
+      background: var(--pb-tile, var(--color-surface));
       border-bottom: 1px solid var(--pb-line, var(--color-border));
     }
 
-    .ab-table tr td:last-child { border-bottom: none; }
+    .ab-table thead tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      width: 100%;
+      background: var(--pb-tile, var(--color-surface));
+    }
 
-    /* Row title: "#" + dimension sit together on one line */
-    .ab-table td.ab-td-key {
-      font-size: 1rem;
-      background: var(--pb-board, var(--color-surface-alt));
+    .ab-table th.ab-th-key { display: none; }
+
+    .ab-table th.ab-th-val {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
       border-bottom: none;
-      padding-bottom: 0.2rem;
-    }
-
-    .ab-table td.ab-td-key + td.ab-td-val { border-top: 1px solid var(--pb-line, var(--color-border)); }
-
-    .ab-table td.ab-td-key:has(+ td.ab-td-key) { padding-bottom: 0; }
-
-    .ab-table td.ab-td-num {
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      color: var(--pb-accent-lo, #B86200);
-      padding-top: 0.9rem;
-    }
-
-    .ab-table td.ab-td-num::before { content: 'NO. '; }
-
-    .ab-table td.ab-td-key:last-of-type,
-    .ab-table td.ab-td-key:not(:has(+ td.ab-td-key)) { padding-bottom: 0.85rem; }
-
-    /* Value cells get their column name as a small label */
-    .ab-table td.ab-td-val::before {
-      content: attr(data-label);
-      display: block;
-      margin-bottom: 0.3rem;
       font-size: 0.72rem;
       font-weight: 800;
-      letter-spacing: 0.06em;
       text-transform: uppercase;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
       color: var(--pb-blue, #1E4B8F);
+      background: var(--pb-board, var(--color-surface-alt));
+      overflow-wrap: anywhere;
     }
 
-    .ab-table td.ab-td-os::before { color: var(--pb-accent-lo, #B86200); }
+    .ab-table th.ab-th-val:not(.ab-th-os) {
+      border-right: 1px solid var(--pb-line, var(--color-border));
+    }
 
-    :global(html[data-theme="dark"]) .ab-table td.ab-td-os::before { color: var(--pb-accent-hi, #FFAE4A); }
+    .ab-table th.ab-th-val.ab-th-os {
+      color: var(--pb-accent-lo, #B86200);
+      background: color-mix(in srgb, var(--pb-accent, #F7941D) 10%, var(--pb-tile, #FFFFFF));
+    }
+
+    :global(html[data-theme="dark"]) .ab-table th.ab-th-val.ab-th-os {
+      color: var(--pb-accent-hi, #FFAE4A);
+      background: color-mix(in srgb, var(--pb-accent, #F7941D) 14%, var(--pb-tile, #1A1B20));
+    }
+
+    .ab-table-badge { display: none; }
+
+    .ab-table tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      width: 100%;
+    }
+
+    .ab-table td.ab-td-key { display: none; }
+
+    .ab-table td.ab-td-mobile-key {
+      display: block;
+      grid-column: 1 / -1;
+      width: 100%;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--pb-text, var(--color-text-primary));
+      background: var(--pb-board, var(--color-surface-alt));
+      padding: 10px 12px;
+      border-top: 1px solid var(--pb-line, var(--color-border));
+      border-bottom: 1px solid var(--pb-line, var(--color-border));
+      overflow-wrap: anywhere;
+    }
+
+    .ab-table tbody tr:first-child td.ab-td-mobile-key {
+      border-top: none;
+    }
+
+    .ab-table td.ab-td-val {
+      display: block;
+      width: 100%;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-bottom: none;
+      overflow-wrap: anywhere;
+    }
+
+    .ab-table td.ab-td-val:not(.ab-td-os) {
+      border-right: 1px solid var(--pb-line, var(--color-border));
+    }
+  }
+
+  @media (max-width: 767px) {
+    .ab-table thead {
+      top: 60px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .ab-table th.ab-th-val,
+    .ab-table td.ab-td-mobile-key {
+      padding: 8px 10px;
+    }
+
+    .ab-table td.ab-td-val {
+      font-size: 0.8rem;
+      padding: 8px 10px;
+    }
   }
 </style>

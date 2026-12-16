@@ -4,7 +4,6 @@ shortTitle: "Sovereign AI"
 code: "02 / SOVEREIGN"
 order: 2
 pillar: "Gen-AI"
-imageKey: "product-sovereign-ai"
 focus: "center"
 badge: "Low-code (OutSystems)"
 badges:
@@ -19,12 +18,6 @@ outcomes:
     label: "Data leakage"
   - value: "100%"
     label: "Perimeter containment"
-hero:
-  type: "image"
-  src: "/media/projects/sovereign-ai/hero.webp"
-  alt: "Sovereign AI private infrastructure perimeter and governance dashboard"
-  caption: "Representative interface"
-  frame: "browser"
 phases:
   problem:
     tagline: "Data hostage to clouds."

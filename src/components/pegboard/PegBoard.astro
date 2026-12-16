@@ -146,7 +146,17 @@ const boardTiles: BoardTileItem[] = [
           </button>
           <span class="sr-only" id="search-live-status" aria-live="polite">All shown</span>
         </div>
-        <button type="button" class="board-reset-layout-btn" id="board-reset-layout-btn">Reset layout</button>
+        <button
+          type="button"
+          class="board-reset-layout-btn"
+          id="board-reset-layout-btn"
+          title="Reset layout"
+          aria-label="Reset layout"
+          data-tooltip="Reset layout"
+        >
+          <span class="reset-btn-text">Reset layout</span>
+          <span class="reset-btn-icon" aria-hidden="true">↺</span>
+        </button>
       </div>
     )}
 
@@ -257,7 +267,15 @@ const boardTiles: BoardTileItem[] = [
     hasVisitedArrival
   } from '../../scripts/pegBoardState';
   import { initPegLayout } from '../../scripts/pegLayout';
-  import { tiles as staticTiles, FEATURES, type BoardTileItem } from '../../data/pegBoard';
+  import {
+    tiles as staticTiles,
+    FEATURES,
+    PINNABLE_ZONES,
+    PINNABLE_ZONE_LABELS,
+    isPinnableZone,
+    type BoardTileItem,
+    type PinnableZoneId,
+  } from '../../data/pegBoard';
   import { getEventStatus, getEventStatusLabel } from '../../events/config';
 
   function getRuntimeTiles(): BoardTileItem[] {
@@ -287,17 +305,77 @@ const boardTiles: BoardTileItem[] = [
     'sliders': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="1" x2="7" y1="14" y2="14"/><line x1="9" x2="15" y1="8" y2="8"/><line x1="17" x2="23" y1="16" y2="16"/></svg>',
     'compass': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
     'cpu': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>',
-    'map-pin': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 10.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>'
+    'map-pin': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 10.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
+    'zap': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    'users': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    'arrow-right': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>'
   };
 
-  function getTileTypeChip(tile: BoardTileItem): string {
-    if (tile.tag === 'Comparison') return 'Comparison';
-    if (tile.zoneId === 'solutions') return 'Solution';
-    if (tile.zoneId === 'articles') return 'Article';
-    if (tile.zoneId === 'case-studies') return 'Case study';
-    if (tile.zoneId === 'playground') return 'Playground';
-    if (tile.zoneId === 'events') return 'Event';
-    return 'Guide';
+  function escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function buildBoardListAndEmail(
+    grouped: Array<{ label: string; items: BoardTileItem[] }>,
+    origin: string,
+  ): { listText: string; emailBody: string } {
+    const greeting = "Hi RHSP team,\n\nI'd like to discuss these:\n\n";
+    const closing = 'Name:\nCompany:\nPhone (optional):\n\nThanks';
+    const maxBodyChars = 1800;
+    const totalCount = grouped.reduce((sum, g) => sum + g.items.length, 0);
+
+    let includedCount = 0;
+    const sections: string[] = [];
+    let truncated = false;
+
+    for (const group of grouped) {
+      if (truncated) break;
+      const lines: string[] = [group.label];
+      for (const item of group.items) {
+        const line = `• ${item.title} – ${origin}${item.href}`;
+        const candidateSections = [...sections, [...lines, line].join('\n')].join('\n\n');
+        const remainingIfStop = totalCount - (includedCount + 1);
+        const suffix = remainingIfStop > 0 ? `\n\n…and ${remainingIfStop} more` : '';
+        const candidateEmailLen =
+          greeting.length + candidateSections.length + suffix.length + 2 + closing.length;
+
+        if (candidateEmailLen > maxBodyChars && includedCount > 0) {
+          truncated = true;
+          break;
+        }
+
+        lines.push(line);
+        includedCount += 1;
+      }
+
+      if (lines.length > 1) {
+        sections.push(lines.join('\n'));
+      }
+    }
+
+    const omittedCount = totalCount - includedCount;
+    let listText = sections.join('\n\n');
+    if (omittedCount > 0) {
+      listText += `\n\n…and ${omittedCount} more`;
+    }
+
+    const emailBody = `${greeting}${listText}\n\n${closing}`;
+    return { listText, emailBody };
+  }
+
+  function trackBoardEvent(eventName: 'board_email_click' | 'board_copy_click', count: number) {
+    try {
+      const fn = (window as any).rhspTrack;
+      if (typeof fn === 'function') {
+        fn(eventName, { count });
+      }
+    } catch {
+      // Ignore analytics errors
+    }
   }
 
   function initPegBoard() {
@@ -310,6 +388,20 @@ const boardTiles: BoardTileItem[] = [
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const tilesBySlug = new Map(tiles.map((t) => [t.slug, t]));
+
+    function isPinnableSlug(slug: string): boolean {
+      const tile = tilesBySlug.get(slug);
+      return Boolean(tile && isPinnableZone(tile.zoneId));
+    }
+
+    // Prune any saved pins from non-pinnable zones or deleted tiles on load
+    const initialSavedPins = getPinnedSlugs();
+    const validSavedPins = initialSavedPins.filter((slug) => isPinnableSlug(slug));
+    if (validSavedPins.length !== initialSavedPins.length) {
+      restorePins(validSavedPins);
+    }
+
     // 1. PIN FUNCTIONALITY & DRAWER & UNDO TOAST
     const drawerOverlay = document.getElementById('my-board-drawer');
     const drawerBackdrop = document.getElementById('my-board-backdrop');
@@ -319,11 +411,10 @@ const boardTiles: BoardTileItem[] = [
     const drawerPinsCount = document.getElementById('drawer-pins-count');
     const pinnedListEl = document.getElementById('pinned-tiles-list');
     const emptyStateEl = document.getElementById('pinned-empty-state');
-    const emptyExploreBtn = document.getElementById('empty-explore-btn');
+    const drawerFooterEl = document.getElementById('drawer-footer');
     const discussBtn = document.getElementById('discuss-board-btn') as HTMLAnchorElement | null;
-    const copyEmailBtn = document.getElementById('copy-contact-email-btn');
-    const copyEmailFeedback = document.getElementById('copy-email-feedback');
-    const selectableEmail = document.getElementById('selectable-contact-email');
+    const copyListBtn = document.getElementById('copy-board-list-btn') as HTMLButtonElement | null;
+    const copyListLabel = document.getElementById('copy-board-list-label');
     const drawerResetBtn = document.getElementById('drawer-reset-board-btn');
     const drawerResetConfirm = document.getElementById('drawer-reset-confirm');
     const resetConfirmYes = document.getElementById('reset-confirm-yes');
@@ -334,8 +425,10 @@ const boardTiles: BoardTileItem[] = [
     const toastUndoBtn = document.getElementById('toast-undo-btn');
     let toastTimeout: any = null;
     let currentUndoCallback: (() => void) | null = null;
+    let latestCopyListText = '';
+    let copyResetTimer: number | null = null;
 
-    function triggerUndoToast(message: string, undoCallback: () => void) {
+    function triggerUndoToast(message: string, undoCallback: () => void, durationMs = 4000) {
       if (!toastEl) return;
       const msgEl = toastEl.querySelector<HTMLElement>('.toast-message');
       if (msgEl) msgEl.textContent = message;
@@ -345,7 +438,7 @@ const boardTiles: BoardTileItem[] = [
       toastTimeout = setTimeout(() => {
         if (toastEl) toastEl.style.display = 'none';
         currentUndoCallback = null;
-      }, 5000);
+      }, durationMs);
     }
 
     toastUndoBtn?.addEventListener('click', () => {
@@ -358,12 +451,16 @@ const boardTiles: BoardTileItem[] = [
     });
 
     function syncPinsUI() {
-      const pinnedSlugs = getPinnedSlugs();
+      const rawPinnedSlugs = getPinnedSlugs();
+      const pinnedSlugs = rawPinnedSlugs.filter((slug) => isPinnableSlug(slug));
+      if (pinnedSlugs.length !== rawPinnedSlugs.length) {
+        restorePins(pinnedSlugs);
+      }
 
-      // Update tile pin buttons and card state on the board
+      // Update tile pin buttons and card state only for pinnable tiles
       document.querySelectorAll<HTMLElement>('.board-tile-wrapper').forEach((wrapper) => {
         const slug = wrapper.getAttribute('data-tile-slug') || '';
-        const isP = pinnedSlugs.includes(slug);
+        const isP = isPinnableSlug(slug) && pinnedSlugs.includes(slug);
         wrapper.setAttribute('data-pinned', isP ? 'true' : 'false');
         const pinBtn = wrapper.querySelector<HTMLButtonElement>('[data-pin-btn]');
         if (pinBtn) {
@@ -377,66 +474,80 @@ const boardTiles: BoardTileItem[] = [
       if (myBoardBtnLabel) myBoardBtnLabel.textContent = countLabel;
       if (drawerPinsCount) {
         drawerPinsCount.textContent = String(pinnedSlugs.length);
-        drawerPinsCount.setAttribute('aria-label', `${pinnedSlugs.length} pinned topics`);
+        drawerPinsCount.setAttribute('aria-label', `${pinnedSlugs.length} bookmarked items`);
       }
 
-      // Render drawer items
+      const pinnedTileObjs = pinnedSlugs
+        .map((s) => tilesBySlug.get(s))
+        .filter((t): t is BoardTileItem => Boolean(t && isPinnableZone(t.zoneId)));
+
+      const grouped = PINNABLE_ZONES.map((zoneId: PinnableZoneId) => ({
+        zoneId,
+        label: PINNABLE_ZONE_LABELS[zoneId],
+        items: pinnedTileObjs.filter((t) => t.zoneId === zoneId),
+      })).filter((g) => g.items.length > 0);
+
+      // Render grouped drawer items
       if (pinnedListEl && emptyStateEl) {
-        if (pinnedSlugs.length === 0) {
+        if (pinnedTileObjs.length === 0) {
           emptyStateEl.style.display = 'flex';
           pinnedListEl.innerHTML = '';
         } else {
           emptyStateEl.style.display = 'none';
-          pinnedListEl.innerHTML = pinnedSlugs
-            .map((slug) => {
-              const tile = tiles.find((t) => t.slug === slug);
-              if (!tile) return '';
-              const iconSvg = TILE_ICONS[tile.iconName] || TILE_ICONS['file-text'];
-              const chip = getTileTypeChip(tile);
-              return `
-                <li class="pinned-card" data-pinned-slug="${tile.slug}">
-                  <div class="pinned-card-icon-badge" aria-hidden="true">
-                    ${iconSvg}
-                  </div>
-                  <div class="pinned-card-body">
-                    <div class="pinned-card-meta">
-                      <span class="pinned-type-chip">${chip}</span>
-                    </div>
-                    <a href="${tile.href}" class="pinned-card-title">${tile.title}</a>
-                    <p class="pinned-card-desc">${tile.description}</p>
-                  </div>
-                  <button
-                    type="button"
-                    class="pinned-remove-btn"
-                    data-remove-slug="${tile.slug}"
-                    aria-label="Remove ${tile.title}"
-                    data-track="peg_unpin"
-                    data-track-target="${tile.slug}"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                  </button>
-                </li>
-              `;
-            })
+          pinnedListEl.innerHTML = grouped
+            .map(
+              (group) => `
+                <section class="mb-group">
+                  <h3 class="mb-group-title">${escapeHtml(group.label)}</h3>
+                  <ul class="mb-list">
+                    ${group.items
+                      .map((tile) => {
+                        const iconSvg = TILE_ICONS[tile.iconName] || TILE_ICONS['file-text'];
+                        const safeTitle = escapeHtml(tile.title);
+                        const safeDesc = escapeHtml(tile.description);
+                        return `
+                          <li class="mb-item" data-pinned-slug="${tile.slug}">
+                            <div class="mb-item-icon" aria-hidden="true">${iconSvg}</div>
+                            <div class="mb-item-body">
+                              <h4 class="mb-item-title" title="${safeTitle}">${safeTitle}</h4>
+                              <p class="mb-item-desc">${safeDesc}</p>
+                              <a href="${tile.href}" class="mb-item-open">Open →</a>
+                            </div>
+                            <button
+                              type="button"
+                              class="mb-item-remove"
+                              data-remove-slug="${tile.slug}"
+                              aria-label="Remove ${safeTitle}"
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                            </button>
+                          </li>
+                        `;
+                      })
+                      .join('')}
+                  </ul>
+                </section>
+              `,
+            )
             .join('');
 
-          // Wire remove buttons inside drawer with animated exit
+          // Wire remove buttons inside drawer
           pinnedListEl.querySelectorAll<HTMLButtonElement>('[data-remove-slug]').forEach((btn) => {
             btn.addEventListener('click', () => {
               const slug = btn.getAttribute('data-remove-slug');
-              if (!slug) return;
-              const card = btn.closest<HTMLElement>('.pinned-card');
-              if (card) {
-                card.classList.add('is-removing');
-              }
-              const delay = prefersReducedMotion ? 0 : 180;
+              if (!slug || !isPinnableSlug(slug)) return;
+              const row = btn.closest<HTMLElement>('.mb-item');
+              if (row) row.classList.add('is-removing');
+              const delay = prefersReducedMotion ? 0 : 160;
               setTimeout(() => {
                 const res = togglePin(slug, 'drawer');
                 if (!res.pinned) {
-                  triggerUndoToast('Removed from your board.', () => {
-                    togglePin(slug, 'undo-toast');
-                    syncPinsUI();
-                  });
+                  triggerUndoToast('Removed ·', () => {
+                    if (isPinnableSlug(slug)) {
+                      togglePin(slug, 'undo-toast');
+                      syncPinsUI();
+                    }
+                  }, 4000);
                 }
                 syncPinsUI();
               }, delay);
@@ -445,29 +556,28 @@ const boardTiles: BoardTileItem[] = [
         }
       }
 
-      // Update discuss mailto URL & disabled state
-      if (discussBtn) {
-        if (pinnedSlugs.length === 0) {
-          discussBtn.setAttribute('aria-disabled', 'true');
-          discussBtn.setAttribute('title', 'Pin at least one topic to discuss');
-          discussBtn.removeAttribute('href');
-        } else {
-          discussBtn.setAttribute('aria-disabled', 'false');
-          discussBtn.removeAttribute('title');
-          const pinnedTileObjs = pinnedSlugs
-            .map((s) => tiles.find((t) => t.slug === s))
-            .filter(Boolean) as BoardTileItem[];
+      // Sticky footer visibility & email/copy links
+      if (drawerFooterEl) {
+        drawerFooterEl.hidden = pinnedTileObjs.length === 0;
+      }
 
-          const origin = 'https://roundholesquarepeg.com';
-          const subject = encodeURIComponent('Discussing my RHSP board');
-          const bodyLines = [
-            'Pinned topics from RHSP PEG Board:',
-            ...pinnedTileObjs.map((t) => `- ${t.title}: ${origin}${t.href}`),
-            '',
-            'Tell us a little about your project:'
-          ].join('\n');
-          const body = encodeURIComponent(bodyLines);
-          discussBtn.href = `mailto:letstalk@rhsp.solutions?subject=${subject}&body=${body}`;
+      if (pinnedTileObjs.length === 0) {
+        latestCopyListText = '';
+        if (discussBtn) {
+          discussBtn.setAttribute('aria-disabled', 'true');
+          discussBtn.removeAttribute('href');
+        }
+      } else {
+        const origin = window.location.origin || 'https://roundholesquarepeg.com';
+        const { listText, emailBody } = buildBoardListAndEmail(grouped, origin);
+        latestCopyListText = listText;
+
+        if (discussBtn) {
+          const n = pinnedTileObjs.length;
+          const contactEmail = discussBtn.getAttribute('data-contact-email') || 'letstalk@rhsp.solutions';
+          const subject = `My RHSP board – ${n} ${n === 1 ? 'item' : 'items'}`;
+          discussBtn.setAttribute('aria-disabled', 'false');
+          discussBtn.href = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
         }
       }
     }
@@ -479,7 +589,7 @@ const boardTiles: BoardTileItem[] = [
         e.preventDefault();
         e.stopPropagation();
         const slug = pinBtn.getAttribute('data-pin-btn');
-        if (slug) {
+        if (slug && isPinnableSlug(slug)) {
           const res = togglePin(slug, 'tile');
           const tileCard = pinBtn.closest<HTMLElement>('.pb-tile');
           if (tileCard && res.pinned) {
@@ -489,27 +599,26 @@ const boardTiles: BoardTileItem[] = [
             setTimeout(() => tileCard.classList.remove('is-swinging'), 1200);
           }
           if (!res.pinned) {
-            triggerUndoToast('Removed from your board.', () => {
-              togglePin(slug, 'undo-toast');
-              syncPinsUI();
-            });
+            triggerUndoToast('Removed ·', () => {
+              if (isPinnableSlug(slug)) {
+                togglePin(slug, 'undo-toast');
+                syncPinsUI();
+              }
+            }, 4000);
           }
           syncPinsUI();
         }
       }
     });
 
-    // Discuss button click guard & telemetry
+    // Email this board click tracking
     discussBtn?.addEventListener('click', (e) => {
       if (discussBtn.getAttribute('aria-disabled') === 'true') {
         e.preventDefault();
         return;
       }
-      if (typeof (window as any).plausible === 'function') {
-        (window as any).plausible('peg_discuss_click', {
-          props: { count: getPinnedSlugs().length }
-        });
-      }
+      const count = getPinnedSlugs().filter((s) => isPinnableSlug(s)).length;
+      trackBoardEvent('board_email_click', count);
     });
 
     // Drawer open / close
@@ -542,7 +651,6 @@ const boardTiles: BoardTileItem[] = [
     drawerOpenBtn?.addEventListener('click', openDrawer);
     drawerCloseBtn?.addEventListener('click', closeDrawer);
     drawerBackdrop?.addEventListener('click', closeDrawer);
-    emptyExploreBtn?.addEventListener('click', closeDrawer);
 
     // Focus trap & Escape handling inside open drawer
     window.addEventListener('keydown', (e) => {
@@ -592,37 +700,51 @@ const boardTiles: BoardTileItem[] = [
     resetConfirmYes?.addEventListener('click', () => {
       if (drawerResetConfirm) drawerResetConfirm.style.display = 'none';
       if (drawerResetBtn) drawerResetBtn.style.display = 'inline-flex';
-      const prevSlugs = clearPins();
-      if (typeof (window as any).plausible === 'function') {
-        (window as any).plausible('peg_reset', {
-          props: { previousCount: prevSlugs.length }
-        });
-      }
-      triggerUndoToast('All topics removed from board.', () => {
+      const prevSlugs = clearPins().filter((s) => isPinnableSlug(s));
+      triggerUndoToast('Removed ·', () => {
         restorePins(prevSlugs);
         syncPinsUI();
-      });
+      }, 4000);
       syncPinsUI();
     });
 
-    // Copy email handler
-    copyEmailBtn?.addEventListener('click', async () => {
-      const email = selectableEmail?.textContent || 'letstalk@rhsp.solutions';
+    // Copy list handler ("Copied ✓" for 2s + tracking)
+    copyListBtn?.addEventListener('click', async () => {
+      if (!latestCopyListText) return;
+      const count = getPinnedSlugs().filter((s) => isPinnableSlug(s)).length;
+      trackBoardEvent('board_copy_click', count);
+
+      let copied = false;
       try {
-        await navigator.clipboard.writeText(email);
-        if (copyEmailFeedback) {
-          copyEmailFeedback.textContent = 'Copied';
-          setTimeout(() => {
-            copyEmailFeedback.textContent = 'Copy';
-          }, 2000);
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(latestCopyListText);
+          copied = true;
         }
-      } catch {
-        if (copyEmailFeedback) {
-          copyEmailFeedback.textContent = 'Copied';
-          setTimeout(() => {
-            copyEmailFeedback.textContent = 'Copy';
-          }, 2000);
-        }
+      } catch {}
+
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = latestCopyListText;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        } catch {}
+      }
+
+      if (copyListBtn && copyListLabel) {
+        copyListBtn.classList.add('is-copied');
+        copyListLabel.textContent = 'Copied';
+        if (copyResetTimer !== null) clearTimeout(copyResetTimer);
+        copyResetTimer = window.setTimeout(() => {
+          copyResetTimer = null;
+          copyListBtn.classList.remove('is-copied');
+          if (copyListLabel) copyListLabel.textContent = 'Copy list';
+        }, 2000);
       }
     });
 
@@ -757,6 +879,12 @@ const boardTiles: BoardTileItem[] = [
 
         if (searchInput && searchInput.value !== currentSearchQuery) {
           searchInput.value = currentSearchQuery;
+        }
+
+        if (activeZoneFilter === 'all' && query.length > 0) {
+          board.setAttribute('data-show-tile-tags', 'true');
+        } else {
+          board.removeAttribute('data-show-tile-tags');
         }
       }
 
@@ -913,7 +1041,8 @@ const boardTiles: BoardTileItem[] = [
             const relY = (mouseY - rect.top) / (rect.height || 1);
             const tiltY = (relX - 0.5) * 3;
             const tiltX = (0.5 - relY) * 2.5;
-            hoveredTile.style.transform = `perspective(800px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            hoveredTile.style.transform = `${isDark ? 'translateY(-2px) ' : ''}perspective(800px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
           });
         }
       });
@@ -961,6 +1090,34 @@ const boardTiles: BoardTileItem[] = [
       syncExploredUI();
       syncPinsUI();
     });
+
+    // 9. ADAPTIVE DESCRIPTION CLAMP (3 lines when title is 1 line, 2 when title wraps)
+    function syncTitleWrapStates() {
+      board.querySelectorAll<HTMLElement>('.pb-tile').forEach((tile) => {
+        const titleEl = tile.querySelector<HTMLElement>('.tile-title');
+        if (!titleEl) return;
+        const lineH = parseFloat(window.getComputedStyle(titleEl).lineHeight) || 21;
+        if (titleEl.getBoundingClientRect().height > lineH * 1.45) {
+          tile.setAttribute('data-title-wrapped', 'true');
+        } else {
+          tile.removeAttribute('data-title-wrapped');
+        }
+      });
+    }
+
+    syncTitleWrapStates();
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(syncTitleWrapStates).catch(() => {});
+    }
+    let wrapResizeTimer = 0;
+    window.addEventListener(
+      'resize',
+      () => {
+        if (wrapResizeTimer) window.clearTimeout(wrapResizeTimer);
+        wrapResizeTimer = window.setTimeout(syncTitleWrapStates, 120);
+      },
+      { passive: true },
+    );
   }
 
   if (document.readyState === 'loading') {
@@ -1479,8 +1636,8 @@ const boardTiles: BoardTileItem[] = [
   .pb-toast {
     display: inline-flex;
     align-items: center;
-    gap: 1.25rem;
-    padding: 0.75rem 1.25rem;
+    gap: 0.55rem;
+    padding: 0.65rem 1.1rem;
     border-radius: 999px;
     background-color: var(--pb-tile-raised, #241E18);
     border: 1px solid var(--pb-tile-line, #3A3025);
@@ -1535,5 +1692,224 @@ const boardTiles: BoardTileItem[] = [
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+  }
+
+  .reset-btn-icon {
+    display: none;
+  }
+
+  /* Dark mode ONLY overrides (Workshop at Night palette & toolbar) */
+  :global(html[data-theme="dark"]) .board-heading {
+    color: #F2F2F0;
+  }
+
+  :global(html[data-theme="dark"]) .board-subline {
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  :global(html[data-theme="dark"]) .explorer-ring-widget {
+    background-color: #1A1C21;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  :global(html[data-theme="dark"]) .ring-bg {
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 3px;
+  }
+
+  :global(html[data-theme="dark"]) .ring-progress {
+    stroke: #F7941D;
+    stroke-width: 3px;
+    stroke-linecap: round;
+  }
+
+  :global(html[data-theme="dark"]) .explorer-num {
+    color: #FFFFFF;
+  }
+
+  :global(html[data-theme="dark"]) .explorer-label {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  :global(html[data-theme="dark"]) .my-board-trigger-btn {
+    background-color: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  :global(html[data-theme="dark"]) .my-board-trigger-btn:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+  }
+
+  /* Dark Toolbar Pill */
+  :global(html[data-theme="dark"]) .board-filter-ledge {
+    background: #17181C;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 999px;
+    padding: 6px;
+    margin: 0 0 2.5rem;
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 959px) {
+    :global(html[data-theme="dark"]) .board-filter-ledge {
+      border-radius: 20px;
+      padding: 8px;
+    }
+  }
+
+  :global(html[data-theme="dark"]) .board-zone-chips {
+    gap: 0.35rem;
+  }
+
+  :global(html[data-theme="dark"]) .zone-filter-chip {
+    background-color: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.78);
+    box-shadow: none;
+  }
+
+  :global(html[data-theme="dark"]) .zone-filter-chip:hover {
+    background-color: transparent;
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+  }
+
+  :global(html[data-theme="dark"]) .zone-filter-chip.is-active {
+    background-color: rgba(247, 148, 29, 0.12);
+    border: 1.5px solid #F7941D;
+    color: #FFFFFF;
+    box-shadow: none;
+  }
+
+  :global(html[data-theme="dark"]) .board-search-box {
+    flex: 1 1 320px;
+    min-width: 260px;
+    max-width: none;
+  }
+
+  :global(html[data-theme="dark"]) .board-search-box :global(.board-search-icon) {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  :global(html[data-theme="dark"]) .board-search-input {
+    padding-left: 40px;
+    background-color: #0F1013;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #F2F2F0;
+  }
+
+  :global(html[data-theme="dark"]) .board-search-input::placeholder {
+    color: rgba(255, 255, 255, 0.48);
+    opacity: 1;
+  }
+
+  :global(html[data-theme="dark"]) .board-search-input:focus {
+    border-color: #F7941D;
+    box-shadow: 0 0 0 2px rgba(247, 148, 29, 0.35);
+  }
+
+  /* 36px Round Icon Reset Button + Hover Tooltip (Dark Mode Only) */
+  :global(html[data-theme="dark"]) .reset-btn-text {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .reset-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    line-height: 1;
+  }
+
+  :global(html[data-theme="dark"]) .board-reset-layout-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin-left: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background-color: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.78);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  :global(html[data-theme="dark"]) .board-reset-layout-btn:hover,
+  :global(html[data-theme="dark"]) .board-reset-layout-btn:focus-visible {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+  }
+
+  :global(html[data-theme="dark"]) .board-reset-layout-btn::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background-color: #1A1C21;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #F2F2F0;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  }
+
+  :global(html[data-theme="dark"]) .board-reset-layout-btn:hover::after,
+  :global(html[data-theme="dark"]) .board-reset-layout-btn:focus-visible::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Zone Header Line & Pill (Dark Mode Only) */
+  :global(html[data-theme="dark"]) .zone-shelf-line {
+    height: 1px;
+    background: linear-gradient(to right, rgba(247, 148, 29, 0.45) 0%, transparent 95%);
+    box-shadow: none;
+    opacity: 1;
+  }
+
+  :global(html[data-theme="dark"]) .zone-plaque,
+  :global(html[data-theme="dark"]) .zone-plaque.zone-blue,
+  :global(html[data-theme="dark"]) .zone-plaque.zone-orange {
+    background-color: rgba(247, 148, 29, 0.08);
+    border: 1px solid rgba(247, 148, 29, 0.28);
+    color: #F7941D;
+    box-shadow: none;
+  }
+
+  :global(html[data-theme="dark"]) .zone-plaque.is-highlighted {
+    border-color: rgba(247, 148, 29, 0.65);
+    box-shadow: none;
+  }
+
+  :global(html[data-theme="dark"]) .plaque-dot {
+    background-color: #F7941D;
+  }
+
+  :global(html[data-theme="dark"]) .zone-count-chip {
+    background-color: transparent;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.62);
   }
 </style>

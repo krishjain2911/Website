@@ -28,6 +28,7 @@ import Icon from '../Icon.astro';
       <div class="adapter-status-row">
         <span class="adapter-stat">Score <b id="ah-score">0</b></span>
         <span class="adapter-stat">Streak <b id="ah-streak">0</b></span>
+        <span class="adapter-stat">Level <b id="ah-level">1</b></span>
         <button type="button" class="adapter-power" id="ah-power" aria-pressed="false">RHSP adapter: off</button>
       </div>
       <canvas
@@ -50,39 +51,194 @@ import Icon from '../Icon.astro';
     const cv = document.getElementById('ah-canvas') as HTMLCanvasElement | null;
     const scoreEl = document.getElementById('ah-score');
     const streakEl = document.getElementById('ah-streak');
+    const levelEl = document.getElementById('ah-level');
     const powerBtn = document.getElementById('ah-power');
     const hintEl = document.getElementById('ah-hint');
-    if (!modal || !cv || !scoreEl || !streakEl || !powerBtn || !hintEl) return;
+    if (!modal || !cv || !scoreEl || !streakEl || !levelEl || !powerBtn || !hintEl) return;
 
     const elModal = modal;
     const elCv = cv;
     const ctx = elCv.getContext('2d')!;
-    const W = 480, H = 260, G = 600;
-    const START = { x: 56, y: 190 }, HALF = 10;
-    const RIM_L = { x: 340, y: 112 }, RIM_R = { x: 394, y: 112 }, BOARD_X = 402;
-    const TARGET = { x: (RIM_L.x + RIM_R.x) / 2, y: 102 };
+
+    // Logical canvas & rigid-body constants
+    const W = 480;
+    const H = 260;
+    const FLOOR_Y = H - 6;
+    const G = 900;
+    const AIR_DRAG = 0.15;
+    const ANG_DAMP = 0.6;
+    const FIXED_DT = 1 / 240;
+    const MAX_SUBSTEPS = 8;
+
+    const START_X = 56;
+    const START_Y = 190;
+    const SIDE = 20;
+    const HALF = SIDE / 2;
+    const MASS = 1;
+    const INERTIA = (MASS * SIDE * SIDE) / 6;
+    const INV_I = 1 / INERTIA;
+
+    const RIM_Y = 112;
+    const RIM_RADIUS = 3;
+    const BASE_BOARD_X = 402;
+    const BOARD_TOP = 50;
+    const BOARD_BOT = 130;
+    const RESTITUTION_RIM = 0.45;
+    const RESTITUTION_FLOOR = 0.3;
+    const FRICTION = 0.35;
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     elCv.width = W * dpr;
     elCv.height = H * dpr;
     ctx.scale(dpr, dpr);
 
-    let score = 0, streak = 0, power = false, flash = 0, respawnAt = 0;
-    let aim: { x: number; y: number } | null = null;
-    const peg = { x: START.x, y: START.y, vx: 0, vy: 0, a: 0, live: false, scored: false };
-    let raf = 0, last = 0;
+    // Pre-allocated scratch buffers (zero physics-loop allocations)
+    const cornerX = new Float64Array(4);
+    const cornerY = new Float64Array(4);
+    const localOffsetsX = new Float64Array([-HALF, HALF, HALF, -HALF]);
+    const localOffsetsY = new Float64Array([-HALF, -HALF, HALF, HALF]);
 
-    const isDark = () => {
-      const t = document.documentElement.getAttribute('data-theme');
-      return t === 'dark';
+    // Verlet net (6 points per side)
+    const NET_N = 6;
+    const NET_SEG = 7.2;
+    const netLX = new Float64Array(NET_N);
+    const netLY = new Float64Array(NET_N);
+    const netLOldX = new Float64Array(NET_N);
+    const netLOldY = new Float64Array(NET_N);
+    const netRX = new Float64Array(NET_N);
+    const netRY = new Float64Array(NET_N);
+    const netROldX = new Float64Array(NET_N);
+    const netROldY = new Float64Array(NET_N);
+
+    // Pre-allocated sparks & floating labels
+    const MAX_SPARKS = 8;
+    const sparkX = new Float64Array(MAX_SPARKS);
+    const sparkY = new Float64Array(MAX_SPARKS);
+    const sparkLife = new Float64Array(MAX_SPARKS); // 0..0.15s
+
+    let score = 0;
+    let manualScore = 0;
+    let streak = 0;
+    let misses = 0;
+    let level = 1;
+    let power = false;
+    let flash = 0;
+    let swishTimer = 0;
+    let swishX = 367;
+    let swishY = 92;
+    let shakeTimer = 0;
+    let respawnAt = 0;
+    let simClock = 0;
+    let throwWindBase = 0;
+    let rimHitCooldown = 0;
+    let aim: { x: number; y: number } | null = null;
+
+    const peg = {
+      x: START_X,
+      y: START_Y,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      omega: 0,
+      live: false,
+      scored: false,
+      touchedRim: false,
+      usedAdapter: false,
     };
+
+    // Cached current hoop coordinates (updated per frame / substep)
+    let curRimLX = 340;
+    let curRimRX = 394;
+    let curBoardX = BASE_BOARD_X;
+
+    let raf = 0;
+    let last = 0;
+    let accum = 0;
+
+    const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+    const isReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const css = (name: string, fallback: string) =>
       getComputedStyle(elModal).getPropertyValue(name).trim() || fallback;
+
+    function getHoopGeometry(tClock: number, lvl: number, out: { l: number; r: number; bx: number }) {
+      let offset = 0;
+      if (lvl === 3) {
+        offset = Math.sin(tClock * 0.9) * 18;
+      } else if (lvl === 4) {
+        offset = Math.sin(tClock * 0.9) * 28;
+      } else if (lvl >= 5) {
+        offset = Math.sin(tClock * 1.3) * 28;
+      }
+      const hoopWidth = lvl >= 4 ? SIDE * 2.6 : 54; // L4+ shrinks hoop to 2.6x peg width (52px)
+      const bx = BASE_BOARD_X + offset;
+      const r = bx - 8;
+      const l = r - hoopWidth;
+      out.l = l;
+      out.r = r;
+      out.bx = bx;
+    }
+
+    const hoopScratch = { l: 340, r: 394, bx: BASE_BOARD_X };
+
+    function getWindAt(tClock: number, lvl: number, baseWind: number): number {
+      if (lvl < 2) return 0;
+      if (lvl >= 5) {
+        return baseWind + Math.sin(tClock * 1.4) * 55;
+      }
+      return baseWind;
+    }
+
+    function rollNewWind(lvl: number) {
+      if (lvl < 2) {
+        throwWindBase = 0;
+        return;
+      }
+      const sign = Math.random() < 0.5 ? -1 : 1;
+      const mag = 60 + Math.random() * 80; // 60..140 px/s^2
+      throwWindBase = sign * mag;
+    }
+
+    function resetNet() {
+      getHoopGeometry(simClock, level, hoopScratch);
+      for (let i = 0; i < NET_N; i++) {
+        const taper = i * 2.2;
+        const lx = hoopScratch.l + taper;
+        const rx = hoopScratch.r - taper;
+        const y = RIM_Y + i * NET_SEG;
+        netLX[i] = lx;
+        netLOldX[i] = lx;
+        netLY[i] = y;
+        netLOldY[i] = y;
+        netRX[i] = rx;
+        netROldX[i] = rx;
+        netROldY[i] = y;
+        netRY[i] = y;
+      }
+    }
+
+    function syncHud() {
+      scoreEl!.textContent = String(score);
+      streakEl!.textContent = String(streak);
+      levelEl!.textContent = String(level);
+    }
+
+    function updateHint(custom?: string) {
+      if (custom) {
+        hintEl!.textContent = custom;
+        return;
+      }
+      if (power) {
+        hintEl!.textContent = 'Adapter on: wind, motion, angles all handled.';
+      } else {
+        hintEl!.textContent = 'Drag back from the peg, then let go.';
+      }
+    }
 
     function setPower(on: boolean) {
       power = on;
       powerBtn!.setAttribute('aria-pressed', String(on));
       powerBtn!.textContent = `RHSP adapter: ${on ? 'on' : 'off'}`;
-      hintEl!.textContent = on ? 'Adapter on: click anywhere to throw.' : 'Drag back from the peg, then let go.';
+      updateHint();
       try {
         (window as any).rhspTrack?.('peg_interaction', { action: 'adapter_power_toggle', state: on ? 'on' : 'off' });
       } catch {}
@@ -90,27 +246,230 @@ import Icon from '../Icon.astro';
     powerBtn.addEventListener('click', () => setPower(!power));
 
     function resetGame() {
-      score = 0; streak = 0; flash = 0; respawnAt = 0; aim = null;
-      scoreEl!.textContent = '0'; streakEl!.textContent = '0';
-      Object.assign(peg, { x: START.x, y: START.y, vx: 0, vy: 0, a: 0, live: false, scored: false });
+      score = 0;
+      manualScore = 0;
+      streak = 0;
+      misses = 0;
+      level = 1;
+      flash = 0;
+      swishTimer = 0;
+      shakeTimer = 0;
+      respawnAt = 0;
+      accum = 0;
+      simClock = 0;
+      aim = null;
+      for (let i = 0; i < MAX_SPARKS; i++) sparkLife[i] = 0;
+      Object.assign(peg, {
+        x: START_X,
+        y: START_Y,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        omega: 0,
+        live: false,
+        scored: false,
+        touchedRim: false,
+        usedAdapter: false,
+      });
+      rollNewWind(1);
+      resetNet();
+      syncHud();
       setPower(false);
     }
 
-    // zoom-safe pointer position (the page runs under html { zoom }), so use the rect, not offsetWidth
+    // zoom-safe pointer position
     function pos(e: PointerEvent) {
       const r = elCv.getBoundingClientRect();
       return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
     }
-    // velocity that lands the peg through the hoop centre in a fixed flight time
-    function autoVel() {
-      const T = 1.05;
-      return { vx: (TARGET.x - START.x) / T, vy: (TARGET.y - START.y - 0.5 * G * T * T) / T };
-    }
+
     function dragVel() {
-      let vx = (START.x - aim!.x) * 5.5, vy = (START.y - aim!.y) * 5.5;
-      const m = Math.hypot(vx, vy), max = 620;
-      if (m > max) { vx *= max / m; vy *= max / m; }
-      return { vx, vy };
+      let vx = (START_X - aim!.x) * 5.8;
+      let vy = (START_Y - aim!.y) * 5.8;
+      const m = Math.hypot(vx, vy);
+      const max = 720;
+      if (m > max) {
+        vx *= max / m;
+        vy *= max / m;
+      }
+      const omega = (START_Y - aim!.y) * 5.8 * 0.004;
+      return { vx, vy, omega };
+    }
+
+    function computeCorners(px: number, py: number, ang: number) {
+      const c = Math.cos(ang);
+      const s = Math.sin(ang);
+      for (let i = 0; i < 4; i++) {
+        cornerX[i] = px + localOffsetsX[i] * c - localOffsetsY[i] * s;
+        cornerY[i] = py + localOffsetsX[i] * s + localOffsetsY[i] * c;
+      }
+    }
+
+    // Predictive simulation solver for RHSP Adapter ON (guaranteed score under wind + moving hoop)
+    const simResult = { scored: false, touchedRim: false, crossX: 0, targetCenterX: 0, crossTime: 0 };
+
+    function simulateShot(vx0: number, vy0: number, startClock: number, lvl: number, windBase: number) {
+      let sx = START_X;
+      let sy = START_Y;
+      let svx = vx0;
+      let svy = vy0;
+      let sAng = 0;
+      let sOmega = 0;
+      let sClock = startClock;
+      let scored = false;
+      let touched = false;
+      let crossX = 0;
+      let targetCenterX = 0;
+      let crossTime = 0;
+
+      const hoop = { l: 340, r: 394, bx: BASE_BOARD_X };
+      const maxSteps = Math.round(1.75 / FIXED_DT);
+
+      for (let stepIdx = 0; stepIdx < maxSteps; stepIdx++) {
+        const prevY = sy;
+        sClock += FIXED_DT;
+        const wAcc = getWindAt(sClock, lvl, windBase);
+        svy += G * FIXED_DT;
+        svx += wAcc * FIXED_DT;
+        svx *= 1 - AIR_DRAG * FIXED_DT;
+        svy *= 1 - AIR_DRAG * FIXED_DT;
+        sOmega *= 1 - ANG_DAMP * FIXED_DT;
+        sx += svx * FIXED_DT;
+        sy += svy * FIXED_DT;
+        sAng += sOmega * FIXED_DT;
+
+        getHoopGeometry(sClock, lvl, hoop);
+
+        // Quick OBB-rim check (to avoid rim grazes cleanly)
+        const c = Math.cos(sAng);
+        const s = Math.sin(sAng);
+        for (let rimIdx = 0; rimIdx < 2; rimIdx++) {
+          const rx = rimIdx === 0 ? hoop.l : hoop.r;
+          const dx = rx - sx;
+          const dy = RIM_Y - sy;
+          const lx = dx * c + dy * s;
+          const ly = -dx * s + dy * c;
+          const clx = Math.max(-HALF, Math.min(HALF, lx));
+          const cly = Math.max(-HALF, Math.min(HALF, ly));
+          const ddx = lx - clx;
+          const ddy = ly - cly;
+          if (ddx * ddx + ddy * ddy < RIM_RADIUS * RIM_RADIUS + 1.5) {
+            touched = true;
+          }
+        }
+
+        // Did centre cross RIM_Y going down?
+        if (prevY < RIM_Y && sy >= RIM_Y && svy > 0) {
+          crossX = sx;
+          targetCenterX = (hoop.l + hoop.r) * 0.5;
+          crossTime = sClock - startClock;
+
+          let minX = Infinity;
+          let maxX = -Infinity;
+          for (let i = 0; i < 4; i++) {
+            const cx = sx + localOffsetsX[i] * c - localOffsetsY[i] * s;
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+          }
+          if (minX > hoop.l + 3 && maxX < hoop.r - 3) {
+            scored = true;
+          }
+          break;
+        }
+
+        if (sy > FLOOR_Y || sx > hoop.bx + 20) {
+          if (!crossX) {
+            crossX = sx;
+            targetCenterX = (hoop.l + hoop.r) * 0.5;
+          }
+          break;
+        }
+      }
+
+      simResult.scored = scored;
+      simResult.touchedRim = touched;
+      simResult.crossX = crossX;
+      simResult.targetCenterX = targetCenterX;
+      simResult.crossTime = crossTime;
+    }
+
+    function solveAdapterShot(): { vx: number; vy: number } {
+      const hoop = { l: 340, r: 394, bx: BASE_BOARD_X };
+      let bestVx = 310;
+      let bestVy = -390;
+      let bestScore = Infinity;
+      let bestT = 1.0;
+
+      // Pass 1: 12 flight-time samples across 0.6s..1.4s
+      const samples = 12;
+      for (let i = 0; i < samples; i++) {
+        const T = 0.6 + (0.8 * i) / (samples - 1);
+        getHoopGeometry(simClock + T, level, hoop);
+        const tx = (hoop.l + hoop.r) * 0.5;
+        const avgWind = getWindAt(simClock + T * 0.5, level, throwWindBase);
+
+        const dragFactor = (1 - Math.exp(-AIR_DRAG * T)) / AIR_DRAG;
+        const vTerminal = G / AIR_DRAG;
+        let vx = (tx - START_X - 0.5 * avgWind * T * T) / dragFactor;
+        let vy = (RIM_Y - START_Y - vTerminal * T) / dragFactor + vTerminal;
+
+        // 3 shooting correction iterations against exact forward physics
+        for (let iter = 0; iter < 3; iter++) {
+          simulateShot(vx, vy, simClock, level, throwWindBase);
+          const errX = simResult.crossX - simResult.targetCenterX;
+          if (simResult.scored && !simResult.touchedRim && Math.abs(errX) < 1.2) {
+            break;
+          }
+          vx -= errX / Math.max(0.4, T);
+          if (simResult.crossTime > 0) {
+            vy -= ((T - simResult.crossTime) * G) * 0.25;
+          }
+        }
+
+        simulateShot(vx, vy, simClock, level, throwWindBase);
+        const centerErr = Math.abs(simResult.crossX - simResult.targetCenterX);
+        const penalty =
+          centerErr +
+          (simResult.scored ? 0 : 500) +
+          (simResult.touchedRim ? 250 : 0) +
+          Math.abs(T - 0.98) * 2;
+        if (penalty < bestScore) {
+          bestScore = penalty;
+          bestVx = vx;
+          bestVy = vy;
+          bestT = T;
+        }
+      }
+
+      // Pass 2: fine refine around bestT
+      for (let j = -2; j <= 2; j++) {
+        const T = Math.max(0.55, Math.min(1.45, bestT + j * 0.025));
+        getHoopGeometry(simClock + T, level, hoop);
+        const tx = (hoop.l + hoop.r) * 0.5;
+        const avgWind = getWindAt(simClock + T * 0.5, level, throwWindBase);
+        const dragFactor = (1 - Math.exp(-AIR_DRAG * T)) / AIR_DRAG;
+        const vTerminal = G / AIR_DRAG;
+        let vx = (tx - START_X - 0.5 * avgWind * T * T) / dragFactor;
+        let vy = (RIM_Y - START_Y - vTerminal * T) / dragFactor + vTerminal;
+
+        for (let iter = 0; iter < 4; iter++) {
+          simulateShot(vx, vy, simClock, level, throwWindBase);
+          const errX = simResult.crossX - simResult.targetCenterX;
+          if (simResult.scored && !simResult.touchedRim && Math.abs(errX) < 0.6) break;
+          vx -= errX / Math.max(0.4, T);
+        }
+
+        simulateShot(vx, vy, simClock, level, throwWindBase);
+        const centerErr = Math.abs(simResult.crossX - simResult.targetCenterX);
+        const penalty = centerErr + (simResult.scored ? 0 : 500) + (simResult.touchedRim ? 250 : 0);
+        if (penalty < bestScore) {
+          bestScore = penalty;
+          bestVx = vx;
+          bestVy = vy;
+        }
+      }
+
+      return { vx: bestVx, vy: bestVy };
     }
 
     elCv.addEventListener('pointerdown', (e) => {
@@ -118,96 +477,641 @@ import Icon from '../Icon.astro';
       elCv.setPointerCapture(e.pointerId);
       aim = pos(e);
     });
-    elCv.addEventListener('pointermove', (e) => { if (aim) aim = pos(e); });
+    elCv.addEventListener('pointermove', (e) => {
+      if (aim) aim = pos(e);
+    });
     elCv.addEventListener('pointerup', () => {
       if (!aim) return;
-      const dragged = Math.hypot(START.x - aim.x, START.y - aim.y) > 12;
+      const dragged = Math.hypot(START_X - aim.x, START_Y - aim.y) > 12;
       if (dragged || power) {
-        const v = power ? autoVel() : dragVel();
-        peg.vx = v.vx; peg.vy = v.vy; peg.live = true; peg.scored = false;
+        if (power) {
+          const solved = solveAdapterShot();
+          peg.vx = solved.vx;
+          peg.vy = solved.vy;
+          peg.omega = 0;
+          peg.usedAdapter = true;
+        } else {
+          const v = dragVel();
+          peg.vx = v.vx;
+          peg.vy = v.vy;
+          peg.omega = v.omega;
+          peg.usedAdapter = false;
+        }
+        peg.angle = 0;
+        peg.live = true;
+        peg.scored = false;
+        peg.touchedRim = false;
+        updateHint();
       }
       aim = null;
     });
-    elCv.addEventListener('pointercancel', () => { aim = null; });
+    elCv.addEventListener('pointercancel', () => {
+      aim = null;
+    });
+
+    function spawnSpark(x: number, y: number) {
+      for (let i = 0; i < MAX_SPARKS; i++) {
+        if (sparkLife[i] <= 0) {
+          sparkX[i] = x;
+          sparkY[i] = y;
+          sparkLife[i] = 0.15;
+          return;
+        }
+      }
+      sparkX[0] = x;
+      sparkY[0] = y;
+      sparkLife[0] = 0.15;
+    }
+
+    function resolveImpulse(
+      contactX: number,
+      contactY: number,
+      nx: number,
+      ny: number,
+      penetration: number,
+      restitution: number,
+      isRim: boolean,
+    ) {
+      // 80% positional correction to avoid sinking
+      if (penetration > 0) {
+        peg.x += nx * penetration * 0.8;
+        peg.y += ny * penetration * 0.8;
+      }
+
+      const rx = contactX - peg.x;
+      const ry = contactY - peg.y;
+      const vpX = peg.vx - peg.omega * ry;
+      const vpY = peg.vy + peg.omega * rx;
+      const vn = vpX * nx + vpY * ny;
+
+      if (vn >= 0) return;
+
+      if (isRim) {
+        peg.touchedRim = true;
+        if (vn < -45 && rimHitCooldown <= 0) {
+          spawnSpark(contactX, contactY);
+          if (!isReducedMotion()) {
+            shakeTimer = 0.12;
+          }
+          rimHitCooldown = 0.08;
+        }
+      }
+
+      const rCrossN = rx * ny - ry * nx;
+      const denomN = 1 + rCrossN * rCrossN * INV_I;
+      const jn = (-(1 + restitution) * vn) / denomN;
+
+      peg.vx += jn * nx;
+      peg.vy += jn * ny;
+      peg.omega += rCrossN * jn * INV_I;
+
+      // Coulomb friction
+      const postVpX = peg.vx - peg.omega * ry;
+      const postVpY = peg.vy + peg.omega * rx;
+      const tx = -ny;
+      const ty = nx;
+      const vt = postVpX * tx + postVpY * ty;
+      const rCrossT = rx * ty - ry * tx;
+      const denomT = 1 + rCrossT * rCrossT * INV_I;
+      const jtRaw = -vt / denomT;
+      const maxJt = FRICTION * jn;
+      const jt = Math.max(-maxJt, Math.min(maxJt, jtRaw));
+
+      peg.vx += jt * tx;
+      peg.vy += jt * ty;
+      peg.omega += rCrossT * jt * INV_I;
+    }
 
     function endThrow() {
-      if (!peg.scored) { streak = 0; streakEl!.textContent = '0'; }
+      if (!peg.scored) {
+        streak = 0;
+        misses += 1;
+        if (misses >= 3) {
+          misses = 0;
+          manualScore = 0;
+          level = 1;
+        }
+        syncHud();
+      } else {
+        misses = 0;
+      }
       peg.live = false;
       respawnAt = performance.now() + 500;
     }
 
-    function step(dt: number) {
+    function updateNet(dt: number) {
+      netLX[0] = curRimLX;
+      netLY[0] = RIM_Y;
+      netLOldX[0] = curRimLX;
+      netLOldY[0] = RIM_Y;
+      netRX[0] = curRimRX;
+      netRY[0] = RIM_Y;
+      netROldX[0] = curRimRX;
+      netROldY[0] = RIM_Y;
+
+      const damp = 0.94;
+      const gStep = G * dt * dt * 0.45;
+      const pushPeg =
+        peg.live &&
+        peg.x > curRimLX - 10 &&
+        peg.x < curRimRX + 10 &&
+        peg.y > RIM_Y - 8 &&
+        peg.y < RIM_Y + 46;
+
+      for (let i = 1; i < NET_N; i++) {
+        const vxL = (netLX[i] - netLOldX[i]) * damp;
+        const vyL = (netLY[i] - netLOldY[i]) * damp;
+        netLOldX[i] = netLX[i];
+        netLOldY[i] = netLY[i];
+        netLX[i] += vxL;
+        netLY[i] += vyL + gStep;
+
+        const vxR = (netRX[i] - netROldX[i]) * damp;
+        const vyR = (netRY[i] - netROldY[i]) * damp;
+        netROldX[i] = netRX[i];
+        netROldY[i] = netRY[i];
+        netRX[i] += vxR;
+        netRY[i] += vyR + gStep;
+
+        if (pushPeg) {
+          const dlx = netLX[i] - peg.x;
+          const dly = netLY[i] - peg.y;
+          if (dlx * dlx + dly * dly < 260) {
+            netLX[i] += peg.vx * dt * 0.35 - 0.6;
+            netLY[i] += peg.vy * dt * 0.25;
+          }
+          const drx = netRX[i] - peg.x;
+          const dry = netRY[i] - peg.y;
+          if (drx * drx + dry * dry < 260) {
+            netRX[i] += peg.vx * dt * 0.35 + 0.6;
+            netRY[i] += peg.vy * dt * 0.25;
+          }
+        }
+      }
+
+      // Distance constraints (3 relaxation passes)
+      const widthBase = curRimRX - curRimLX;
+      for (let iter = 0; iter < 3; iter++) {
+        for (let i = 0; i < NET_N - 1; i++) {
+          // Left vertical segment
+          const dxL = netLX[i + 1] - netLX[i];
+          const dyL = netLY[i + 1] - netLY[i];
+          const distL = Math.hypot(dxL, dyL) || 1;
+          const diffL = (NET_SEG - distL) / distL;
+          if (i === 0) {
+            netLX[i + 1] += dxL * diffL;
+            netLY[i + 1] += dyL * diffL;
+          } else {
+            netLX[i] -= dxL * diffL * 0.5;
+            netLY[i] -= dyL * diffL * 0.5;
+            netLX[i + 1] += dxL * diffL * 0.5;
+            netLY[i + 1] += dyL * diffL * 0.5;
+          }
+
+          // Right vertical segment
+          const dxR = netRX[i + 1] - netRX[i];
+          const dyR = netRY[i + 1] - netRY[i];
+          const distR = Math.hypot(dxR, dyR) || 1;
+          const diffR = (NET_SEG - distR) / distR;
+          if (i === 0) {
+            netRX[i + 1] += dxR * diffR;
+            netRY[i + 1] += dyR * diffR;
+          } else {
+            netRX[i] -= dxR * diffR * 0.5;
+            netRY[i] -= dyR * diffR * 0.5;
+            netRX[i + 1] += dxR * diffR * 0.5;
+            netRY[i + 1] += dyR * diffR * 0.5;
+          }
+
+          // Tapered horizontal cross-rung
+          const row = i + 1;
+          const targetGap = Math.max(22, widthBase - row * 4.4);
+          const cx = netRX[row] - netLX[row];
+          const cy = netRY[row] - netLY[row];
+          const cDist = Math.hypot(cx, cy) || 1;
+          const cDiff = ((targetGap - cDist) / cDist) * 0.35;
+          netLX[row] -= cx * cDiff;
+          netLY[row] -= cy * cDiff;
+          netRX[row] += cx * cDiff;
+          netRY[row] += cy * cDiff;
+        }
+      }
+    }
+
+    function physicsSubstep(dt: number) {
+      simClock += dt;
+      getHoopGeometry(simClock, level, hoopScratch);
+      curRimLX = hoopScratch.l;
+      curRimRX = hoopScratch.r;
+      curBoardX = hoopScratch.bx;
+
+      if (rimHitCooldown > 0) rimHitCooldown = Math.max(0, rimHitCooldown - dt);
+
       if (!peg.live) {
         if (respawnAt && performance.now() > respawnAt) {
-          Object.assign(peg, { x: START.x, y: START.y, vx: 0, vy: 0, a: 0 });
+          Object.assign(peg, {
+            x: START_X,
+            y: START_Y,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            omega: 0,
+            touchedRim: false,
+            usedAdapter: false,
+          });
           respawnAt = 0;
+          rollNewWind(level);
+          updateHint();
         }
         return;
       }
-      const py = peg.y;
-      peg.vy += G * dt; peg.x += peg.vx * dt; peg.y += peg.vy * dt; peg.a += peg.vx * dt * 0.03;
-      if (peg.x + HALF > BOARD_X && peg.y > 50 && peg.y < 130) { peg.x = BOARD_X - HALF; peg.vx *= -0.45; }
-      for (const r of [RIM_L, RIM_R]) {
-        const dx = peg.x - r.x, dy = peg.y - r.y, d = Math.hypot(dx, dy);
-        if (d < HALF + 3 && d > 0) {
-          const nx = dx / d, ny = dy / d, dot = peg.vx * nx + peg.vy * ny;
-          peg.vx = (peg.vx - 1.6 * dot * nx) * 0.7; peg.vy = (peg.vy - 1.6 * dot * ny) * 0.7;
-          peg.x = r.x + nx * (HALF + 3); peg.y = r.y + ny * (HALF + 3);
+
+      const prevY = peg.y;
+      const wAcc = getWindAt(simClock, level, throwWindBase);
+
+      // Forces + drag
+      peg.vy += G * dt;
+      peg.vx += wAcc * dt;
+      peg.vx *= 1 - AIR_DRAG * dt;
+      peg.vy *= 1 - AIR_DRAG * dt;
+      peg.omega *= 1 - ANG_DAMP * dt;
+
+      peg.x += peg.vx * dt;
+      peg.y += peg.vy * dt;
+      peg.angle += peg.omega * dt;
+
+      // 1. OBB vs 2 rim circles (radius 3)
+      const cos = Math.cos(peg.angle);
+      const sin = Math.sin(peg.angle);
+      for (let rIdx = 0; rIdx < 2; rIdx++) {
+        const cx = rIdx === 0 ? curRimLX : curRimRX;
+        const cy = RIM_Y;
+        const dx = cx - peg.x;
+        const dy = cy - peg.y;
+        const lx = dx * cos + dy * sin;
+        const ly = -dx * sin + dy * cos;
+        const clx = Math.max(-HALF, Math.min(HALF, lx));
+        const cly = Math.max(-HALF, Math.min(HALF, ly));
+
+        const cpx = peg.x + clx * cos - cly * sin;
+        const cpy = peg.y + clx * sin + cly * cos;
+
+        const vx = cpx - cx;
+        const vy = cpy - cy;
+        const distSq = vx * vx + vy * vy;
+
+        if (distSq < RIM_RADIUS * RIM_RADIUS) {
+          let nx = 0;
+          let ny = -1;
+          let pen = RIM_RADIUS;
+          if (distSq > 1e-8) {
+            const d = Math.sqrt(distSq);
+            nx = vx / d;
+            ny = vy / d;
+            pen = RIM_RADIUS - d;
+          } else {
+            const ex = HALF - Math.abs(lx);
+            const ey = HALF - Math.abs(ly);
+            if (ex < ey) {
+              const sgn = lx >= 0 ? -1 : 1;
+              nx = sgn * cos;
+              ny = sgn * sin;
+              pen = RIM_RADIUS + ex;
+            } else {
+              const sgn = ly >= 0 ? -1 : 1;
+              nx = -sgn * sin;
+              ny = sgn * cos;
+              pen = RIM_RADIUS + ey;
+            }
+          }
+          resolveImpulse(cpx, cpy, nx, ny, pen, RESTITUTION_RIM, true);
         }
       }
-      if (!peg.scored && py < RIM_L.y && peg.y >= RIM_L.y && peg.vy > 0 && peg.x > RIM_L.x && peg.x < RIM_R.x) {
-        peg.scored = true; score++; streak++; flash = 1;
-        scoreEl!.textContent = String(score); streakEl!.textContent = String(streak);
-        try {
-          (window as any).rhspTrack?.('peg_interaction', { action: 'adapter_score', streak: String(streak) });
-          if (streak >= 3) {
-            (window as any).rhspTrack?.('peg_easter_egg', { egg: 'adapter_streak_3' });
+
+      // 2. Backboard vertical segment (BOARD_TOP..BOARD_BOT at curBoardX) vs peg corners
+      computeCorners(peg.x, peg.y, peg.angle);
+      for (let i = 0; i < 4; i++) {
+        const kx = cornerX[i];
+        const ky = cornerY[i];
+        if (ky >= BOARD_TOP && ky <= BOARD_BOT) {
+          if (kx > curBoardX && kx < curBoardX + 8 && peg.x <= curBoardX + 2) {
+            resolveImpulse(curBoardX, ky, -1, 0, kx - curBoardX, RESTITUTION_RIM, false);
+            computeCorners(peg.x, peg.y, peg.angle);
+          } else if (kx < curBoardX + 8 && kx > curBoardX && peg.x > curBoardX + 6) {
+            resolveImpulse(curBoardX + 8, ky, 1, 0, curBoardX + 8 - kx, RESTITUTION_RIM, false);
+            computeCorners(peg.x, peg.y, peg.angle);
           }
-        } catch {}
+        }
       }
-      if (peg.y > H - 10) { peg.y = H - 10; peg.vy *= -0.4; peg.vx *= 0.8; if (Math.abs(peg.vy) < 40) endThrow(); }
-      if (peg.x < -30 || peg.x > W + 30) endThrow();
+
+      // 3. Strict scoring check: centre crosses RIM_Y downward AND all 4 corners inside RIM_L+3..RIM_R-3
+      if (!peg.scored && prevY < RIM_Y && peg.y >= RIM_Y && peg.vy > 0) {
+        let minCornerX = Infinity;
+        let maxCornerX = -Infinity;
+        for (let i = 0; i < 4; i++) {
+          if (cornerX[i] < minCornerX) minCornerX = cornerX[i];
+          if (cornerX[i] > maxCornerX) maxCornerX = cornerX[i];
+        }
+        if (minCornerX > curRimLX + 3 && maxCornerX < curRimRX - 3) {
+          peg.scored = true;
+          const isSwish = !peg.touchedRim;
+          const pts = isSwish ? 2 : 1;
+          score += pts;
+          streak += 1;
+          misses = 0;
+          flash = 1;
+
+          if (!peg.usedAdapter) {
+            manualScore += pts;
+            level = Math.min(5, 1 + Math.floor(manualScore / 3));
+          } else {
+            updateHint(isSwish ? 'Adapter assist · Swish!' : 'Adapter assist');
+          }
+
+          if (isSwish) {
+            swishTimer = 0.9;
+            swishX = (curRimLX + curRimRX) * 0.5;
+            swishY = RIM_Y - 14;
+          }
+
+          syncHud();
+          try {
+            (window as any).rhspTrack?.('peg_interaction', {
+              action: 'adapter_score',
+              streak: String(streak),
+              level: String(level),
+              swish: isSwish ? '1' : '0',
+            });
+            if (streak >= 3) {
+              (window as any).rhspTrack?.('peg_easter_egg', { egg: 'adapter_streak_3' });
+            }
+          } catch {}
+        }
+      }
+
+      // 4. Floor at y = FLOOR_Y
+      let maxDeepY = -Infinity;
+      let deepestIdx = -1;
+      for (let i = 0; i < 4; i++) {
+        if (cornerY[i] > FLOOR_Y && cornerY[i] > maxDeepY) {
+          maxDeepY = cornerY[i];
+          deepestIdx = i;
+        }
+      }
+      if (deepestIdx >= 0) {
+        resolveImpulse(
+          cornerX[deepestIdx],
+          FLOOR_Y,
+          0,
+          -1,
+          maxDeepY - FLOOR_Y,
+          RESTITUTION_FLOOR,
+          false,
+        );
+        if (
+          Math.abs(peg.vy) < 35 &&
+          Math.abs(peg.vx) < 28 &&
+          Math.abs(peg.omega) < 1.0 &&
+          peg.y >= FLOOR_Y - HALF - 3
+        ) {
+          endThrow();
+        }
+      }
+
+      if (peg.x < -30 || peg.x > W + 30) {
+        endThrow();
+      }
+    }
+
+    function stepFrame(dt: number) {
+      if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+      if (swishTimer > 0) swishTimer = Math.max(0, swishTimer - dt);
+      for (let i = 0; i < MAX_SPARKS; i++) {
+        if (sparkLife[i] > 0) sparkLife[i] = Math.max(0, sparkLife[i] - dt);
+      }
+
+      accum += dt;
+      let substeps = 0;
+      while (accum >= FIXED_DT && substeps < MAX_SUBSTEPS) {
+        physicsSubstep(FIXED_DT);
+        accum -= FIXED_DT;
+        substeps += 1;
+      }
+      if (substeps >= MAX_SUBSTEPS) {
+        accum = 0;
+      }
+
+      updateNet(dt);
     }
 
     function draw() {
       const accent = css('--pb-accent', '#F7941D');
+      const accentLo = css('--pb-accent-lo', '#B86200');
       const ink = css('--pb-text-2', '#888');
+      const textMain = css('--pb-text', '#16161A');
       const blue = isDark() ? '#5B8FE0' : '#1E4B8F';
+
       ctx.clearRect(0, 0, W, H);
-      ctx.globalAlpha = 0.3; ctx.strokeStyle = ink; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(0, H - 0.5); ctx.lineTo(W, H - 0.5); ctx.stroke(); ctx.globalAlpha = 1;
-      ctx.fillStyle = blue; ctx.globalAlpha = 0.22; ctx.fillRect(BOARD_X, 46, 8, 90); ctx.globalAlpha = 1;
-      ctx.strokeStyle = blue; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(RIM_L.x, RIM_L.y); ctx.lineTo(RIM_R.x, RIM_R.y); ctx.stroke();
-      ctx.lineWidth = 1.2; ctx.globalAlpha = 0.5; ctx.beginPath();
-      ctx.moveTo(RIM_L.x, RIM_L.y); ctx.lineTo(RIM_L.x + 11, RIM_L.y + 32); ctx.lineTo(RIM_R.x - 11, RIM_R.y + 32); ctx.lineTo(RIM_R.x, RIM_R.y); ctx.stroke(); ctx.globalAlpha = 1;
-      ctx.fillStyle = accent;
-      for (const r of [RIM_L, RIM_R]) { ctx.beginPath(); ctx.arc(r.x, r.y, 3.5, 0, 6.3); ctx.fill(); }
-      if (flash > 0) {
-        ctx.globalAlpha = flash * 0.35; ctx.beginPath(); ctx.arc(TARGET.x, TARGET.y + 8, 44, 0, 6.3); ctx.fill();
-        ctx.globalAlpha = 1; flash -= 0.03;
+      ctx.save();
+
+      // Clank screen shake (2px for 120ms, disabled on reduced motion)
+      if (shakeTimer > 0 && !isReducedMotion()) {
+        const sx = (Math.random() - 0.5) * 4;
+        const sy = (Math.random() - 0.5) * 4;
+        ctx.translate(sx, sy);
       }
-      if (!peg.live && (aim || power)) {
-        const v = power ? autoVel() : dragVel();
+
+      // Floor line
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, FLOOR_Y + 0.5);
+      ctx.lineTo(W, FLOOR_Y + 0.5);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Wind indicator at top (Level 2+)
+      if (level >= 2) {
+        const windNow = getWindAt(simClock, level, throwWindBase);
+        const dir = windNow >= 0 ? '→' : '←';
+        const windLevel = Math.max(1, Math.min(4, Math.round(Math.abs(windNow) / 38)));
+        ctx.save();
+        ctx.font = '700 11px Raleway, system-ui, sans-serif';
+        ctx.fillStyle = ink;
+        ctx.textAlign = 'center';
+        ctx.fillText(`Wind ${dir}${windLevel}`, W * 0.5, 22);
+        // Wind arrow bar
+        const arrowLen = Math.min(44, Math.max(14, Math.abs(windNow) * 0.25));
+        const ax0 = W * 0.5 - (windNow >= 0 ? arrowLen * 0.5 : -arrowLen * 0.5);
+        const ax1 = W * 0.5 + (windNow >= 0 ? arrowLen * 0.5 : -arrowLen * 0.5);
+        ctx.strokeStyle = blue;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(ax0, 30);
+        ctx.lineTo(ax1, 30);
+        const head = windNow >= 0 ? -4 : 4;
+        ctx.lineTo(ax1 + head, 27);
+        ctx.moveTo(ax1, 30);
+        ctx.lineTo(ax1 + head, 33);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Backboard
+      ctx.fillStyle = blue;
+      ctx.globalAlpha = 0.22;
+      ctx.fillRect(curBoardX, 46, 8, 90);
+      ctx.globalAlpha = 1;
+
+      // Rim bar
+      ctx.strokeStyle = blue;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(curRimLX, RIM_Y);
+      ctx.lineTo(curRimRX, RIM_Y);
+      ctx.stroke();
+
+      // Verlet net
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.2;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      // Left & right side cords
+      ctx.moveTo(netLX[0], netLY[0]);
+      for (let i = 1; i < NET_N; i++) ctx.lineTo(netLX[i], netLY[i]);
+      ctx.moveTo(netRX[0], netRY[0]);
+      for (let i = 1; i < NET_N; i++) ctx.lineTo(netRX[i], netRY[i]);
+      // Cross-mesh diagonals
+      for (let i = 0; i < NET_N - 1; i++) {
+        ctx.moveTo(netLX[i], netLY[i]);
+        ctx.lineTo(netRX[i + 1], netRY[i + 1]);
+        ctx.moveTo(netRX[i], netRY[i]);
+        ctx.lineTo(netLX[i + 1], netLY[i + 1]);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Rim endpoint dots
+      ctx.fillStyle = accent;
+      for (const rx of [curRimLX, curRimRX]) {
+        ctx.beginPath();
+        ctx.arc(rx, RIM_Y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Score flash
+      if (flash > 0) {
+        const hoopCx = (curRimLX + curRimRX) * 0.5;
+        ctx.globalAlpha = flash * 0.35;
         ctx.fillStyle = accent;
-        for (let i = 1; i <= 14; i++) {
-          const t = i * 0.07;
-          ctx.globalAlpha = 1 - i / 16;
-          ctx.beginPath(); ctx.arc(START.x + v.vx * t, START.y + v.vy * t + 0.5 * G * t * t, 2.2, 0, 6.3); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(hoopCx, RIM_Y + 4, 42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        flash = Math.max(0, flash - 0.03);
+      }
+
+      // Trajectory preview (only first 30% of path, no wind)
+      if (!peg.live && (aim || power)) {
+        const previewV = power ? solveAdapterShot() : dragVel();
+        let px = START_X;
+        let py = START_Y;
+        let pvx = previewV.vx;
+        let pvy = previewV.vy;
+        const dotCount = 6;
+        const stepT = 0.055; // ~0.33s total = ~30% of 1.1s flight
+        ctx.fillStyle = accent;
+        for (let i = 1; i <= dotCount; i++) {
+          const sub = Math.round(stepT / FIXED_DT);
+          for (let s = 0; s < sub; s++) {
+            pvy += G * FIXED_DT;
+            pvx *= 1 - AIR_DRAG * FIXED_DT;
+            pvy *= 1 - AIR_DRAG * FIXED_DT;
+            px += pvx * FIXED_DT;
+            py += pvy * FIXED_DT;
+          }
+          ctx.globalAlpha = Math.max(0.1, 0.9 - i / (dotCount + 1));
+          ctx.beginPath();
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.globalAlpha = 1;
       }
-      ctx.save(); ctx.translate(peg.x, peg.y); ctx.rotate(peg.a);
-      ctx.fillStyle = accent; ctx.strokeStyle = css('--pb-accent-lo', '#B86200'); ctx.lineWidth = 1.5;
-      if (power) { ctx.shadowColor = accent; ctx.shadowBlur = 14; }
-      ctx.beginPath(); ctx.roundRect(-HALF, -HALF, HALF * 2, HALF * 2, 3); ctx.fill(); ctx.stroke();
-      ctx.shadowBlur = 0; ctx.fillStyle = css('--pb-on-accent', '#14110F'); ctx.globalAlpha = 0.3;
+
+      // Rim collision sparks (4 short lines, 150ms)
+      for (let i = 0; i < MAX_SPARKS; i++) {
+        const life = sparkLife[i];
+        if (life > 0) {
+          const prog = 1 - life / 0.15;
+          ctx.save();
+          ctx.strokeStyle = '#FFAE4A';
+          ctx.lineWidth = 1.6;
+          ctx.globalAlpha = Math.max(0, 1 - prog);
+          for (let k = 0; k < 4; k++) {
+            const a = (Math.PI * 0.5) * k + 0.4;
+            const r0 = 3 + prog * 7;
+            const r1 = r0 + 6;
+            ctx.beginPath();
+            ctx.moveTo(sparkX[i] + Math.cos(a) * r0, sparkY[i] + Math.sin(a) * r0);
+            ctx.lineTo(sparkX[i] + Math.cos(a) * r1, sparkY[i] + Math.sin(a) * r1);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Swish floating badge
+      if (swishTimer > 0) {
+        const p = 1 - swishTimer / 0.9;
+        ctx.save();
+        ctx.globalAlpha = p < 0.7 ? 1 : Math.max(0, 1 - (p - 0.7) / 0.3);
+        ctx.font = '800 13px Raleway, system-ui, sans-serif';
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'center';
+        ctx.fillText('Swish! +1', swishX, swishY - p * 22);
+        ctx.restore();
+      }
+
+      // Rotated Square Peg (orange gradient + visible corner highlight showing spin)
+      ctx.save();
+      ctx.translate(peg.x, peg.y);
+      ctx.rotate(peg.angle);
+      const grad = ctx.createLinearGradient(-HALF, -HALF, HALF, HALF);
+      grad.addColorStop(0, '#FFAE4A');
+      grad.addColorStop(1, '#EE4B2B');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = accentLo;
+      ctx.lineWidth = 1.5;
+      if (power) {
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 14;
+      }
+      ctx.beginPath();
+      ctx.roundRect(-HALF, -HALF, SIDE, SIDE, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Inner center square mark + top-left corner highlight so spin reads clearly
+      ctx.fillStyle = textMain;
+      ctx.globalAlpha = 0.16;
       ctx.fillRect(-3.5, -3.5, 7, 7);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(-HALF + 4.5, -HALF + 4.5, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.restore();
     }
 
     function loop(now: number) {
-      const dt = Math.min((now - last) / 1000, 0.033); last = now;
-      step(dt); draw();
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      stepFrame(dt);
+      draw();
       raf = requestAnimationFrame(loop);
     }
 

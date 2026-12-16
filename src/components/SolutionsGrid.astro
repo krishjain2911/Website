@@ -84,7 +84,7 @@ const engineerProducts = engineerSlugs.map(slug => products.find(p => p.slug ===
                 style={product.data.imagePosition ? `--media-object-position: ${product.data.imagePosition};` : undefined}
               >
                 <MediaAsset
-                  assetKey={product.data.imageKey || `product-${product.slug}`}
+                  assetKey={`product-${product.slug}`}
                   alt={product.data.title}
                   aspectRatio="4/5"
                   crop="quarter"
@@ -142,7 +142,7 @@ const engineerProducts = engineerSlugs.map(slug => products.find(p => p.slug ===
                 style={product.data.imagePosition ? `--media-object-position: ${product.data.imagePosition};` : undefined}
               >
                 <MediaAsset
-                  assetKey={product.data.imageKey || `product-${product.slug}`}
+                  assetKey={`product-${product.slug}`}
                   alt={product.data.title}
                   aspectRatio="4/5"
                   crop="quarter"

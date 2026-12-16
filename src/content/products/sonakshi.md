@@ -52,13 +52,6 @@ stage3:
     - "Sarvam AI voice"
     - "Gemini File Search"
     - "WebSocket live updates"
-  screenshot:
-    file: "sonakshi-admin-dashboard.png"
-    alt: "Sonakshi admin dashboard showing catalogue metrics, active products and ingestion controls."
-    caption: "Catalogue overview and ingestion controls in the admin dashboard."
-  loop:
-    name: "sonakshi-product-cards"
-    caption: "A shopper asks, and product cards appear beside the answer."
 
 stage4:
   tagline: "Tested on the shop floor."

@@ -84,19 +84,19 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
   tabindex="-1"
 >
   <div class:list={['chapter-header', { 'is-only-header': stage6 && !hasStage6Body }]}>
-    <span class="chapter-eyebrow" style="color: #EE4B2B;">Stage 6 of 6</span>
-    <h2 id="heading-stage-06" class="chapter-heading">Enable and monitor</h2>
-    {tagline && <p class="chapter-tagline" style="color: #EE4B2B;">{tagline}</p>}
-    {!stage6 && story && <p class="chapter-story">{story}</p>}
+    <span class="stage-kicker">Stage 6 of 6</span>
+    <h2 id="heading-stage-06" class="stage-title">Enable and monitor</h2>
+    {tagline && <p class="stage-tagline">{tagline}</p>}
+    {!stage6 && story && <p class="stage-body">{story}</p>}
   </div>
 
   {stage6 ? (
     hasStage6Body && (
       <div class="stage-streamlined-body">
-        {stage6Intro && <p class="chapter-intro-text">{stage6Intro}</p>}
-        {stage6Headline && <h3 class="results-headline">{stage6Headline}</h3>}
+        {stage6Intro && <p class="stage-body">{stage6Intro}</p>}
+        {stage6Headline && <h3 class="stage-results-headline">{stage6Headline}</h3>}
         {stage6Results.length > 0 && (
-          <ul class="blue-bullet-list" aria-label="Results">
+          <ul class="stage-list" aria-label="Results">
             {stage6Results.map((res) => (
               <li>{res}</li>
             ))}
@@ -153,15 +153,22 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
     <StageComingSoon stageNumber="06" stageTitle="Enable and monitor" color="#EE4B2B" />
   ) : (
     <>
-      <!-- CLM Bullets (Audit history, turnaround reports, vendor dashboard, KPI tiles) -->
-      {impactData?.bullets && impactData.bullets.length > 0 && (
-        <div class="bullets-card card-mastercard">
-          <ul class="impact-bullets-list">
-            {impactData.bullets.map((b) => (
-              <li class="bullet-item" set:html={b}></li>
+      <!-- Bullets / Points (normalized to .stage-list) -->
+      {impactData?.bullets && impactData.bullets.length > 0 ? (
+        <ul class="stage-list" aria-label="Impact highlights">
+          {impactData.bullets.map((b) => (
+            <li set:html={b}></li>
+          ))}
+        </ul>
+      ) : (
+        impactData?.points &&
+        impactData.points.length > 0 && (
+          <ul class="stage-list" aria-label="Impact highlights">
+            {impactData.points.map((pt) => (
+              <li>{pt}</li>
             ))}
           </ul>
-        </div>
+        )
       )}
 
       <!-- CLM Optional Sample Table with 6 rows (Reference, Vendor, Stage, Days in stage) -->
@@ -189,7 +196,7 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
               <tbody>
                 {impactData.sampleTable.rows.map((row) => (
                   <tr>
-                    <td class="font-mono">{row.ref}</td>
+                    <td class="cell-ref">{row.ref}</td>
                     <td>{row.vendor}</td>
                     <td>
                       <span class="table-stage-pill">{row.stage}</span>
@@ -243,7 +250,7 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
                 </thead>
                 <tbody>
                   <tr id="req-row-1">
-                    <td class="font-mono">REQ-2026-9041</td>
+                    <td class="cell-ref">REQ-2026-9041</td>
                     <td>Affidavit cum undertaking · English</td>
                     <td><span class="status-cell is-done" id="r1-word">Done</span></td>
                     <td><span class="status-cell is-done" id="r1-pdf">Done</span></td>
@@ -251,7 +258,7 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
                     <td><span class="text-muted">None needed</span></td>
                   </tr>
                   <tr id="req-row-2">
-                    <td class="font-mono">REQ-2026-9042</td>
+                    <td class="cell-ref">REQ-2026-9042</td>
                     <td>Disbursement request · Hindi</td>
                     <td><span class="status-cell is-done" id="r2-word">Done</span></td>
                     <td><span class="status-cell is-done" id="r2-pdf">Done</span></td>
@@ -263,7 +270,7 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
                     </td>
                   </tr>
                   <tr id="req-row-3">
-                    <td class="font-mono">REQ-2026-9043</td>
+                    <td class="cell-ref">REQ-2026-9043</td>
                     <td>Power of attorney · Marathi</td>
                     <td><span class="status-cell is-done" id="r3-word">Done</span></td>
                     <td><span class="status-cell is-failed" id="r3-pdf">Failed</span></td>
@@ -275,7 +282,7 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
                     </td>
                   </tr>
                   <tr id="req-row-4">
-                    <td class="font-mono">REQ-2026-9044</td>
+                    <td class="cell-ref">REQ-2026-9044</td>
                     <td>Key fact statement · Tamil</td>
                     <td><span class="status-cell is-failed" id="r4-word">Failed</span></td>
                     <td><span class="status-cell is-pending" id="r4-pdf">Pending</span></td>
@@ -356,178 +363,6 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
 </section>
 
 <style>
-  .project-chapter-section {
-    position: relative;
-    border-radius: 24px;
-    border: 1px solid var(--color-border);
-    padding: 40px;
-    background-color: #FFFFFF;
-    overflow: hidden;
-    scroll-margin-top: calc(var(--nav-height, 72px) + 24px);
-    outline: none;
-    box-sizing: border-box;
-  }
-
-  .project-chapter-section::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background-color: #F7941D;
-    z-index: 2;
-  }
-
-  @media (max-width: 768px) {
-    .project-chapter-section {
-      padding: 24px;
-      border-radius: 24px;
-    }
-  }
-
-  .chapter-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .chapter-eyebrow {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .chapter-heading {
-    font-size: clamp(1.75rem, 2.8vw, 2.25rem);
-    font-weight: 800;
-    line-height: 1.2;
-    color: var(--color-text-primary);
-    margin: 0;
-    overflow: visible;
-    padding-left: 1px;
-  }
-
-  .chapter-intro-text {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0 0 1.25rem 0;
-    max-width: 62ch;
-  }
-
-  .chapter-intro-text:last-child,
-  .results-headline:last-child,
-  .chapter-header.is-only-header {
-    margin-bottom: 0;
-  }
-
-  .results-headline {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--color-text-primary);
-    margin: 0 0 1rem 0;
-    max-width: 62ch;
-  }
-
-  .blue-bullet-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    max-width: 62ch;
-  }
-
-  .blue-bullet-list li {
-    position: relative;
-    padding-left: 1.25rem;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--color-text-secondary);
-  }
-
-  .blue-bullet-list li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.65rem;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: #1E4B8F;
-  }
-
-  .chapter-tagline {
-    font-size: 1.15rem;
-    font-weight: 600;
-    line-height: 1.4;
-    margin: 0.2rem 0 0 0;
-  }
-
-  .chapter-story {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0.5rem 0 0 0;
-    max-width: 780px;
-  }
-
-  /* Bullets Card */
-  .bullets-card {
-    padding: 1.5rem;
-    border-radius: 12px;
-    margin-top: 1.25rem;
-  }
-
-  .impact-bullets-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-  }
-
-  .bullet-item {
-    font-size: 0.95rem;
-    line-height: 1.6;
-    color: var(--color-text-secondary);
-    position: relative;
-    padding-left: 1.25rem;
-  }
-
-  .bullet-item::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 9px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: #EE4B2B;
-  }
-
-  .bullet-item :global(strong) {
-    color: var(--color-text-primary);
-    font-weight: 700;
-  }
-
-  .stage-media-grid-2 {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-
-  @media (min-width: 768px) {
-    .stage-media-grid-2 {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
   /* Table Widgets */
   .clm-sample-table-widget,
   .vernacular-requests-widget {
@@ -611,9 +446,9 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
     color: var(--color-text-secondary);
   }
 
-  .font-mono {
-    font-family: monospace;
-    font-size: 0.82rem;
+  .cell-ref {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .table-stage-pill {
@@ -726,10 +561,6 @@ const isVernacularStage = tagline === 'Every request, accounted for.';
     border-left: 3px solid #EE4B2B;
     font-size: 0.85rem;
     color: var(--color-text-secondary);
-  }
-
-  .stage-media-wrapper {
-    margin-top: 1.5rem;
   }
 
   .admin-gif-placeholder {

@@ -325,6 +325,148 @@ export async function submitEntry(
   }
 }
 
+const MIN_POLL_DWELL_MS = 2600;
+const POLL_RETRY_DELAYS_MS = [1500, 4000] as const;
+
+function delayMs(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function getPendingPollStorageKey(eventSlug?: string): string {
+  const slug =
+    (eventSlug ??
+      document.getElementById('poll-root')?.getAttribute('data-slug') ??
+      'event').trim() || 'event';
+  return `poll-pending-${slug}`;
+}
+
+function savePendingPollVote(payload: PollVotePayload, eventSlug?: string): void {
+  try {
+    window.localStorage.setItem(getPendingPollStorageKey(eventSlug), JSON.stringify(payload));
+  } catch {
+    // Ignore storage errors in restricted browsing contexts
+  }
+}
+
+async function postPollPayloadWithRetries(
+  endpoint: string,
+  payload: PollVotePayload,
+): Promise<boolean> {
+  const body = JSON.stringify(payload);
+
+  for (let attempt = 0; attempt <= POLL_RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body,
+        keepalive: true,
+        redirect: 'follow',
+      });
+      const parsed = await response.json().catch(() => null);
+      const result = classifyLuckyDrawResponse(response.ok, parsed);
+      if (response.ok && result.outcome !== 'server') {
+        return true;
+      }
+    } catch {
+      // Network error: fall through to retry or pending persistence
+    }
+
+    if (attempt < POLL_RETRY_DELAYS_MS.length) {
+      await delayMs(POLL_RETRY_DELAYS_MS[attempt]);
+    }
+  }
+
+  return false;
+}
+
+/** Send a poll vote in the background without blocking UI; waits for 2.6s dwell, retries twice, and stores on failure. */
+export function sendVoteInBackground(
+  payload: PollVotePayload,
+  url: string,
+  options?: { pageLoadedAt?: number; eventSlug?: string },
+): void {
+  const endpoint = (url ?? '').trim();
+  const eventSlug = options?.eventSlug;
+  if (!endpoint) {
+    savePendingPollVote(payload, eventSlug);
+    return;
+  }
+
+  void (async () => {
+    const loadedAt = options?.pageLoadedAt;
+    const elapsed =
+      typeof loadedAt === 'number' ? Math.max(0, Date.now() - loadedAt) : Math.max(0, payload.t);
+
+    let readyPayload = payload;
+    if (elapsed < MIN_POLL_DWELL_MS) {
+      const waitMs = MIN_POLL_DWELL_MS - elapsed;
+      await delayMs(waitMs);
+      const nextT =
+        typeof loadedAt === 'number'
+          ? Math.max(MIN_POLL_DWELL_MS, Date.now() - loadedAt)
+          : Math.max(MIN_POLL_DWELL_MS, payload.t + waitMs);
+      readyPayload = { ...payload, t: nextT };
+    }
+
+    const delivered = await postPollPayloadWithRetries(endpoint, readyPayload);
+    if (!delivered) {
+      savePendingPollVote(readyPayload, eventSlug);
+    }
+  })();
+}
+
+/** Flush any previously failed poll vote stored in localStorage on page load. */
+export function flushPendingPollVote(url: string, eventSlug?: string): void {
+  const endpoint = (url ?? '').trim();
+  if (!endpoint) return;
+
+  const key = getPendingPollStorageKey(eventSlug);
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(key);
+  } catch {
+    return;
+  }
+  if (!raw) return;
+
+  let pending: PollVotePayload | null = null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<PollVotePayload> | null;
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof parsed.poll1 === 'string' &&
+      typeof parsed.poll2 === 'string'
+    ) {
+      pending = {
+        device: String(parsed.device ?? ''),
+        poll1: parsed.poll1 as Poll1OptionId,
+        poll2: parsed.poll2 as Poll2OptionId,
+        website: String(parsed.website ?? ''),
+        t: Math.max(MIN_POLL_DWELL_MS, Number(parsed.t) || MIN_POLL_DWELL_MS),
+        src: String(parsed.src ?? ''),
+      };
+    }
+  } catch {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {}
+    return;
+  }
+
+  if (!pending) return;
+
+  void (async () => {
+    const delivered = await postPollPayloadWithRetries(endpoint, pending);
+    if (delivered) {
+      try {
+        window.localStorage.removeItem(key);
+      } catch {}
+    }
+  })();
+}
+
 export function isEventEnteredOnDevice(slug: string): boolean {
   try {
     const primaryKey = getLuckyDrawStorageKey(slug);

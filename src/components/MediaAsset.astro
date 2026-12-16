@@ -50,6 +50,8 @@ try {
   // Silent fallback
 }
 
+const isSolutionAsset = assetKey.startsWith('product-') || assetKey.startsWith('solutions/');
+
 // Clean slug from assetKey (e.g. 'product-voice-agents' -> 'voice-agents', 'solutions/voice-agents-hero' -> 'voice-agents')
 const cleanSlug = assetKey
   .replace(/^product-/, '')
@@ -73,55 +75,19 @@ const candidateFolders = [
 let directImagePath: string | null = null;
 const imageExtensions = ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif'];
 
-// 0. Check inside public/solutions/<folder>/ and public/images/solutions/<folder>/ ONLY for card.(webp|png|jpg|jpeg)
-// (Never fall back to screenshots inside solution folders.)
-for (const rootDir of ['public/solutions', 'public/images/solutions']) {
+if (isSolutionAsset) {
+  // Solutions resolve card images ONLY from public/images/solutions/<slug>/card.(webp|png|jpg|jpeg|svg)
   for (const folder of candidateFolders) {
-    for (const ext of ['.webp', '.png', '.jpg', '.jpeg']) {
-      if (fs.existsSync(path.resolve(`${rootDir}/${folder}/card${ext}`))) {
-        directImagePath = `/${rootDir.replace(/^public\//, '')}/${folder}/card${ext}`;
+    for (const ext of ['.webp', '.png', '.jpg', '.jpeg', '.svg']) {
+      if (fs.existsSync(path.resolve(`public/images/solutions/${folder}/card${ext}`))) {
+        directImagePath = `/images/solutions/${folder}/card${ext}`;
         break;
       }
     }
     if (directImagePath) break;
   }
-  if (directImagePath) break;
-}
-
-// 1. Check inside public/media/products/<folder>/
-if (!directImagePath) {
-  for (const folder of candidateFolders) {
-    const dirPath = path.resolve(`public/media/products/${folder}`);
-    if (fs.existsSync(dirPath)) {
-      try {
-        const files = fs.readdirSync(dirPath);
-        const preferred = files.find(f => /^(card|hero|main|cover|product-)/i.test(f) && imageExtensions.some(ext => f.toLowerCase().endsWith(ext)));
-        const fallback = files.find(f => imageExtensions.some(ext => f.toLowerCase().endsWith(ext)));
-        const chosen = preferred || fallback;
-        if (chosen) {
-          directImagePath = `/media/products/${folder}/${chosen}`;
-          break;
-        }
-      } catch {}
-    }
-  }
-}
-
-// 2. Check public/media/products/<folder>.(png|jpg|webp)
-if (!directImagePath) {
-  for (const folder of candidateFolders) {
-    for (const ext of imageExtensions) {
-      if (fs.existsSync(path.resolve(`public/media/products/${folder}${ext}`))) {
-        directImagePath = `/media/products/${folder}${ext}`;
-        break;
-      }
-    }
-    if (directImagePath) break;
-  }
-}
-
-// 3. Check public/media/ directly
-if (!directImagePath) {
+} else {
+  // Non-solution assets check public/media/ directly before falling back to manifest.json
   for (const ext of imageExtensions) {
     if (fs.existsSync(path.resolve(`public/media/${assetKey}${ext}`))) {
       directImagePath = `/media/${assetKey}${ext}`;
@@ -130,16 +96,17 @@ if (!directImagePath) {
   }
 }
 
-const lookupKey =
-  manifest.images?.[assetKey] ? assetKey :
-  manifest.images?.[assetKey.replace(/^solutions\//, 'product-')] ? assetKey.replace(/^solutions\//, 'product-') :
-  manifest.images?.[assetKey.replace(/^about\//, 'about-')] ? assetKey.replace(/^about\//, 'about-') :
-  manifest.images?.[assetKey.replace(/^featured\//, 'feature-')] ? assetKey.replace(/^featured\//, 'feature-') :
-  manifest.images?.[assetKey.replace(/^before\//, 'before-')] ? assetKey.replace(/^before\//, 'before-') :
-  manifest.images?.[assetKey.replace(/^contact\//, 'contact-')] ? assetKey.replace(/^contact\//, 'contact-') :
-  manifest.images?.[`product-${cleanSlug}`] ? `product-${cleanSlug}` :
-  manifest.images?.[cleanSlug] ? cleanSlug :
-  assetKey;
+const lookupKey = isSolutionAsset
+  ? assetKey
+  : (
+      manifest.images?.[assetKey] ? assetKey :
+      manifest.images?.[assetKey.replace(/^about\//, 'about-')] ? assetKey.replace(/^about\//, 'about-') :
+      manifest.images?.[assetKey.replace(/^featured\//, 'feature-')] ? assetKey.replace(/^featured\//, 'feature-') :
+      manifest.images?.[assetKey.replace(/^before\//, 'before-')] ? assetKey.replace(/^before\//, 'before-') :
+      manifest.images?.[assetKey.replace(/^contact\//, 'contact-')] ? assetKey.replace(/^contact\//, 'contact-') :
+      manifest.images?.[cleanSlug] ? cleanSlug :
+      assetKey
+    );
 
 // Read intrinsic dimensions for direct local files so <img> always carries width & height
 let directDimensions: { width?: number; height?: number } = {};
@@ -148,7 +115,17 @@ if (directImagePath && !width && !height) {
     const absFile = path.resolve(`public${directImagePath}`);
     const buf = fs.readFileSync(absFile);
     const lower = directImagePath.toLowerCase();
-    if (lower.endsWith('.png') && buf.length >= 24 && buf.toString('ascii', 12, 16) === 'IHDR') {
+    if (lower.endsWith('.svg')) {
+      const txt = buf.toString('utf8', 0, Math.min(buf.length, 4096));
+      const vb = txt.match(/\bviewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+      if (vb) {
+        directDimensions = { width: Math.round(Number(vb[1])), height: Math.round(Number(vb[2])) };
+      } else {
+        const w = txt.match(/\bwidth\s*=\s*["']([\d.]+)/i);
+        const h = txt.match(/\bheight\s*=\s*["']([\d.]+)/i);
+        if (w && h) directDimensions = { width: Math.round(Number(w[1])), height: Math.round(Number(h[1])) };
+      }
+    } else if (lower.endsWith('.png') && buf.length >= 24 && buf.toString('ascii', 12, 16) === 'IHDR') {
       directDimensions = { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
     } else if (lower.endsWith('.webp') && buf.length >= 30 && buf.toString('ascii', 8, 12) === 'WEBP') {
       const chunk = buf.toString('ascii', 12, 16);
@@ -157,7 +134,7 @@ if (directImagePath && !width && !height) {
           width: 1 + buf.readUIntLE(24, 3),
           height: 1 + buf.readUIntLE(27, 3)
         };
-      } else if (chunk === 'VP8 ' && buf.length >= 30) {
+      } else if (chunk === 'VP8 ' && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
         directDimensions = {
           width: buf.readUInt16LE(26) & 0x3fff,
           height: buf.readUInt16LE(28) & 0x3fff
@@ -169,13 +146,44 @@ if (directImagePath && !width && !height) {
           height: 1 + (((b2 >> 6) | (b3 << 2) | ((b4 & 0x0f) << 10)))
         };
       }
+    } else if ((lower.endsWith('.jpg') || lower.endsWith('.jpeg')) && buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 4 <= buf.length) {
+        if (buf[offset] !== 0xff) {
+          offset++;
+          continue;
+        }
+        while (offset < buf.length && buf[offset] === 0xff) offset++;
+        if (offset >= buf.length) break;
+        const marker = buf[offset];
+        offset++;
+        if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+        if (offset + 2 > buf.length) break;
+        const segLen = buf.readUInt16BE(offset);
+        const isSof =
+          (marker >= 0xc0 && marker <= 0xc3) ||
+          (marker >= 0xc5 && marker <= 0xc7) ||
+          (marker >= 0xc9 && marker <= 0xcb) ||
+          (marker >= 0xcd && marker <= 0xcf);
+        if (isSof && offset + 7 <= buf.length) {
+          directDimensions = {
+            height: buf.readUInt16BE(offset + 3),
+            width: buf.readUInt16BE(offset + 5)
+          };
+          break;
+        }
+        if (segLen < 2) break;
+        offset += segLen;
+      }
     }
   } catch {}
 }
 
 const imageEntry = directImagePath
   ? { raw: directImagePath, formats: {}, ...directDimensions }
-  : manifest.images?.[lookupKey] || null;
+  : isSolutionAsset
+    ? null
+    : manifest.images?.[lookupKey] || null;
 const videoEntry = manifest.videos?.[assetKey];
 const hoverVideoEntry = hoverVideoKey ? manifest.videos?.[hoverVideoKey] : null;
 

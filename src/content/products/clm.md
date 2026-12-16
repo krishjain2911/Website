@@ -45,13 +45,6 @@ stage3:
       description: "Vendors, contracts, document types and e-stamp settings, with bulk upload."
   builtWith:
     - "OutSystems"
-  screenshot:
-    file: "image154.png"
-    alt: "Document nature master list with active and legacy toggles."
-    caption: "Document natures, managed by admins."
-  loop:
-    name: "clm-esign"
-    caption: "Legal sets up e-sign: add signers, reorder, initiate."
 
 stage4:
   tagline: "Real desks, real queues."

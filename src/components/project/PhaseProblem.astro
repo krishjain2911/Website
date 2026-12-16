@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import MediaSlot from './MediaSlot.astro';
 import BeforeAfterSlider from '../BeforeAfterSlider.astro';
 import StageComingSoon from './StageComingSoon.astro';
@@ -35,7 +37,101 @@ interface Props {
   tagline?: string;
 }
 
-const { stage1, problemData, beforeAfterId } = Astro.props;
+const { slug, stage1, problemData, beforeAfterId } = Astro.props;
+
+function readWorkflowDimensions(absPath: string): { width: number; height: number } | null {
+  try {
+    const buf = fs.readFileSync(absPath);
+    const lower = absPath.toLowerCase();
+
+    if (lower.endsWith('.svg')) {
+      const txt = buf.toString('utf8', 0, Math.min(buf.length, 4096));
+      const vb = txt.match(/\bviewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+      if (vb) return { width: Math.round(Number(vb[1])), height: Math.round(Number(vb[2])) };
+      const w = txt.match(/\bwidth\s*=\s*["']([\d.]+)/i);
+      const h = txt.match(/\bheight\s*=\s*["']([\d.]+)/i);
+      if (w && h) return { width: Math.round(Number(w[1])), height: Math.round(Number(h[1])) };
+    }
+
+    if (lower.endsWith('.png') && buf.length >= 24 && buf.toString('ascii', 12, 16) === 'IHDR') {
+      return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    }
+
+    if (lower.endsWith('.webp') && buf.length >= 30 && buf.toString('ascii', 8, 12) === 'WEBP') {
+      const chunk = buf.toString('ascii', 12, 16);
+      if (chunk === 'VP8X') {
+        return {
+          width: 1 + buf.readUIntLE(24, 3),
+          height: 1 + buf.readUIntLE(27, 3)
+        };
+      }
+      if (chunk === 'VP8 ' && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+        return {
+          width: buf.readUInt16LE(26) & 0x3fff,
+          height: buf.readUInt16LE(28) & 0x3fff
+        };
+      }
+      if (chunk === 'VP8L') {
+        const b0 = buf[21], b1 = buf[22], b2 = buf[23], b3 = buf[24];
+        return {
+          width: 1 + (b0 | ((b1 & 0x3f) << 8)),
+          height: 1 + ((b1 >> 6) | (b2 << 2) | ((b3 & 0x0f) << 10))
+        };
+      }
+    }
+
+    if ((lower.endsWith('.jpg') || lower.endsWith('.jpeg')) && buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 4 <= buf.length) {
+        if (buf[offset] !== 0xff) {
+          offset++;
+          continue;
+        }
+        while (offset < buf.length && buf[offset] === 0xff) offset++;
+        if (offset >= buf.length) break;
+        const marker = buf[offset];
+        offset++;
+        if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+          continue;
+        }
+        if (offset + 2 > buf.length) break;
+        const segLen = buf.readUInt16BE(offset);
+        const isSof =
+          (marker >= 0xc0 && marker <= 0xc3) ||
+          (marker >= 0xc5 && marker <= 0xc7) ||
+          (marker >= 0xc9 && marker <= 0xcb) ||
+          (marker >= 0xcd && marker <= 0xcf);
+        if (isSof && offset + 7 <= buf.length) {
+          return {
+            height: buf.readUInt16BE(offset + 3),
+            width: buf.readUInt16BE(offset + 5)
+          };
+        }
+        if (segLen < 2) break;
+        offset += segLen;
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+  return null;
+}
+
+let workflowMedia: { src: string; width: number; height: number } | null = null;
+if (slug) {
+  for (const ext of ['.webp', '.png', '.jpg', '.jpeg', '.svg']) {
+    const absPath = path.resolve(`public/images/solutions/${slug}/workflow${ext}`);
+    if (fs.existsSync(absPath)) {
+      const dims = readWorkflowDimensions(absPath) ?? { width: 1600, height: 900 };
+      workflowMedia = {
+        src: `/images/solutions/${slug}/workflow${ext}`,
+        width: dims.width,
+        height: dims.height
+      };
+      break;
+    }
+  }
+}
 const tagline = stage1?.tagline || Astro.props.tagline || problemData?.tagline;
 const story = problemData?.story;
 const stage1Intro = stage1?.intro?.trim() || '';
@@ -66,59 +162,51 @@ const primaryMedia = problemData?.media && problemData.media.length > 0 ? proble
   data-stage-color="#1E4B8F"
   tabindex="-1"
 >
-  <div class:list={['chapter-header', { 'is-only-header': stage1 && !hasStage1Body }]}>
-    <span class="chapter-eyebrow" style="color: #1E4B8F;">Stage 1 of 6</span>
-    <h2 id="heading-stage-01" class="chapter-heading">Understand the business</h2>
-    {tagline && <p class="chapter-tagline" style="color: #1E4B8F;">{tagline}</p>}
-    {!stage1 && story && <p class="chapter-story">{story}</p>}
+  <div class:list={['chapter-header', { 'is-only-header': stage1 && !hasStage1Body && !workflowMedia }]}>
+    <span class="stage-kicker">Stage 1 of 6</span>
+    <h2 id="heading-stage-01" class="stage-title">Understand the business</h2>
+    {tagline && <p class="stage-tagline">{tagline}</p>}
+    {!stage1 && story && <p class="stage-body">{story}</p>}
   </div>
 
   {stage1 ? (
     hasStage1Body && (
       <div class="stage-streamlined-body">
-        {stage1Intro && <p class="chapter-intro-text">{stage1Intro}</p>}
-        {stage1Problem && <p class="chapter-problem-text">{stage1Problem}</p>}
+        {stage1Intro && <p class="stage-body">{stage1Intro}</p>}
+        {stage1Problem && <p class="stage-body">{stage1Problem}</p>}
         {stage1PainPoints.length > 0 && (
-          <ul class="blue-bullet-list" aria-label="Pain points">
+          <ul class="stage-list" aria-label="Pain points">
             {stage1PainPoints.map((pt) => (
               <li>{pt}</li>
             ))}
           </ul>
         )}
         {stage1HowItWorks.length > 0 && (
-          <div class="problem-process-block how-it-works-strip">
-            <span class="block-mini-title">HOW IT WORKS</span>
+          <div class="stage1-how-block">
+            <span class="stage-subhead">HOW IT WORKS</span>
             {hasDetailedHowSteps ? (
-              <ol class="how-steps-grid" aria-label="How it works">
+              <ol class="stage-cards-grid" aria-label="How it works">
                 {stage1HowItWorks.map((step, idx) => {
                   const title = typeof step === 'string' ? step : step.title;
                   const desc = typeof step === 'string' ? '' : step.description;
                   return (
-                    <li class="how-step-card">
-                      <div class="how-step-header">
-                        <span class="process-step-num">0{idx + 1}</span>
-                        <span class="how-step-title">{title}</span>
+                    <li class="stage-card">
+                      <div class="stage-card-head">
+                        <span class="stage-card-num">0{idx + 1}</span>
+                        <span class="stage-card-title">{title}</span>
                       </div>
-                      {desc && <p class="how-step-desc">{desc}</p>}
+                      {desc && <p class="stage-card-body">{desc}</p>}
                     </li>
                   );
                 })}
               </ol>
             ) : (
-              <ol class="process-steps-track" aria-label="How it works">
-                {stage1HowItWorks.map((step, idx) => {
+              <ul class="stage-list" aria-label="How it works">
+                {stage1HowItWorks.map((step) => {
                   const label = typeof step === 'string' ? step : step.title;
-                  return (
-                    <li class="process-step-item how-step-pill">
-                      <span class="process-step-num">0{idx + 1}</span>
-                      <span class="process-step-text">{label}</span>
-                      {idx < stage1HowItWorks.length - 1 && (
-                        <span class="process-step-arrow" aria-hidden="true">&rarr;</span>
-                      )}
-                    </li>
-                  );
+                  return <li>{label}</li>;
                 })}
-              </ol>
+              </ul>
             )}
           </div>
         )}
@@ -130,38 +218,38 @@ const primaryMedia = problemData?.media && problemData.media.length > 0 ? proble
     <>
       <!-- Two Columns Layout (e.g. CLM: Who we mapped / What had to hold) -->
       {problemData?.twoColumns && (
-        <div class="stage-two-cols-grid">
-          <div class="stage-col-card card-mastercard">
-            <h3 class="col-card-title">{problemData.twoColumns.col1Title}</h3>
-            <p class="col-card-text">{problemData.twoColumns.col1Text}</p>
+        <div class="stage-cards-grid">
+          <div class="stage-card">
+            <h3 class="stage-card-title">{problemData.twoColumns.col1Title}</h3>
+            <p class="stage-card-body">{problemData.twoColumns.col1Text}</p>
           </div>
-          <div class="stage-col-card card-mastercard">
-            <h3 class="col-card-title">{problemData.twoColumns.col2Title}</h3>
-            <p class="col-card-text">{problemData.twoColumns.col2Text}</p>
+          <div class="stage-card">
+            <h3 class="stage-card-title">{problemData.twoColumns.col2Title}</h3>
+            <p class="stage-card-body">{problemData.twoColumns.col2Text}</p>
           </div>
         </div>
       )}
 
       <!-- Chips Layout (e.g. Vernacular Documents: Documents Covered & Languages) -->
       {(problemData?.documentsCovered || problemData?.languages) && (
-        <div class="chips-stage-container card-mastercard">
+        <div class="stage-chips-sections">
           {problemData?.documentsCovered && (
-            <div class="chips-subgroup">
-              <span class="chips-group-heading">Documents covered</span>
-              <div class="chips-cluster">
+            <div class="stage-chips-block">
+              <span class="stage-subhead">Documents covered</span>
+              <div class="stage-chips">
                 {problemData.documentsCovered.map((doc) => (
-                  <span class="meta-chip doc-chip">{doc}</span>
+                  <span class="stage-chip">{doc}</span>
                 ))}
               </div>
             </div>
           )}
 
           {problemData?.languages && (
-            <div class="chips-subgroup">
-              <span class="chips-group-heading">Languages</span>
-              <div class="chips-cluster">
+            <div class="stage-chips-block">
+              <span class="stage-subhead">Languages</span>
+              <div class="stage-chips">
                 {problemData.languages.map((lang) => (
-                  <span class="meta-chip lang-chip">{lang}</span>
+                  <span class="stage-chip stage-chip--accent">{lang}</span>
                 ))}
               </div>
             </div>
@@ -169,46 +257,54 @@ const primaryMedia = problemData?.media && problemData.media.length > 0 ? proble
         </div>
       )}
 
-      <!-- Baseline Operational Flow Strip (if present) -->
+      <!-- Baseline Operational Flow (list of strings) -->
       {problemData?.process && problemData.process.length > 0 && (
-        <div class="problem-process-block">
-          <span class="block-mini-title">BASELINE OPERATIONAL FLOW</span>
-          <ol class="process-steps-track" aria-label="Original operational steps">
-            {problemData.process.map((step, idx) => (
-              <li class="process-step-item">
-                <span class="process-step-num">0{idx + 1}</span>
-                <span class="process-step-text">{step}</span>
-                {idx < problemData.process!.length - 1 && (
-                  <span class="process-step-arrow" aria-hidden="true">&rarr;</span>
-                )}
-              </li>
+        <div>
+          <span class="stage-subhead">BASELINE OPERATIONAL FLOW</span>
+          <ul class="stage-list" aria-label="Original operational steps">
+            {problemData.process.map((step) => (
+              <li>{step}</li>
             ))}
-          </ol>
+          </ul>
         </div>
       )}
 
-      <!-- Friction Grid (if present) -->
-      {problemData?.friction && problemData.friction.length > 0 && (
-        <div class="problem-split-grid">
-          <div class="friction-cards-column">
-            <span class="block-mini-title">SYSTEM FRICTION POINTS</span>
-            <div class="friction-cards-list">
-              {problemData.friction.map((item, idx) => (
-                <div class="friction-card card-mastercard" tabindex="0" role="region" aria-label={item.title}>
-                  <div class="friction-card-top">
-                    <span class="friction-dot-num">{idx + 1}</span>
-                    <h3 class="friction-title">{item.title}</h3>
-                  </div>
-                  <p class="friction-detail">{item.detail}</p>
+      <!-- Friction Cards (objects with title + detail -> 2-col card grid) -->
+      {problemData?.friction && problemData.friction.length > 0 ? (
+        <div>
+          <span class="stage-subhead">SYSTEM FRICTION POINTS</span>
+          <div class="stage-cards-grid">
+            {problemData.friction.map((item, idx) => (
+              <div class="stage-card" tabindex="0" role="region" aria-label={item.title}>
+                <div class="stage-card-head">
+                  <span class="friction-dot-num">{idx + 1}</span>
+                  <h3 class="stage-card-title">{item.title}</h3>
                 </div>
-              ))}
+                <p class="stage-card-body">{item.detail}</p>
+              </div>
+            ))}
+          </div>
+          {primaryMedia && (
+            <div class="stage-media-wrapper">
+              <MediaSlot item={primaryMedia} />
             </div>
-          </div>
-
-          <div class="friction-media-column">
-            {primaryMedia && <MediaSlot item={primaryMedia} />}
-          </div>
+          )}
         </div>
+      ) : (
+        <>
+          {problemData?.points && problemData.points.length > 0 && (
+            <ul class="stage-list" aria-label="Problem points">
+              {problemData.points.map((pt) => (
+                <li>{pt}</li>
+              ))}
+            </ul>
+          )}
+          {primaryMedia && (
+            <div class="stage-media-wrapper">
+              <MediaSlot item={primaryMedia} />
+            </div>
+          )}
+        </>
       )}
 
       <!-- Only show interactive BeforeAfterSlider for DMS or WhatsApp (CLM invented numbers removed) -->
@@ -219,369 +315,90 @@ const primaryMedia = problemData?.media && problemData.media.length > 0 ? proble
       )}
     </>
   )}
+
+  {workflowMedia && (
+    <div class="stage1-workflow-block">
+      <span class="stage-subhead">How it flows today</span>
+      <div
+        class="stage1-workflow-frame img-loading lightbox-trigger"
+        role="button"
+        tabindex="0"
+        aria-label="Open workflow diagram: How it flows today"
+        data-lightbox-src={workflowMedia.src}
+        data-lightbox-type="image"
+        data-lightbox-alt="How it flows today"
+        data-lightbox-caption="How it flows today"
+      >
+        <img
+          src={workflowMedia.src}
+          alt="How it flows today"
+          width={workflowMedia.width}
+          height={workflowMedia.height}
+          loading="lazy"
+          decoding="async"
+          class="stage1-workflow-img"
+        />
+      </div>
+    </div>
+  )}
 </section>
 
 <style>
-  .project-chapter-section {
-    position: relative;
-    border-radius: 24px;
+  .stage1-workflow-block {
+    margin-top: 2rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .stage1-workflow-frame {
+    width: 100%;
+    padding: 12px;
+    border-radius: 16px;
     border: 1px solid var(--color-border);
-    padding: 40px;
-    background-color: var(--color-bg);
-    overflow: hidden;
-    scroll-margin-top: calc(var(--nav-height, 72px) + 24px);
-    outline: none;
-    box-sizing: border-box;
-  }
-
-  .project-chapter-section::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background-color: #1E4B8F;
-    z-index: 2;
-  }
-
-  @media (max-width: 768px) {
-    .project-chapter-section {
-      padding: 24px;
-      border-radius: 24px;
-    }
-  }
-
-  .chapter-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .chapter-eyebrow {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .chapter-heading {
-    font-size: clamp(1.75rem, 2.8vw, 2.25rem);
-    font-weight: 800;
-    line-height: 1.2;
-    color: var(--color-text-primary);
-    margin: 0;
-    overflow: visible;
-    padding-left: 1px;
-  }
-
-  .chapter-tagline {
-    font-size: 1.15rem;
-    font-weight: 600;
-    line-height: 1.4;
-    margin: 0.2rem 0 0 0;
-  }
-
-  .chapter-problem-text {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0 0 1.25rem 0;
-    max-width: 62ch;
-  }
-
-  .chapter-intro-text {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0 0 1.25rem 0;
-    max-width: 62ch;
-  }
-
-  .chapter-intro-text:last-child,
-  .chapter-problem-text:last-child,
-  .chapter-header.is-only-header {
-    margin-bottom: 0;
-  }
-
-  .how-step-pill {
-    padding: 0.4rem 0.75rem;
-    border-radius: 9999px;
-    border: 1px solid var(--color-border);
-    background-color: var(--color-surface);
-  }
-
-  .how-steps-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.85rem;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  @media (min-width: 768px) {
-    .how-steps-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  .how-step-card {
-    padding: 1rem 1.25rem;
-    border-radius: 14px;
-    border: 1px solid var(--color-border);
-    background-color: var(--color-surface);
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .how-step-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .how-step-title {
-    font-size: 0.98rem;
-    font-weight: 700;
-    color: var(--color-text-primary);
-  }
-
-  .how-step-desc {
-    font-size: 0.92rem;
-    line-height: 1.5;
-    color: var(--color-text-secondary);
-    margin: 0;
-  }
-
-  :global([data-theme="dark"]) .how-step-pill,
-  :global([data-theme="dark"]) .how-step-card {
-    background-color: var(--sd-inner, #131417);
-    border-color: var(--sd-inner-line, rgba(255, 255, 255, 0.09));
-  }
-
-  :global([data-theme="dark"]) .how-step-title {
-    color: var(--sd-text, #ECECEF);
-  }
-
-  :global([data-theme="dark"]) .process-step-num {
-    color: var(--brand-blue-on-dark, #6FA3F5);
-  }
-
-  .blue-bullet-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    max-width: 62ch;
-  }
-
-  .blue-bullet-list li {
-    position: relative;
-    padding-left: 1.25rem;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--color-text-secondary);
-  }
-
-  .blue-bullet-list li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.65rem;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: #1E4B8F;
-  }
-
-  .chapter-story {
-    font-size: 1.05rem;
-    line-height: 1.65;
-    color: var(--color-text-secondary);
-    margin: 0.5rem 0 0 0;
-    max-width: 780px;
-  }
-
-  /* Two Columns Layout */
-  .stage-two-cols-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    margin-top: 1rem;
-  }
-
-  @media (min-width: 768px) {
-    .stage-two-cols-grid {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  .stage-col-card {
-    padding: 1.5rem;
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .col-card-title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--color-text-primary);
-    margin: 0;
-  }
-
-  .col-card-text {
-    font-size: 0.95rem;
-    line-height: 1.6;
-    color: var(--color-text-secondary);
-    margin: 0;
-  }
-
-  /* Chips Container */
-  .chips-stage-container {
-    padding: 1.5rem;
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    margin-top: 1rem;
-  }
-
-  .chips-subgroup {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .chips-group-heading {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
-
-  .chips-cluster {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .meta-chip {
-    padding: 0.35rem 0.8rem;
-    border-radius: var(--radius-pill, 9999px);
-    font-size: 0.85rem;
-    font-weight: 500;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-primary);
-  }
-
-  .lang-chip {
-    background-color: rgba(30, 75, 143, 0.08);
-    border-color: rgba(30, 75, 143, 0.25);
-    color: var(--brand-blue-text, #1E4B8F);
-    font-weight: 600;
-  }
-
-  .problem-process-block {
-    margin-top: 1.5rem;
-  }
-
-  .block-mini-title {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-    display: block;
-    margin-bottom: 0.75rem;
-  }
-
-  .process-steps-track {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .process-step-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.85rem;
-    color: var(--color-text-secondary);
-  }
-
-  .process-step-num {
-    font-weight: 700;
-    color: var(--brand-blue-text, #1E4B8F);
-  }
-
-  .problem-split-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    margin-top: 1.5rem;
-  }
-
-  @media (min-width: 900px) {
-    .problem-split-grid {
-      grid-template-columns: 1.1fr 0.9fr;
-    }
-  }
-
-  .friction-cards-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .friction-card {
-    padding: 1rem 1.25rem;
-    border-radius: 8px;
-  }
-
-  .friction-card-top {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.35rem;
-  }
-
-  .friction-dot-num {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background-color: rgba(238, 75, 43, 0.15);
-    color: #EE4B2B;
-    font-size: 0.75rem;
-    font-weight: 700;
+    background: var(--pb-tile, var(--color-surface));
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+    cursor: zoom-in;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .friction-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    margin: 0;
-    color: var(--color-text-primary);
+  .stage1-workflow-frame:hover {
+    border-color: var(--pb-accent, #F7941D);
+    box-shadow: 0 10px 26px -10px rgba(30, 75, 143, 0.18);
   }
 
-  .friction-detail {
-    font-size: 0.88rem;
-    line-height: 1.5;
-    color: var(--color-text-secondary);
-    margin: 0;
+  .stage1-workflow-frame:focus-visible {
+    outline: 2px solid var(--pb-focus-ring, #F7941D);
+    outline-offset: 2px;
+  }
+
+  .stage1-workflow-img {
+    width: 100%;
+    max-height: 560px;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    margin-inline: auto;
+    border-radius: 8px;
+  }
+
+  .friction-dot-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: rgba(238, 75, 43, 0.14);
+    color: #EE4B2B;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .problem-interactive-section {
+    margin-top: 2rem;
   }
 </style>
