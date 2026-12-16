@@ -63,7 +63,6 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
           >
             <div class="solutions-dropdown-inner">
               <div class="solutions-flat-grid" id="solutions-flat-grid" role="menu">
-                <span class="nav-hover-pill panel-hover-pill" id="panel-hover-pill" aria-hidden="true"></span>
                 {sortedProducts.map((proj) => {
                   const assetKey = `product-${proj.slug}`;
                   return (
@@ -383,10 +382,6 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
     }
   }
 
-  .panel-hover-pill {
-    border-radius: 10px;
-  }
-
   @media (max-width: 1023px), (hover: none) {
     .nav-hover-pill {
       display: none;
@@ -512,60 +507,33 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
   }
 
   .solutions-card-link {
-    position: relative;
-    z-index: 1;
     display: flex;
     flex-direction: column;
     text-decoration: none;
     color: inherit;
     border-radius: 10px;
     padding: 0.6rem 0.65rem;
-    background: transparent;
-    border: 1px solid transparent;
-    box-shadow: none;
-    transform: none;
-    transition: color 200ms ease, border-color 200ms ease;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
-
   .solutions-card-link:hover,
   .solutions-card-link:focus-visible {
-    transform: none;
-    box-shadow: none;
-    border-color: transparent;
+    border-color: #F7941D;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px -4px rgba(247, 148, 29, 0.16);
+    outline: none;
   }
-
-  .solutions-card-link:focus-visible {
-    outline: 2px solid var(--brand-blue-text, #1E4B8F);
-    outline-offset: 2px;
-  }
-
   :global([data-theme="dark"]) .solutions-card-link {
-    background: transparent;
-    border-color: transparent;
+    background: var(--color-surface, #1A1B20);
+    border-color: rgba(255, 255, 255, 0.09);
     color: var(--text, #ECECEF);
   }
-
   :global([data-theme="dark"]) .solutions-card-link:hover,
   :global([data-theme="dark"]) .solutions-card-link:focus-visible {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  :global([data-theme="dark"]) .solutions-card-link:focus-visible {
-    outline-color: #F7941D;
-  }
-
-  @media (hover: none), (max-width: 1023px) {
-    .solutions-card-link {
-      background: var(--color-surface);
-      border-color: var(--color-border);
-    }
-
-    :global([data-theme="dark"]) .solutions-card-link {
-      background: var(--color-surface, #1A1B20);
-      border-color: rgba(255, 255, 255, 0.09);
-    }
+    background: var(--color-surface-hover, #22232A);
+    border-color: #F7941D;
+    box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5), 0 0 16px -2px rgba(247, 148, 29, 0.25);
   }
 
   .sol-card-thumb {
@@ -649,28 +617,6 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
     align-items: center;
     gap: 1.25rem;
     flex-shrink: 0;
-  }
-
-  /* Theme Toggle Hover */
-  .header-actions :global(.theme-toggle) {
-    transition: background-color 200ms ease;
-  }
-
-  .header-actions :global(.theme-toggle:hover) {
-    transform: none;
-    background-color: color-mix(in srgb, var(--brand-blue-text, #1E4B8F) 7%, transparent);
-  }
-
-  :global([data-theme="dark"]) .header-actions :global(.theme-toggle:hover) {
-    background-color: rgba(255, 255, 255, 0.08);
-  }
-
-  .header-actions :global(.theme-toggle .toggle-icon-slot svg) {
-    transition: transform 200ms ease;
-  }
-
-  .header-actions :global(.theme-toggle:hover .toggle-icon-slot svg) {
-    transform: rotate(15deg);
   }
 
   /* Thin Scroll Progress Bar */
@@ -969,9 +915,7 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
     .solutions-dropdown-panel,
     .solutions-card-link,
     .nav-cta-pill,
-    .nav-cta-pill > span::after,
-    .header-actions :global(.theme-toggle),
-    .header-actions :global(.theme-toggle .toggle-icon-slot svg) {
+    .nav-cta-pill > span::after {
       transition: none;
     }
 
@@ -1184,10 +1128,7 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
     const dropdownItem = document.getElementById('solutions-dropdown-item');
     const trigger = document.getElementById('solutions-menu-trigger');
     const panel = document.getElementById('solutions-dropdown-panel');
-    const panelGrid = document.getElementById('solutions-flat-grid');
-    const panelPill = document.getElementById('panel-hover-pill');
     const cards = Array.from(panel?.querySelectorAll<HTMLAnchorElement>('[data-solution-card]') || []);
-    const panelPillController = attachHoverPill(panelGrid, panelPill, cards, null);
 
     let openTimer: ReturnType<typeof setTimeout> | null = null;
     let closeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1229,7 +1170,6 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
       if (hideAttrTimer) clearTimeout(hideAttrTimer);
       if (!panel || !trigger) return;
       panel.classList.remove('is-open');
-      panelPillController.hide();
       panel.style.transform = '';
       trigger.setAttribute('aria-expanded', 'false');
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1316,7 +1256,6 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
       window.addEventListener('resize', () => {
         alignDropdown();
         topPillController.reposition();
-        panelPillController.reposition();
       }, { passive: true, signal });
     } else {
       window.addEventListener('resize', () => {
@@ -1328,7 +1267,6 @@ const sortedProducts = [...allProducts].sort((a, b) => (a.data.order ?? 99) - (b
       document.fonts.ready.then(() => {
         if (signal.aborted) return;
         topPillController.reposition();
-        panelPillController.reposition();
       });
     }
 
