@@ -8,26 +8,29 @@ export interface BottleneckOption {
 }
 
 export const BOTTLENECK_OPTIONS: readonly BottleneckOption[] = [
-  { id: 'material-gate', text: "Material gets stuck at the gate before it's booked in" },
-  { id: 'stock-short', text: 'We run short of parts we thought we had in stock' },
-  { id: 'plans-change', text: 'Production plans keep changing and lines run late' },
-  { id: 'idle-machines', text: 'Machines sit idle while orders pile up' },
-  { id: 'missing-part', text: 'One missing or discontinued part stalls the whole build' },
-  { id: 'docs-mismatch', text: "Drawings, specs and parts lists don't match across teams" },
-  { id: 'repeat-quality', text: 'The same quality problems keep coming back' },
-  { id: 'dispatch-wait', text: 'Finished goods wait on dispatch paperwork and truck planning' },
-  { id: 'slow-complaints', text: 'Customer queries and complaints take too long to close' },
-  { id: 'slow-reports', text: 'Reports take hours and key know-how sits with a few people' },
+  { id: 'inward-grn-delays', text: 'Inward GRN delays' },
+  { id: 'planning-mrp', text: 'Planning & MRP' },
+  { id: 'production-tracking', text: 'Production tracking' },
+  { id: 'inventory-shortfalls', text: 'Inventory shortfalls' },
+  { id: 'obsolete-substitute-parts', text: 'Obsolete / substitute parts' },
+  { id: 'bom-spec-reviews', text: 'BOM & spec reviews' },
+  { id: 'quality-capa', text: 'Quality & CAPA' },
+  { id: 'machine-utilisation', text: 'Machine utilisation' },
+  { id: 'dispatch-logistics', text: 'Dispatch & logistics' },
+  { id: 'customer-complaints', text: 'Customer complaints' },
+  { id: 'knowledge-management', text: 'Knowledge management' },
+  { id: 'reporting-delays', text: 'Reporting delays' },
 ] as const;
 
-export type BottleneckChoiceId = (typeof BOTTLENECK_OPTIONS)[number]['id'] | 'custom';
+export type BottleneckChoiceId = (typeof BOTTLENECK_OPTIONS)[number]['id'];
 
 export const BOTTLENECK_MIN_CHARS = 3;
-export const BOTTLENECK_MAX_CHARS = 160;
+export const BOTTLENECK_MAX_CHARS = 120;
 
 export interface BottleneckPayload {
   device: string;
-  choiceId: string;
+  choices: string[];
+  labels: string[];
   text: string;
   website: string;
   t: number;
@@ -146,21 +149,25 @@ export function flushPendingBottleneck(url: string, eventSlug?: string): void {
   let pending: BottleneckPayload | null = null;
   try {
     const parsed = JSON.parse(raw) as Partial<BottleneckPayload> | null;
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      typeof parsed.choiceId === 'string' &&
-      parsed.choiceId.length > 0 &&
-      typeof parsed.text === 'string'
-    ) {
-      pending = {
-        device: String(parsed.device ?? ''),
-        choiceId: parsed.choiceId,
-        text: parsed.text,
-        website: String(parsed.website ?? ''),
-        t: Math.max(MIN_DWELL_MS, Number(parsed.t) || MIN_DWELL_MS),
-        src: String(parsed.src ?? ''),
-      };
+    if (parsed && typeof parsed === 'object') {
+      const choices = Array.isArray(parsed.choices)
+        ? parsed.choices.map((c) => String(c)).filter(Boolean)
+        : [];
+      const labels = Array.isArray(parsed.labels)
+        ? parsed.labels.map((l) => String(l)).filter(Boolean)
+        : [];
+      const text = typeof parsed.text === 'string' ? parsed.text.trim() : '';
+      if (choices.length > 0 || text.length >= BOTTLENECK_MIN_CHARS) {
+        pending = {
+          device: String(parsed.device ?? ''),
+          choices,
+          labels,
+          text,
+          website: String(parsed.website ?? ''),
+          t: Math.max(MIN_DWELL_MS, Number(parsed.t) || MIN_DWELL_MS),
+          src: String(parsed.src ?? ''),
+        };
+      }
     }
   } catch {
     try {
@@ -258,7 +265,7 @@ export function parseBottleneckResults(rawData: unknown): BottleneckResults | nu
 
   const rawCustom = Array.isArray(data.custom) ? data.custom : [];
   const custom: BottleneckCustomEntry[] = [];
-  for (const entry of rawCustom.slice(0, 40)) {
+  for (const entry of rawCustom.slice(0, 200)) {
     if (!entry || typeof entry !== 'object') continue;
     const item = entry as Record<string, unknown>;
     const text = String(item.text ?? '').trim();
@@ -269,22 +276,35 @@ export function parseBottleneckResults(rawData: unknown): BottleneckResults | nu
     });
   }
 
+  const hasExplicitTotal =
+    data.total !== undefined &&
+    data.total !== null &&
+    Number.isFinite(Number(data.total)) &&
+    Number(data.total) >= 0;
   const parsedTotal = toSafeCount(data.total);
-  const total = Math.max(parsedTotal, defaultSum + custom.length);
+  const total =
+    hasExplicitTotal && (parsedTotal > 0 || (defaultSum === 0 && custom.length === 0))
+      ? parsedTotal
+      : defaultSum + custom.length;
 
   return { total, counts, custom };
 }
 
-/** Filter (<4 chars), mask profanity, collapse exact duplicates ("xN"), sort newest first. */
+export function truncateCustomPhrase(text: string, maxLen = 40): string {
+  if (text.length <= maxLen) return text;
+  return `${text.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+/** Group trimmed custom entries case-insensitively, mask profanity, truncate at 40 chars, sort by count then recency. */
 export function sanitizeAndCollapseCustom(
   entries: readonly BottleneckCustomEntry[],
-  maxVisible = 12,
+  maxVisible = 25,
 ): CollapsedCustomEntry[] {
   const byKey = new Map<string, CollapsedCustomEntry>();
 
   for (const entry of entries) {
     const cleaned = maskProfanity(entry.text.trim().replace(/\s+/g, ' '));
-    if (cleaned.length < 4) continue;
+    if (cleaned.length < BOTTLENECK_MIN_CHARS) continue;
 
     const dedupeKey = cleaned.toLowerCase();
     const existing = byKey.get(dedupeKey);
@@ -292,12 +312,11 @@ export function sanitizeAndCollapseCustom(
       existing.count += 1;
       if (entry.ts > existing.ts) {
         existing.ts = entry.ts;
-        existing.text = cleaned;
       }
     } else {
       byKey.set(dedupeKey, {
         key: dedupeKey,
-        text: cleaned,
+        text: truncateCustomPhrase(cleaned, 40),
         ts: entry.ts,
         count: 1,
       });
@@ -305,7 +324,7 @@ export function sanitizeAndCollapseCustom(
   }
 
   return Array.from(byKey.values())
-    .sort((a, b) => b.ts - a.ts)
+    .sort((a, b) => (b.count !== a.count ? b.count - a.count : b.ts - a.ts))
     .slice(0, maxVisible);
 }
 

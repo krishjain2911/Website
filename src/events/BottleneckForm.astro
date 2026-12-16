@@ -27,60 +27,47 @@ const { event } = Astro.props;
     aria-labelledby="bn-heading"
   >
     <div class="bn-compact-bar">
-      <span class="bn-live-pill">
-        <span class="bn-live-dot" aria-hidden="true"></span>
-        <span>LIVE</span>
-      </span>
+      <span class="bn-live-dot" aria-hidden="true"></span>
+      <span class="bn-live-word">LIVE</span>
+      <span class="bn-live-sep" aria-hidden="true">·</span>
       <span class="bn-event-title">{event.shortTitle}</span>
     </div>
 
     <div id="bn-panel-form" class="bn-panel bn-form-panel">
       <div class="bn-question-head">
-        <h1 id="bn-heading" class="bn-question">What slows your floor down the most?</h1>
-        <p class="bn-subline">Type it, or tap a suggestion.</p>
+        <h1 id="bn-heading" class="bn-question">Where does your floor lose the most time?</h1>
+        <p class="bn-subline">Pick all that apply, or type your own.</p>
       </div>
 
-      <!-- Sticky WhatsApp-Style Composer -->
+      <!-- WhatsApp-Style Token + Free-Text Composer -->
       <div class="bn-composer-sticky">
         <form id="bn-form" class="bn-composer-form" novalidate>
           <div class="bn-composer-row">
             <div id="bn-input-wrap" class="bn-input-wrap" data-multiline="false">
-              <label for="bn-input" class="bn-sr-only">Describe your shop-floor bottleneck</label>
-              <textarea
-                id="bn-input"
-                name="bottleneckText"
-                class="bn-textarea"
-                rows="1"
-                maxlength={BOTTLENECK_MAX_CHARS}
-                placeholder="Type what slows your floor down…"
-                enterkeyhint="send"
-              ></textarea>
-              <button
-                type="button"
-                id="bn-clear-btn"
-                class="bn-clear-btn"
-                aria-label="Clear selected suggestion"
-                hidden
-              >
-                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
-                  <path
-                    d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  />
-                </svg>
-              </button>
+              <div id="bn-composer-flow" class="bn-composer-flow">
+                <span id="bn-more-pill" class="bn-more-pill" hidden>+0 more</span>
+                <label for="bn-input" class="bn-sr-only">Type another shop-floor bottleneck</label>
+                <input
+                  id="bn-input"
+                  name="bottleneckText"
+                  type="text"
+                  class="bn-input"
+                  maxlength={BOTTLENECK_MAX_CHARS}
+                  placeholder="Type another…"
+                  enterkeyhint="send"
+                  autocomplete="off"
+                />
+              </div>
             </div>
 
             <button
               type="submit"
               id="bn-send-btn"
               class="bn-send-btn"
-              aria-label="Send bottleneck"
+              aria-label="Send bottlenecks"
               disabled
             >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true">
                 <path
                   d="M21.5 2.5L10.5 13.5"
                   stroke="currentColor"
@@ -116,21 +103,27 @@ const { event } = Astro.props;
         </form>
       </div>
 
-      <!-- Common Answers Suggestions -->
-      <div class="bn-suggestions-section" role="group" aria-labelledby="bn-suggestions-label">
-        <p id="bn-suggestions-label" class="bn-suggestions-label">Common answers</p>
-        <div class="bn-suggestions-list">
+      <!-- 4-col (>=768px) / 3-col (phone) Options Grid -->
+      <div class="bn-options-section" role="group" aria-labelledby="bn-options-label">
+        <div class="bn-options-header">
+          <p id="bn-options-label" class="bn-options-label">COMMON BOTTLENECKS</p>
+          <button type="button" id="bn-toggle-all-btn" class="bn-toggle-all-btn">
+            Select all
+          </button>
+        </div>
+
+        <div class="bn-options-grid">
           {BOTTLENECK_OPTIONS.map((opt) => (
             <button
               type="button"
-              class="bn-suggestion"
+              class="bn-option"
               data-choice-id={opt.id}
-              data-choice-text={opt.text}
+              data-choice-label={opt.text}
               aria-pressed="false"
             >
-              <span class="bn-suggestion-text">{opt.text}</span>
-              <span class="bn-suggestion-action" aria-hidden="true">
-                <svg class="bn-action-plus" viewBox="0 0 16 16" width="12" height="12" fill="none">
+              <span class="bn-option-text">{opt.text}</span>
+              <span class="bn-option-plus" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="11" height="11" fill="none">
                   <path
                     d="M8 2.5v11M2.5 8h11"
                     stroke="currentColor"
@@ -138,11 +131,13 @@ const { event } = Astro.props;
                     stroke-linecap="round"
                   />
                 </svg>
-                <svg class="bn-action-check" viewBox="0 0 16 16" width="12" height="12" fill="none">
+              </span>
+              <span class="bn-option-check-corner" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
                   <path
                     d="M3.2 8.4L6.5 11.7L12.8 4.8"
                     stroke="currentColor"
-                    stroke-width="2.2"
+                    stroke-width="2.4"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   />
@@ -169,8 +164,8 @@ const { event } = Astro.props;
       </div>
       <h2 class="bn-thankyou-heading">Got it, thanks!</h2>
       <p class="bn-thankyou-note">We'll share what the room said.</p>
-      <button type="button" id="bn-add-another-btn" class="bn-add-another-btn">
-        Add another
+      <button type="button" id="bn-add-more-btn" class="bn-add-more-btn">
+        Add more
       </button>
     </div>
   </section>
@@ -179,7 +174,7 @@ const { event } = Astro.props;
 <script>
   import {
     BOTTLENECK_MIN_CHARS,
-    findBottleneckOptionById,
+    BOTTLENECK_OPTIONS,
     flushPendingBottleneck,
     getOrCreateDeviceId,
     getQuerySourceParam,
@@ -194,21 +189,24 @@ const { event } = Astro.props;
 
   const form = document.getElementById('bn-form') as HTMLFormElement | null;
   const inputWrap = document.getElementById('bn-input-wrap');
-  const inputEl = document.getElementById('bn-input') as HTMLTextAreaElement | null;
-  const clearBtn = document.getElementById('bn-clear-btn') as HTMLButtonElement | null;
+  const composerFlow = document.getElementById('bn-composer-flow');
+  const morePill = document.getElementById('bn-more-pill');
+  const inputEl = document.getElementById('bn-input') as HTMLInputElement | null;
   const sendBtn = document.getElementById('bn-send-btn') as HTMLButtonElement | null;
   const hpInput = document.getElementById('bn-hp') as HTMLInputElement | null;
-  const suggestionBtns = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('.bn-suggestion'),
-  );
-  const addAnotherBtn = document.getElementById('bn-add-another-btn') as HTMLButtonElement | null;
+  const toggleAllBtn = document.getElementById('bn-toggle-all-btn') as HTMLButtonElement | null;
+  const optionBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.bn-option'));
+  const addMoreBtn = document.getElementById('bn-add-more-btn') as HTMLButtonElement | null;
 
-  let lockedChoiceId: string | null = null;
+  const optionById = new Map(BOTTLENECK_OPTIONS.map((o) => [o.id, o]));
+  const btnById = new Map<string, HTMLButtonElement>();
+  optionBtns.forEach((btn) => {
+    const id = btn.dataset.choiceId;
+    if (id) btnById.set(id, btn);
+  });
+
+  let selectedIds: string[] = [];
   let wasReady = false;
-  let lockEpoch = 0;
-  let activeFlyClone: HTMLElement | null = null;
-  let activeFlyTimer: number | null = null;
-  let baseSingleLineHeight = 0;
 
   flushPendingBottleneck(sheetEndpoint, eventSlug);
 
@@ -220,144 +218,189 @@ const { event } = Astro.props;
     root?.setAttribute('data-bn-screen', screen);
   }
 
-  function cleanupFly() {
-    if (activeFlyTimer !== null) {
-      window.clearTimeout(activeFlyTimer);
-      activeFlyTimer = null;
+  function syncSendAndAllControls(popIfNewlyReady = true) {
+    const typedLen = inputEl?.value.trim().length ?? 0;
+    const ready = selectedIds.length > 0 || typedLen >= BOTTLENECK_MIN_CHARS;
+
+    if (sendBtn) {
+      sendBtn.disabled = !ready;
+      if (ready && !wasReady && popIfNewlyReady && !prefersReducedMotion()) {
+        sendBtn.classList.remove('is-ready-pop');
+        void sendBtn.offsetWidth;
+        sendBtn.classList.add('is-ready-pop');
+      } else if (!ready) {
+        sendBtn.classList.remove('is-ready-pop');
+      }
     }
-    if (activeFlyClone) {
-      activeFlyClone.remove();
-      activeFlyClone = null;
-    }
-  }
-
-  function resizeComposer() {
-    if (!inputEl || !inputWrap) return;
-
-    if (!baseSingleLineHeight) {
-      const prev = inputEl.value;
-      inputEl.value = '';
-      inputEl.style.height = 'auto';
-      baseSingleLineHeight = inputEl.scrollHeight || 28;
-      inputEl.value = prev;
-    }
-
-    inputEl.style.height = 'auto';
-    const computed = window.getComputedStyle(inputEl);
-    const lineHeight = parseFloat(computed.lineHeight) || 23;
-    const maxHeight = Math.ceil(lineHeight * 4 + 4);
-    const nextHeight = Math.min(inputEl.scrollHeight, maxHeight);
-    inputEl.style.height = `${Math.max(nextHeight, baseSingleLineHeight)}px`;
-    inputEl.style.overflowY = inputEl.scrollHeight > maxHeight ? 'auto' : 'hidden';
-
-    const isMulti = inputEl.scrollHeight > baseSingleLineHeight + 6;
-    inputWrap.setAttribute('data-multiline', isMulti ? 'true' : 'false');
-  }
-
-  function syncSendState(popIfNewlyReady = true) {
-    if (!sendBtn || !inputEl) return;
-    const ready = lockedChoiceId !== null || inputEl.value.trim().length >= BOTTLENECK_MIN_CHARS;
-    sendBtn.disabled = !ready;
-
-    if (ready && !wasReady && popIfNewlyReady && !prefersReducedMotion()) {
-      sendBtn.classList.remove('is-ready-pop');
-      void sendBtn.offsetWidth;
-      sendBtn.classList.add('is-ready-pop');
-    } else if (!ready) {
-      sendBtn.classList.remove('is-ready-pop');
-    }
-
     wasReady = ready;
-  }
 
-  function completeLockIntoInput(choiceId: string, text: string, epoch: number) {
-    if (epoch !== lockEpoch || !inputEl || !inputWrap) return;
-    inputEl.value = text;
-    inputEl.readOnly = true;
-    inputWrap.classList.add('is-locked');
-    if (clearBtn) clearBtn.hidden = false;
-    resizeComposer();
-    syncSendState(true);
-  }
-
-  function lockSuggestion(btn: HTMLButtonElement, choiceId: string, text: string) {
-    if (!inputEl || !inputWrap) return;
-
-    cleanupFly();
-    const epoch = ++lockEpoch;
-    lockedChoiceId = choiceId;
-
-    suggestionBtns.forEach((candidate) => {
-      const isThis = candidate.dataset.choiceId === choiceId;
-      candidate.classList.toggle('is-selected', isThis);
-      candidate.classList.toggle('is-dimmed', !isThis);
-      candidate.setAttribute('aria-pressed', isThis ? 'true' : 'false');
-      candidate.disabled = !isThis;
-    });
-
-    if (prefersReducedMotion()) {
-      completeLockIntoInput(choiceId, text, epoch);
-      return;
-    }
-
-    const sourceEl = btn.querySelector<HTMLElement>('.bn-suggestion-text') ?? btn;
-    const srcRect = sourceEl.getBoundingClientRect();
-    const destRect = inputEl.getBoundingClientRect();
-
-    const clone = document.createElement('span');
-    clone.className = 'bn-fly-clone';
-    clone.textContent = text;
-    clone.style.left = `${srcRect.left}px`;
-    clone.style.top = `${srcRect.top}px`;
-    clone.style.width = `${srcRect.width}px`;
-    document.body.appendChild(clone);
-    activeFlyClone = clone;
-
-    const dx = destRect.left - srcRect.left;
-    const dy = destRect.top - srcRect.top;
-
-    window.requestAnimationFrame(() => {
-      if (epoch !== lockEpoch || !activeFlyClone) return;
-      activeFlyClone.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.96)`;
-      activeFlyClone.style.opacity = '0.25';
-    });
-
-    activeFlyTimer = window.setTimeout(() => {
-      cleanupFly();
-      completeLockIntoInput(choiceId, text, epoch);
-    }, 300);
-  }
-
-  function clearLockedSuggestion(focusInput = true) {
-    if (!inputEl || !inputWrap) return;
-
-    lockEpoch += 1;
-    cleanupFly();
-    lockedChoiceId = null;
-    inputEl.value = '';
-    inputEl.readOnly = false;
-    inputWrap.classList.remove('is-locked');
-    if (clearBtn) clearBtn.hidden = true;
-
-    suggestionBtns.forEach((btn) => {
-      btn.classList.remove('is-selected', 'is-dimmed');
-      btn.setAttribute('aria-pressed', 'false');
-      btn.disabled = false;
-    });
-
-    resizeComposer();
-    syncSendState(false);
-    if (focusInput) {
-      inputEl.focus();
+    if (toggleAllBtn) {
+      const allSelected = selectedIds.length === BOTTLENECK_OPTIONS.length;
+      toggleAllBtn.textContent = allSelected ? 'Clear' : 'Select all';
     }
   }
 
-  resizeComposer();
-  syncSendState(false);
+  function countDistinctVisualRows(flow: HTMLElement): number {
+    const tops: number[] = [];
+    const children = Array.from(flow.children) as HTMLElement[];
+    for (const child of children) {
+      if (child.hidden || child.classList.contains('bn-sr-only')) continue;
+      if (child.offsetWidth === 0 && child.offsetHeight === 0) continue;
+      const top = child.offsetTop;
+      if (!tops.some((t) => Math.abs(t - top) <= 5)) {
+        tops.push(top);
+      }
+    }
+    return tops.length;
+  }
+
+  function applyThreeLineClamp() {
+    if (!composerFlow || !morePill || !inputEl || !inputWrap) return;
+
+    const tokenEls = Array.from(composerFlow.querySelectorAll<HTMLElement>('.bn-token'));
+    tokenEls.forEach((el) => {
+      el.hidden = false;
+    });
+    morePill.hidden = true;
+
+    let rows = countDistinctVisualRows(composerFlow);
+    if (rows > 3 && tokenEls.length > 0) {
+      morePill.hidden = false;
+      let hiddenCount = 0;
+      for (let i = tokenEls.length - 1; i >= 0; i--) {
+        hiddenCount += 1;
+        tokenEls[i].hidden = true;
+        morePill.textContent = `+${hiddenCount} more`;
+        rows = countDistinctVisualRows(composerFlow);
+        if (rows <= 3) break;
+      }
+    }
+
+    inputWrap.setAttribute('data-multiline', rows > 1 ? 'true' : 'false');
+  }
+
+  function createTokenElement(id: string, label: string): HTMLSpanElement {
+    const token = document.createElement('span');
+    token.className = 'bn-token';
+    token.dataset.tokenId = id;
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'bn-token-text';
+    textSpan.textContent = label;
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'bn-token-remove';
+    removeBtn.setAttribute('aria-label', `Remove ${label}`);
+    removeBtn.innerHTML =
+      '<svg viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true"><path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeChoice(id);
+    });
+
+    token.appendChild(textSpan);
+    token.appendChild(removeBtn);
+    return token;
+  }
+
+  function renderTokens() {
+    if (!composerFlow || !morePill) return;
+
+    composerFlow.querySelectorAll('.bn-token').forEach((node) => node.remove());
+
+    const frag = document.createDocumentFragment();
+    for (const id of selectedIds) {
+      const opt = optionById.get(id);
+      if (opt) {
+        frag.appendChild(createTokenElement(opt.id, opt.text));
+      }
+    }
+    composerFlow.insertBefore(frag, morePill);
+    applyThreeLineClamp();
+  }
+
+  function syncOptionCardState(id: string, selected: boolean, animate = false) {
+    const btn = btnById.get(id);
+    if (!btn) return;
+    btn.classList.toggle('is-selected', selected);
+    btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    if (selected && animate && !prefersReducedMotion()) {
+      btn.classList.remove('is-popping');
+      void btn.offsetWidth;
+      btn.classList.add('is-popping');
+    } else if (!selected) {
+      btn.classList.remove('is-popping');
+    }
+  }
+
+  function addChoice(id: string) {
+    if (!optionById.has(id) || selectedIds.includes(id)) return;
+    selectedIds = [...selectedIds, id];
+    syncOptionCardState(id, true, true);
+    renderTokens();
+    syncSendAndAllControls(true);
+  }
+
+  function removeChoice(id: string) {
+    if (!selectedIds.includes(id)) return;
+    selectedIds = selectedIds.filter((item) => item !== id);
+    syncOptionCardState(id, false, false);
+    renderTokens();
+    syncSendAndAllControls(false);
+  }
+
+  function clearAllChoices() {
+    if (selectedIds.length === 0) return;
+    selectedIds.forEach((id) => syncOptionCardState(id, false, false));
+    selectedIds = [];
+    renderTokens();
+    syncSendAndAllControls(false);
+  }
+
+  function selectAllChoices() {
+    const newlyAdded: string[] = [];
+    for (const opt of BOTTLENECK_OPTIONS) {
+      if (!selectedIds.includes(opt.id)) {
+        selectedIds.push(opt.id);
+        newlyAdded.push(opt.id);
+      }
+    }
+    newlyAdded.forEach((id) => syncOptionCardState(id, true, true));
+    renderTokens();
+    syncSendAndAllControls(true);
+  }
+
+  optionBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.choiceId ?? '';
+      if (!id) return;
+      if (selectedIds.includes(id)) {
+        removeChoice(id);
+      } else {
+        addChoice(id);
+      }
+    });
+  });
+
+  toggleAllBtn?.addEventListener('click', () => {
+    if (selectedIds.length === BOTTLENECK_OPTIONS.length) {
+      clearAllChoices();
+    } else {
+      selectAllChoices();
+    }
+  });
+
+  inputWrap?.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('.bn-token-remove')) return;
+    inputEl?.focus();
+  });
 
   inputEl?.addEventListener('input', () => {
-    resizeComposer();
-    syncSendState(true);
+    applyThreeLineClamp();
+    syncSendAndAllControls(true);
   });
 
   inputEl?.addEventListener('keydown', (e) => {
@@ -369,61 +412,47 @@ const { event } = Astro.props;
     }
   });
 
-  suggestionBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.choiceId ?? '';
-      const text = btn.dataset.choiceText ?? '';
-      if (!id || !text) return;
-      if (lockedChoiceId === id) {
-        clearLockedSuggestion(true);
-        return;
-      }
-      lockSuggestion(btn, id, text);
-    });
-  });
-
-  clearBtn?.addEventListener('click', () => {
-    clearLockedSuggestion(true);
+  window.addEventListener('resize', () => {
+    applyThreeLineClamp();
   });
 
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!inputEl) return;
-
-    let payloadChoiceId = 'custom';
-    let payloadText = inputEl.value.trim();
-
-    if (lockedChoiceId !== null) {
-      const opt = findBottleneckOptionById(lockedChoiceId);
-      if (!opt) return;
-      payloadChoiceId = opt.id;
-      payloadText = opt.text;
-    } else if (payloadText.length < BOTTLENECK_MIN_CHARS) {
-      inputEl.focus();
+    const typedText = (inputEl?.value ?? '').trim();
+    if (selectedIds.length === 0 && typedText.length < BOTTLENECK_MIN_CHARS) {
+      inputEl?.focus();
       return;
     }
 
+    const choices = [...selectedIds];
+    const labels = choices
+      .map((id) => optionById.get(id)?.text ?? '')
+      .filter(Boolean);
+
     const payload: BottleneckPayload = {
       device: getOrCreateDeviceId(),
-      choiceId: payloadChoiceId,
-      text: payloadText,
+      choices,
+      labels,
+      text: typedText,
       website: hpInput?.value ?? '',
       t: Math.max(0, Date.now() - pageLoadedAt),
       src: getQuerySourceParam(),
     };
 
-    cleanupFly();
     setScreen('submitted');
     sendBottleneckInBackground(payload, sheetEndpoint, { pageLoadedAt, eventSlug });
   });
 
-  addAnotherBtn?.addEventListener('click', () => {
+  addMoreBtn?.addEventListener('click', () => {
     if (hpInput) hpInput.value = '';
-    clearLockedSuggestion(false);
+    if (inputEl) inputEl.value = '';
+    clearAllChoices();
     setScreen('form');
     window.scrollTo({ top: 0, behavior: 'auto' });
     inputEl?.focus();
   });
+
+  syncSendAndAllControls(false);
 </script>
 
 <style>
@@ -441,14 +470,15 @@ const { event } = Astro.props;
 
   .bn-shell {
     width: 100%;
-    max-width: 640px;
+    max-width: 760px;
+    height: 100dvh;
     margin: 0 auto;
-    padding: calc(12px + env(safe-area-inset-top)) 20px 2.5rem;
+    padding: calc(6px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 6px;
     box-sizing: border-box;
-    overflow-x: clip;
+    overflow: hidden;
   }
 
   .bn-topbar {
@@ -456,6 +486,9 @@ const { event } = Astro.props;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
+    height: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
     min-width: 0;
   }
 
@@ -465,17 +498,23 @@ const { event } = Astro.props;
     flex-shrink: 0;
   }
 
+  .bn-topbar :global(.rhsp-full-logo-img) {
+    height: 28px;
+    width: auto;
+  }
+
   .bn-card {
     background: transparent;
     border: none;
     border-radius: 0;
     padding: 0;
     box-shadow: none;
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    height: auto;
-    overflow: visible;
+    gap: 6px;
+    overflow: hidden;
     min-width: 0;
   }
 
@@ -485,19 +524,34 @@ const { event } = Astro.props;
     box-shadow: none;
   }
 
-  @media (min-width: 640px) {
+  @media (min-width: 768px) {
     .bn-shell {
+      height: auto;
+      min-height: 100dvh;
       padding: calc(1.5rem + env(safe-area-inset-top)) 20px 3rem;
+      gap: 12px;
+      overflow: visible;
+    }
+
+    .bn-topbar {
+      height: auto;
+      min-height: 48px;
+    }
+
+    .bn-topbar :global(.rhsp-full-logo-img) {
+      height: 42px;
     }
 
     .bn-card {
+      flex: none;
       background: linear-gradient(180deg, rgba(247, 148, 29, 0.045) 0%, var(--color-surface) 140px);
       border: 1px solid rgba(30, 75, 143, 0.16);
       border-top: 3px solid #F7941D;
       border-radius: 24px;
-      padding: clamp(1.5rem, 4vw, 2.25rem);
+      padding: clamp(1.5rem, 3.5vw, 2.25rem);
       box-shadow: var(--shadow-subtle);
       gap: 14px;
+      overflow: visible;
     }
 
     :global(html[data-theme="dark"]) .bn-card {
@@ -507,39 +561,18 @@ const { event } = Astro.props;
     }
   }
 
-  /* Compact Live Bar */
+  /* Compact Single-Line Live Header */
   .bn-compact-bar {
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 0.6rem;
-    max-height: 40px;
-    min-height: 28px;
+    gap: 0.38rem;
+    min-height: 20px;
+    font-size: 0.78rem;
+    line-height: 1.2;
     width: 100%;
     min-width: 0;
-  }
-
-  .bn-live-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.38rem;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #047857;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    line-height: 1;
-    white-space: nowrap;
     flex-shrink: 0;
-  }
-
-  :global(html[data-theme="dark"]) .bn-live-pill {
-    background: rgba(16, 185, 129, 0.16);
-    border-color: rgba(52, 211, 153, 0.35);
-    color: #34D399;
   }
 
   .bn-live-dot {
@@ -548,6 +581,23 @@ const { event } = Astro.props;
     border-radius: 50%;
     background-color: #10B981;
     animation: bnPulseDot 1.6s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  .bn-live-word {
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #047857;
+    flex-shrink: 0;
+  }
+
+  :global(html[data-theme="dark"]) .bn-live-word {
+    color: #34D399;
+  }
+
+  .bn-live-sep {
+    color: var(--color-text-muted);
+    font-weight: 700;
     flex-shrink: 0;
   }
 
@@ -563,9 +613,7 @@ const { event } = Astro.props;
   }
 
   .bn-event-title {
-    font-size: 0.85rem;
     font-weight: 600;
-    line-height: 1.25;
     color: var(--color-text-secondary);
     white-space: nowrap;
     overflow: hidden;
@@ -585,53 +633,76 @@ const { event } = Astro.props;
   }
 
   .bn-form-panel {
+    flex: 1;
+    min-height: 0;
     flex-direction: column;
-    gap: 0;
+    gap: 6px;
     min-width: 0;
   }
 
   .bn-question-head {
-    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
   }
 
   .bn-question {
-    margin: 0 0 4px;
-    font-size: 1.35rem;
+    margin: 0;
+    font-size: 1.15rem;
     font-weight: 800;
-    line-height: 1.25;
+    line-height: 1.2;
     letter-spacing: -0.015em;
     color: var(--color-text-primary);
   }
 
   .bn-subline {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: 0.85rem;
     font-weight: 500;
+    line-height: 1.3;
     color: var(--color-text-muted);
   }
 
-  /* Sticky WhatsApp-style Composer */
-  .bn-composer-sticky {
-    position: sticky;
-    top: calc(8px + env(safe-area-inset-top));
-    z-index: 25;
-    padding: 8px 0 12px;
-    background: color-mix(in srgb, var(--color-bg, #FFFFFF) 94%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
+  @media (min-width: 768px) {
+    .bn-form-panel {
+      flex: none;
+      gap: 0;
+    }
 
-  @media (min-width: 640px) {
-    .bn-composer-sticky {
-      background: color-mix(in srgb, var(--color-surface, #FFFFFF) 94%, transparent);
+    .bn-question-head {
+      margin-bottom: 10px;
+      gap: 4px;
+    }
+
+    .bn-question {
+      font-size: 1.35rem;
+      line-height: 1.25;
+    }
+
+    .bn-subline {
+      font-size: 0.95rem;
     }
   }
 
-  :global(html[data-theme="dark"]) .bn-composer-sticky {
-    background: color-mix(in srgb, var(--color-bg, #0F1012) 94%, transparent);
+  /* WhatsApp-style Token Composer */
+  .bn-composer-sticky {
+    position: relative;
+    z-index: 25;
+    padding: 0;
+    flex-shrink: 0;
   }
 
-  @media (min-width: 640px) {
+  @media (min-width: 768px) {
+    .bn-composer-sticky {
+      position: sticky;
+      top: calc(8px + env(safe-area-inset-top));
+      padding: 8px 0 12px;
+      background: color-mix(in srgb, var(--color-surface, #FFFFFF) 94%, transparent);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
     :global(html[data-theme="dark"]) .bn-composer-sticky {
       background: color-mix(in srgb, var(--color-surface, #1A1B20) 94%, transparent);
     }
@@ -644,10 +715,14 @@ const { event } = Astro.props;
 
   .bn-composer-row {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 8px;
     width: 100%;
     min-width: 0;
+  }
+
+  .bn-composer-row:has([data-multiline="true"]) {
+    align-items: flex-end;
   }
 
   .bn-input-wrap {
@@ -656,12 +731,12 @@ const { event } = Astro.props;
     min-height: 48px;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 9px 12px 9px 16px;
+    padding: 7px 12px;
     border-radius: 999px;
     border: 1.5px solid var(--color-border);
     background-color: var(--color-surface);
     box-sizing: border-box;
+    cursor: text;
     transition:
       border-radius 150ms ease,
       border-color 150ms ease,
@@ -670,105 +745,140 @@ const { event } = Astro.props;
   }
 
   .bn-input-wrap[data-multiline="true"] {
-    border-radius: 20px;
-    align-items: flex-end;
+    border-radius: 18px;
+    padding: 8px 12px;
   }
 
-  .bn-input-wrap:focus-within:not(.is-locked) {
+  .bn-input-wrap:focus-within {
     border-color: #1E4B8F;
     box-shadow: 0 0 0 3px rgba(30, 75, 143, 0.14);
   }
 
-  :global(html[data-theme="dark"]) .bn-input-wrap:focus-within:not(.is-locked) {
+  :global(html[data-theme="dark"]) .bn-input-wrap:focus-within {
     border-color: #2E6BD1;
     box-shadow: 0 0 0 3px rgba(46, 107, 209, 0.22);
   }
 
-  .bn-input-wrap.is-locked {
-    border: 2px solid #1E4B8F;
-    padding: 8.5px 11.5px 8.5px 15.5px;
-    background-color: rgba(30, 75, 143, 0.08);
-  }
-
-  :global(html[data-theme="dark"]) .bn-input-wrap.is-locked {
-    border: 2px solid #2E6BD1;
-    background-color: rgba(46, 107, 209, 0.16);
-  }
-
-  .bn-textarea {
+  .bn-composer-flow {
     width: 100%;
-    flex: 1;
     min-width: 0;
-    border: none;
-    background: transparent;
-    padding: 0;
-    margin: 0;
-    color: var(--color-text-primary);
-    font-family: var(--font-sans);
-    font-size: 1.05rem;
-    font-weight: 500;
-    line-height: 1.38;
-    resize: none;
-    overflow-y: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
 
-  .bn-textarea::placeholder {
-    color: var(--color-text-muted);
-  }
-
-  .bn-textarea:focus {
-    outline: none;
-  }
-
-  .bn-input-wrap.is-locked .bn-textarea {
-    font-weight: 600;
-    color: #1E4B8F;
-  }
-
-  :global(html[data-theme="dark"]) .bn-input-wrap.is-locked .bn-textarea {
-    color: #6FA3F5;
-  }
-
-  .bn-clear-btn {
-    flex: 0 0 28px;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(30, 75, 143, 0.14);
-    color: #1E4B8F;
+  :global(.bn-token) {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    transition: background-color 150ms ease, transform 120ms ease;
+    gap: 5px;
+    max-width: 100%;
+    padding: 4px 6px 4px 10px;
+    border-radius: 999px;
+    background-color: #1E4B8F;
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.2;
+    box-sizing: border-box;
+    animation: bnTokenIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .bn-clear-btn[hidden] {
+  :global(.bn-token[hidden]) {
     display: none;
   }
 
-  .bn-clear-btn:hover {
-    background: rgba(30, 75, 143, 0.24);
+  :global(html[data-theme="dark"] .bn-token) {
+    background-color: #2E6BD1;
+    color: #FFFFFF;
   }
 
-  .bn-clear-btn:active {
-    transform: scale(0.92);
+  @keyframes bnTokenIn {
+    from {
+      opacity: 0;
+      transform: scale(0.88);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
   }
 
-  .bn-clear-btn:focus-visible {
-    outline: 2px solid #1E4B8F;
-    outline-offset: 2px;
+  :global(.bn-token-text) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  :global(html[data-theme="dark"]) .bn-clear-btn {
-    background: rgba(111, 163, 245, 0.22);
-    color: #6FA3F5;
+  :global(.bn-token-remove) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+    cursor: pointer;
+    transition: background-color 120ms ease;
   }
 
-  :global(html[data-theme="dark"]) .bn-clear-btn:hover {
-    background: rgba(111, 163, 245, 0.34);
+  :global(.bn-token-remove:hover) {
+    background: rgba(255, 255, 255, 0.34);
+  }
+
+  :global(.bn-token-remove:focus-visible) {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 1px;
+  }
+
+  .bn-more-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background-color: rgba(30, 75, 143, 0.12);
+    color: #1E4B8F;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .bn-more-pill[hidden] {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .bn-more-pill {
+    background-color: rgba(111, 163, 245, 0.2);
+    color: #93BDF9;
+  }
+
+  .bn-input {
+    flex: 1 1 105px;
+    min-width: 90px;
+    border: none;
+    background: transparent;
+    padding: 2px 0;
+    margin: 0;
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.98rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .bn-input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .bn-input:focus {
+    outline: none;
   }
 
   /* Brand-Blue Round Send Button */
@@ -785,9 +895,9 @@ const { event } = Astro.props;
   }
 
   .bn-send-btn {
-    flex: 0 0 48px;
-    width: 48px;
-    height: 48px;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     border: none;
     background-color: #1E4B8F;
@@ -801,6 +911,14 @@ const { event } = Astro.props;
       background-color 150ms ease,
       transform 140ms ease,
       box-shadow 150ms ease;
+  }
+
+  @media (min-width: 768px) {
+    .bn-send-btn {
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+    }
   }
 
   :global(html[data-theme="dark"]) .bn-send-btn {
@@ -847,25 +965,6 @@ const { event } = Astro.props;
     outline-offset: 2px;
   }
 
-  /* Flying text clone from card to input */
-  :global(.bn-fly-clone) {
-    position: fixed;
-    z-index: 90;
-    margin: 0;
-    pointer-events: none;
-    font-family: var(--font-sans);
-    font-size: 0.98rem;
-    font-weight: 600;
-    line-height: 1.35;
-    color: #1E4B8F;
-    transform-origin: top left;
-    transition: transform 300ms ease-out, opacity 300ms ease-out;
-  }
-
-  :global(html[data-theme="dark"] .bn-fly-clone) {
-    color: #6FA3F5;
-  }
-
   .bn-hp {
     position: absolute;
     left: -9999px;
@@ -874,45 +973,131 @@ const { event } = Astro.props;
     overflow: hidden;
   }
 
-  /* Suggestions List */
-  .bn-suggestions-section {
-    margin-top: 6px;
+  /* 4-col (>=768px) / 3-col (phones) Compact Tile Grid */
+  .bn-options-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     min-width: 0;
   }
 
-  .bn-suggestions-label {
-    margin: 0 0 10px;
-    font-size: 0.78rem;
+  .bn-options-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .bn-options-label {
+    margin: 0;
+    font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     color: var(--color-text-muted);
   }
 
-  .bn-suggestions-list {
-    display: flex;
-    flex-direction: column;
+  .bn-toggle-all-btn {
+    border: none;
+    background: transparent;
+    padding: 4px 6px;
+    margin: -4px -6px -4px 0;
+    border-radius: 8px;
+    color: #1E4B8F;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .bn-toggle-all-btn:hover {
+    background-color: rgba(30, 75, 143, 0.08);
+  }
+
+  .bn-toggle-all-btn:focus-visible {
+    outline: 2px solid #1E4B8F;
+    outline-offset: 2px;
+  }
+
+  :global(html[data-theme="dark"]) .bn-toggle-all-btn {
+    color: #6FA3F5;
+  }
+
+  :global(html[data-theme="dark"]) .bn-toggle-all-btn:hover {
+    background-color: rgba(111, 163, 245, 0.14);
+  }
+
+  .bn-options-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
     gap: 8px;
     min-width: 0;
   }
 
-  .bn-suggestion {
+  @media (min-width: 768px) {
+    .bn-options-section {
+      flex: none;
+      margin-top: 4px;
+      gap: 8px;
+    }
+
+    .bn-options-label {
+      font-size: 0.72rem;
+    }
+
+    .bn-toggle-all-btn {
+      font-size: 0.84rem;
+    }
+
+    .bn-options-grid {
+      flex: none;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-auto-rows: auto;
+    }
+  }
+
+  @keyframes bnOptionPop {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(0.95);
+    }
+    75% {
+      transform: scale(1.03);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .bn-option {
+    position: relative;
     width: 100%;
+    height: 100%;
+    min-width: 0;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: center;
+    gap: 6px;
     min-height: 50px;
-    padding: 12px 14px;
+    padding: 8px 10px;
     border-radius: 12px;
     border: 1.5px solid var(--color-border);
     background-color: var(--color-surface);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
-    font-size: 0.98rem;
+    font-size: 0.8rem;
     font-weight: 600;
-    line-height: 1.35;
-    text-align: left;
+    line-height: 1.22;
+    text-align: center;
     cursor: pointer;
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
@@ -920,153 +1105,118 @@ const { event } = Astro.props;
       background-color 150ms ease,
       border-color 150ms ease,
       color 150ms ease,
-      opacity 150ms ease,
       transform 120ms ease;
   }
 
+  @media (min-width: 768px) {
+    .bn-option {
+      height: auto;
+      min-height: 52px;
+      font-size: 0.9rem;
+      line-height: 1.25;
+      padding: 8px 10px;
+    }
+  }
+
   @media (hover: hover) and (pointer: fine) {
-    .bn-suggestion:hover:not(:disabled):not(.is-selected) {
+    .bn-option:hover:not(.is-selected) {
       border-color: rgba(30, 75, 143, 0.55);
       background-color: rgba(30, 75, 143, 0.04);
     }
 
-    :global(html[data-theme="dark"]) .bn-suggestion:hover:not(:disabled):not(.is-selected) {
+    :global(html[data-theme="dark"]) .bn-option:hover:not(.is-selected) {
       border-color: rgba(111, 163, 245, 0.55);
       background-color: rgba(46, 107, 209, 0.1);
     }
   }
 
-  .bn-suggestion:active:not(:disabled) {
-    transform: scale(0.985);
+  .bn-option:active {
+    transform: scale(0.97);
   }
 
-  .bn-suggestion:focus-visible {
+  .bn-option:focus-visible {
     outline: 2px solid #1E4B8F;
     outline-offset: 2px;
   }
 
-  :global(html[data-theme="dark"]) .bn-suggestion:focus-visible {
+  :global(html[data-theme="dark"]) .bn-option:focus-visible {
     outline-color: #6FA3F5;
   }
 
-  .bn-suggestion-text {
+  .bn-option-text {
     min-width: 0;
-    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
-  /* 22px circular + / ✓ icon */
-  .bn-suggestion-action {
-    position: relative;
-    flex: 0 0 22px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 1.5px solid #1E4B8F;
-    color: #1E4B8F;
-    background: transparent;
+  /* + icon only on >=768px unselected */
+  .bn-option-plus {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .bn-option-plus {
+      flex: 0 0 18px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid #1E4B8F;
+      color: #1E4B8F;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      transition: opacity 140ms ease, transform 160ms ease;
+    }
+
+    :global(html[data-theme="dark"]) .bn-option-plus {
+      border-color: #6FA3F5;
+      color: #6FA3F5;
+    }
+
+    .bn-option.is-selected .bn-option-plus {
+      display: none;
+    }
+  }
+
+  /* Small white check in top-right corner when selected */
+  .bn-option-check-corner {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    width: 14px;
+    height: 14px;
+    color: #FFFFFF;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-sizing: border-box;
-    transition:
-      background-color 160ms ease,
-      border-color 160ms ease,
-      color 160ms ease;
-  }
-
-  :global(html[data-theme="dark"]) .bn-suggestion-action {
-    border-color: #6FA3F5;
-    color: #6FA3F5;
-  }
-
-  .bn-action-plus,
-  .bn-action-check {
-    position: absolute;
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
-  }
-
-  .bn-action-plus {
-    opacity: 1;
-    transform: rotate(0deg) scale(1);
-  }
-
-  .bn-action-check {
     opacity: 0;
     transform: scale(0.5);
+    pointer-events: none;
+    transition: opacity 150ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .bn-suggestion:hover:not(:disabled):not(.is-selected) .bn-suggestion-action {
-      background-color: #1E4B8F;
-      border-color: #1E4B8F;
-      color: #FFFFFF;
-    }
-
-    :global(html[data-theme="dark"]) .bn-suggestion:hover:not(:disabled):not(.is-selected) .bn-suggestion-action {
-      background-color: #2E6BD1;
-      border-color: #2E6BD1;
-      color: #FFFFFF;
-    }
-  }
-
-  .bn-suggestion:active:not(:disabled):not(.is-selected) .bn-suggestion-action {
+  .bn-option.is-selected {
     background-color: #1E4B8F;
     border-color: #1E4B8F;
     color: #FFFFFF;
   }
 
-  :global(html[data-theme="dark"]) .bn-suggestion:active:not(:disabled):not(.is-selected) .bn-suggestion-action {
+  .bn-option.is-selected.is-popping {
+    animation: bnOptionPop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :global(html[data-theme="dark"]) .bn-option.is-selected {
     background-color: #2E6BD1;
     border-color: #2E6BD1;
     color: #FFFFFF;
   }
 
-  .bn-suggestion.is-selected {
-    border: 2px solid #1E4B8F;
-    padding: 11.5px 13.5px;
-    background-color: rgba(30, 75, 143, 0.08);
-    color: #1E4B8F;
-    font-weight: 700;
-  }
-
-  .bn-suggestion.is-selected .bn-suggestion-action {
-    background-color: #1E4B8F;
-    border-color: #1E4B8F;
-    color: #FFFFFF;
-  }
-
-  .bn-suggestion.is-selected .bn-action-plus {
-    opacity: 0;
-    transform: rotate(45deg) scale(0.6);
-  }
-
-  .bn-suggestion.is-selected .bn-action-check {
+  .bn-option.is-selected .bn-option-check-corner {
     opacity: 1;
     transform: scale(1);
-  }
-
-  :global(html[data-theme="dark"]) .bn-suggestion.is-selected {
-    border-color: #2E6BD1;
-    background-color: rgba(46, 107, 209, 0.18);
-    color: #6FA3F5;
-  }
-
-  :global(html[data-theme="dark"]) .bn-suggestion.is-selected .bn-suggestion-action {
-    background-color: #2E6BD1;
-    border-color: #2E6BD1;
-    color: #FFFFFF;
-  }
-
-  .bn-suggestion.is-dimmed {
-    opacity: 0.45;
-    pointer-events: none;
-    cursor: default;
-  }
-
-  .bn-suggestion.is-dimmed .bn-suggestion-action {
-    border-color: var(--color-border);
-    color: var(--color-text-muted);
-    background: transparent;
   }
 
   /* Thank-you Screen */
@@ -1121,7 +1271,7 @@ const { event } = Astro.props;
     color: var(--color-text-secondary);
   }
 
-  .bn-add-another-btn {
+  .bn-add-more-btn {
     margin-top: 0.5rem;
     display: inline-flex;
     align-items: center;
@@ -1141,19 +1291,19 @@ const { event } = Astro.props;
     transition: background-color 150ms ease, color 150ms ease;
   }
 
-  .bn-add-another-btn:hover,
-  .bn-add-another-btn:focus-visible {
+  .bn-add-more-btn:hover,
+  .bn-add-more-btn:focus-visible {
     background-color: rgba(30, 75, 143, 0.08);
     outline: 2px solid #1E4B8F;
     outline-offset: 2px;
   }
 
-  :global(html[data-theme="dark"]) .bn-add-another-btn {
+  :global(html[data-theme="dark"]) .bn-add-more-btn {
     color: #6FA3F5;
   }
 
-  :global(html[data-theme="dark"]) .bn-add-another-btn:hover,
-  :global(html[data-theme="dark"]) .bn-add-another-btn:focus-visible {
+  :global(html[data-theme="dark"]) .bn-add-more-btn:hover,
+  :global(html[data-theme="dark"]) .bn-add-more-btn:focus-visible {
     background-color: rgba(111, 163, 245, 0.14);
     outline-color: #6FA3F5;
   }
@@ -1161,7 +1311,9 @@ const { event } = Astro.props;
   @media (prefers-reduced-motion: reduce) {
     .bn-live-dot,
     .bn-send-btn.is-ready-pop,
-    .bn-card[data-bn-screen="submitted"] .bn-check-path {
+    .bn-option.is-selected.is-popping,
+    .bn-card[data-bn-screen="submitted"] .bn-check-path,
+    :global(.bn-token) {
       animation: none;
     }
 
@@ -1170,13 +1322,10 @@ const { event } = Astro.props;
     }
 
     .bn-input-wrap,
-    .bn-clear-btn,
     .bn-send-btn,
-    .bn-suggestion,
-    .bn-suggestion-action,
-    .bn-action-plus,
-    .bn-action-check,
-    :global(.bn-fly-clone) {
+    .bn-option,
+    .bn-option-plus,
+    .bn-option-check-corner {
       transition: none;
     }
   }
