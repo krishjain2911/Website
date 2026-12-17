@@ -290,8 +290,8 @@ const liveKey = (
           const now = Date.now();
           lastGoodData = {
             ok: true,
-            total: 43,
-            poll1: { p1_exploring: 14, p1_pilot: 20, p1_production: 9 },
+            total: 49,
+            poll1: { p1_exploring: 14, p1_pilot: 20, p1_production: 9, p1_not_started: 6 },
             poll2: { p2_supply: 11, p2_shopfloor: 15, p2_backoffice: 10, p2_quality: 7 },
             poll3: {
               p3_leadership: 8,
@@ -583,7 +583,12 @@ const liveKey = (
           demoTimerId = window.setInterval(() => {
             if (document.hidden) return;
             demoTick += 1;
-            const p1Keys = ['p1_exploring', 'p1_pilot', 'p1_production'] as const;
+            const p1Keys = [
+              'p1_exploring',
+              'p1_pilot',
+              'p1_production',
+              'p1_not_started',
+            ] as const;
             const p2Keys = ['p2_supply', 'p2_shopfloor', 'p2_backoffice', 'p2_quality'] as const;
             const p3StdKeys = [
               'p3_leadership',
@@ -623,7 +628,8 @@ const liveKey = (
             lastGoodData.total =
               lastGoodData.poll1.p1_exploring +
               lastGoodData.poll1.p1_pilot +
-              lastGoodData.poll1.p1_production;
+              lastGoodData.poll1.p1_production +
+              lastGoodData.poll1.p1_not_started;
             renderResults(lastGoodData);
           }, 1000);
         }

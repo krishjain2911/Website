@@ -7,6 +7,7 @@ Drop media files into `public/images/solutions/<slug>/` and they are picked up a
 | File / Folder | Purpose | Notes |
 | --- | --- | --- |
 | `card.(webp\|png\|jpg\|svg)` | Thumbnail everywhere (Solutions menu, home rail/grid, OG image fallback) | Preferred order: `.webp`, `.png`, `.jpg`, `.jpeg`, `.svg`. Falls back to the neutral placeholder if missing. (Non-SVG `card.*` is used for `og:image` fallback.) |
+| `hero/NN-name.(webp\|png\|jpg\|gif)` | Right-side hero image or auto-rotating slideshow | Optional. Sorted naturally by file name. 1 image renders centered in the hero card; 2+ images auto-rotate every 4s (crossfade, arrows, dots, touch swipe). Click opens fullscreen in the lightbox. Sonakshi keeps its existing avatar unless a `hero/` folder is added. |
 | `workflow.(webp\|png\|jpg\|svg)` | Stage 1 workflow diagram (`How it flows today`) | Optional. Rendered at the end of Stage 1; opens fullscreen in the lightbox. |
 | `screenshot-1..3.(mp4\|webm\|webp\|png\|jpg\|gif)` | Stage 3 featured viewer (landscape) or phone-frame row (portrait) | Optional. Used when `gallery/` has fewer than 2 files. Matching `<name>.jpg` acts as the video poster rather than a separate slide. |
 | `screenshots.json` | Labels for `screenshot-1..3` thumbnails | Optional map `{ "screenshot-1.png": "Label" }`. Defaults to `View 1/2/3`. |

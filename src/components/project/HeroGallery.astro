@@ -1,0 +1,582 @@
+---
+import Icon from '../Icon.astro';
+
+export interface HeroSlide {
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+}
+
+interface Props {
+  slides: HeroSlide[];
+}
+
+const { slides } = Astro.props;
+const isMulti = slides.length > 1;
+const aspectRatio =
+  slides.length === 1
+    ? `${slides[0].width} / ${slides[0].height}`
+    : (() => {
+        const minRatio = Math.min(...slides.map((s) => (s.width && s.height ? s.width / s.height : 16 / 10)));
+        const clamped = Math.max(0.85, Math.min(2.2, minRatio));
+        return clamped.toFixed(4);
+      })();
+
+const lightboxItems = slides.map((s) => ({
+  src: s.src,
+  alt: s.alt,
+  caption: s.caption,
+  type: 'image' as const,
+}));
+---
+
+<div
+  class:list={['hg-card', { 'is-multi': isMulti }]}
+  data-hero-gallery
+  data-items={JSON.stringify(lightboxItems)}
+>
+  <div
+    class="hg-viewport"
+    style={`--hg-ratio: ${aspectRatio};`}
+    tabindex="0"
+    role="button"
+    aria-label={isMulti ? `Open hero gallery (${slides.length} images)` : `Expand ${slides[0].alt}`}
+    data-hg-trigger
+  >
+    {slides.map((slide, idx) => (
+      <img
+        src={slide.src}
+        alt={slide.alt}
+        width={slide.width}
+        height={slide.height}
+        loading={idx === 0 ? 'eager' : 'lazy'}
+        fetchpriority={idx === 0 ? 'high' : undefined}
+        decoding="async"
+        class:list={['hg-img', { 'is-active': idx === 0 }]}
+        data-hg-slide={idx}
+        aria-hidden={isMulti && idx !== 0 ? 'true' : undefined}
+        draggable="false"
+      />
+    ))}
+
+    {isMulti && (
+      <>
+        <button
+          type="button"
+          class="hg-arrow hg-prev"
+          data-hg-prev
+          aria-label="Previous hero image"
+        >
+          <Icon name="chevron-left" size={18} />
+        </button>
+        <button
+          type="button"
+          class="hg-arrow hg-next"
+          data-hg-next
+          aria-label="Next hero image"
+        >
+          <Icon name="chevron-right" size={18} />
+        </button>
+      </>
+    )}
+
+    <span class="hg-expand-chip" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 3 21 3 21 9" />
+        <polyline points="9 21 3 21 3 15" />
+        <line x1="21" y1="3" x2="14" y2="10" />
+        <line x1="3" y1="21" x2="10" y2="14" />
+      </svg>
+    </span>
+  </div>
+
+  {isMulti && (
+    <div class="hg-dots" role="tablist" aria-label="Choose hero image">
+      {slides.map((slide, idx) => (
+        <button
+          type="button"
+          role="tab"
+          class:list={['hg-dot', { 'is-active': idx === 0 }]}
+          data-hg-dot={idx}
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          aria-label={`Show image ${idx + 1} of ${slides.length}: ${slide.caption}`}
+        />
+      ))}
+    </div>
+  )}
+</div>
+
+<style>
+  .hg-card {
+    width: 100%;
+    padding: 12px;
+    border-radius: 20px;
+    border: 1px solid var(--pb-line, var(--color-border));
+    background: var(--pb-tile, var(--color-surface));
+    box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.14);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  :global(html[data-theme="dark"]) .hg-card {
+    box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.65);
+  }
+
+  .hg-viewport {
+    position: relative;
+    width: 100%;
+    max-height: 420px;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: zoom-in;
+    outline: none;
+    touch-action: pan-y;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pb-board, var(--color-bg));
+  }
+
+  .hg-card.is-multi .hg-viewport {
+    aspect-ratio: var(--hg-ratio, 16 / 10);
+  }
+
+  .hg-viewport:focus-visible {
+    outline: 2px solid var(--brand-blue-text, #1E4B8F);
+    outline-offset: 2px;
+  }
+
+  :global(html[data-theme="dark"]) .hg-viewport:focus-visible {
+    outline-color: var(--brand-blue-on-dark, #6FA3F5);
+  }
+
+  .hg-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 420px;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .hg-card.is-multi .hg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 420px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 480ms ease;
+  }
+
+  .hg-card.is-multi .hg-img.is-active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (max-width: 1023px) {
+    .hg-viewport,
+    .hg-img,
+    .hg-card.is-multi .hg-img {
+      max-height: 320px;
+    }
+  }
+
+  .hg-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(15, 23, 42, 0.62);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 180ms ease, background-color 180ms ease, transform 160ms ease;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .hg-prev {
+    left: 10px;
+  }
+
+  .hg-next {
+    right: 10px;
+  }
+
+  .hg-viewport:hover .hg-arrow,
+  .hg-viewport:focus-within .hg-arrow,
+  .hg-arrow:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .hg-arrow {
+      opacity: 0.88;
+    }
+  }
+
+  .hg-arrow:hover {
+    background: rgba(15, 23, 42, 0.85);
+  }
+
+  .hg-arrow:active {
+    transform: translateY(-50%) scale(0.94);
+  }
+
+  .hg-arrow:focus-visible {
+    outline: 2px solid #F7941D;
+    outline-offset: 2px;
+  }
+
+  .hg-expand-chip {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.58);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .hg-viewport:hover .hg-expand-chip,
+  .hg-viewport:focus-visible .hg-expand-chip {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .hg-expand-chip {
+      opacity: 0.82;
+    }
+  }
+
+  .hg-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 2px 0;
+  }
+
+  .hg-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border-radius: 999px;
+    border: 0;
+    background: var(--color-border-hover, rgba(100, 116, 139, 0.45));
+    cursor: pointer;
+    transition: width 220ms ease, background-color 220ms ease;
+  }
+
+  .hg-dot:hover {
+    background: var(--color-text-secondary);
+  }
+
+  .hg-dot.is-active {
+    width: 22px;
+    background: #F7941D;
+  }
+
+  .hg-dot:focus-visible {
+    outline: 2px solid var(--brand-blue-text, #1E4B8F);
+    outline-offset: 2px;
+  }
+
+  :global(html[data-theme="dark"]) .hg-dot:focus-visible {
+    outline-color: var(--brand-blue-on-dark, #6FA3F5);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hg-card.is-multi .hg-img,
+    .hg-arrow,
+    .hg-expand-chip,
+    .hg-dot {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  let heroGalleryAbortController: AbortController | null = null;
+  const heroTimers: number[] = [];
+  const heroObservers: IntersectionObserver[] = [];
+
+  function initHeroGalleries() {
+    heroGalleryAbortController?.abort();
+    while (heroTimers.length) {
+      const id = heroTimers.pop();
+      if (id !== undefined) window.clearInterval(id);
+    }
+    while (heroObservers.length) {
+      heroObservers.pop()?.disconnect();
+    }
+
+    const controller = new AbortController();
+    heroGalleryAbortController = controller;
+    const { signal } = controller;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-gallery]'));
+
+    cards.forEach((card) => {
+      const trigger = card.querySelector<HTMLElement>('[data-hg-trigger]');
+      const slideEls = Array.from(card.querySelectorAll<HTMLImageElement>('[data-hg-slide]'));
+      const dotEls = Array.from(card.querySelectorAll<HTMLButtonElement>('[data-hg-dot]'));
+      const prevBtn = card.querySelector<HTMLButtonElement>('[data-hg-prev]');
+      const nextBtn = card.querySelector<HTMLButtonElement>('[data-hg-next]');
+
+      if (!trigger || slideEls.length === 0) return;
+
+      let items: Array<{ src: string; alt: string; caption: string; type: 'image' }> = [];
+      try {
+        items = JSON.parse(card.getAttribute('data-items') || '[]');
+      } catch {
+        items = [];
+      }
+
+      let currentIndex = 0;
+      let isHovered = false;
+      let isFocused = false;
+      let isVisible = true;
+      let timerId: number | null = null;
+      let suppressNextClickUntil = 0;
+
+      function goTo(index: number) {
+        if (slideEls.length <= 1) return;
+        currentIndex = ((index % slideEls.length) + slideEls.length) % slideEls.length;
+        slideEls.forEach((img, idx) => {
+          const active = idx === currentIndex;
+          img.classList.toggle('is-active', active);
+          img.setAttribute('aria-hidden', active ? 'false' : 'true');
+        });
+        dotEls.forEach((dot, idx) => {
+          const active = idx === currentIndex;
+          dot.classList.toggle('is-active', active);
+          dot.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      function stopAuto() {
+        if (timerId !== null) {
+          window.clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      function syncAuto() {
+        stopAuto();
+        if (reducedMotion || slideEls.length <= 1) return;
+        if (isHovered || isFocused || !isVisible || document.hidden) return;
+        timerId = window.setInterval(() => {
+          goTo(currentIndex + 1);
+        }, 4000);
+        heroTimers.push(timerId);
+      }
+
+      function openLightbox() {
+        if (!items.length) return;
+        window.dispatchEvent(
+          new CustomEvent('rhsp:open-gallery-lightbox', {
+            detail: {
+              items,
+              index: currentIndex,
+              returnFocusEl: trigger,
+            },
+          })
+        );
+      }
+
+      prevBtn?.addEventListener(
+        'click',
+        (e) => {
+          e.stopPropagation();
+          goTo(currentIndex - 1);
+          syncAuto();
+        },
+        { signal }
+      );
+
+      nextBtn?.addEventListener(
+        'click',
+        (e) => {
+          e.stopPropagation();
+          goTo(currentIndex + 1);
+          syncAuto();
+        },
+        { signal }
+      );
+
+      dotEls.forEach((dot, idx) => {
+        dot.addEventListener(
+          'click',
+          (e) => {
+            e.stopPropagation();
+            goTo(idx);
+            syncAuto();
+          },
+          { signal }
+        );
+      });
+
+      trigger.addEventListener(
+        'click',
+        (e) => {
+          if (performance.now() < suppressNextClickUntil) return;
+          if ((e.target as HTMLElement).closest('[data-hg-prev], [data-hg-next]')) return;
+          openLightbox();
+        },
+        { signal }
+      );
+
+      trigger.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.target !== trigger) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openLightbox();
+          } else if (slideEls.length > 1 && e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goTo(currentIndex - 1);
+            syncAuto();
+          } else if (slideEls.length > 1 && e.key === 'ArrowRight') {
+            e.preventDefault();
+            goTo(currentIndex + 1);
+            syncAuto();
+          }
+        },
+        { signal }
+      );
+
+      // Touch & pointer swipe on viewport
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      let swiping = false;
+
+      trigger.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (slideEls.length <= 1) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if ((e.target as HTMLElement).closest('[data-hg-prev], [data-hg-next]')) return;
+          swiping = true;
+          swipeStartX = e.clientX;
+          swipeStartY = e.clientY;
+        },
+        { signal }
+      );
+
+      trigger.addEventListener(
+        'pointerup',
+        (e) => {
+          if (!swiping) return;
+          swiping = false;
+          const dx = e.clientX - swipeStartX;
+          const dy = e.clientY - swipeStartY;
+          if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+            suppressNextClickUntil = performance.now() + 250;
+            goTo(currentIndex + (dx < 0 ? 1 : -1));
+            syncAuto();
+          }
+        },
+        { signal }
+      );
+
+      trigger.addEventListener(
+        'pointercancel',
+        () => {
+          swiping = false;
+        },
+        { signal }
+      );
+
+      if (slideEls.length > 1) {
+        card.addEventListener(
+          'pointerenter',
+          (e) => {
+            if (e.pointerType === 'touch') return;
+            isHovered = true;
+            syncAuto();
+          },
+          { signal }
+        );
+
+        card.addEventListener(
+          'pointerleave',
+          (e) => {
+            if (e.pointerType === 'touch') return;
+            isHovered = false;
+            syncAuto();
+          },
+          { signal }
+        );
+
+        card.addEventListener(
+          'focusin',
+          () => {
+            isFocused = true;
+            syncAuto();
+          },
+          { signal }
+        );
+
+        card.addEventListener(
+          'focusout',
+          (e) => {
+            if (!card.contains(e.relatedTarget as Node | null)) {
+              isFocused = false;
+              syncAuto();
+            }
+          },
+          { signal }
+        );
+
+        if ('IntersectionObserver' in window) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              isVisible = entries[0]?.isIntersecting ?? true;
+              syncAuto();
+            },
+            { threshold: 0.15 }
+          );
+          io.observe(card);
+          heroObservers.push(io);
+        }
+
+        document.addEventListener('visibilitychange', syncAuto, { signal });
+        syncAuto();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHeroGalleries);
+  } else {
+    initHeroGalleries();
+  }
+  document.addEventListener('astro:page-load', initHeroGalleries);
+</script>

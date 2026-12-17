@@ -1,11 +1,102 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import type { CollectionEntry } from 'astro:content';
 import Icon from '../Icon.astro';
 import MediaSlot from './MediaSlot.astro';
 import MediaPicture from './MediaPicture.astro';
+import HeroGallery, { type HeroSlide } from './HeroGallery.astro';
 
 interface Props {
   product: CollectionEntry<'products'>;
+}
+
+const HERO_IMAGE_EXTS = new Set(['.webp', '.png', '.jpg', '.jpeg', '.gif']);
+
+function readImageDimensions(absPath: string): { width: number; height: number } | null {
+  try {
+    const buf = fs.readFileSync(absPath);
+    const lower = absPath.toLowerCase();
+
+    if (lower.endsWith('.png') && buf.length >= 24 && buf.toString('ascii', 12, 16) === 'IHDR') {
+      return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+    }
+
+    if (
+      lower.endsWith('.gif') &&
+      buf.length >= 10 &&
+      (buf.toString('ascii', 0, 6) === 'GIF87a' || buf.toString('ascii', 0, 6) === 'GIF89a')
+    ) {
+      return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+    }
+
+    if (lower.endsWith('.webp') && buf.length >= 30 && buf.toString('ascii', 8, 12) === 'WEBP') {
+      const chunk = buf.toString('ascii', 12, 16);
+      if (chunk === 'VP8X') {
+        return {
+          width: 1 + buf.readUIntLE(24, 3),
+          height: 1 + buf.readUIntLE(27, 3),
+        };
+      }
+      if (chunk === 'VP8 ' && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+        return {
+          width: buf.readUInt16LE(26) & 0x3fff,
+          height: buf.readUInt16LE(28) & 0x3fff,
+        };
+      }
+      if (chunk === 'VP8L') {
+        const b0 = buf[21], b1 = buf[22], b2 = buf[23], b3 = buf[24];
+        return {
+          width: 1 + (b0 | ((b1 & 0x3f) << 8)),
+          height: 1 + ((b1 >> 6) | (b2 << 2) | ((b3 & 0x0f) << 10)),
+        };
+      }
+    }
+
+    if ((lower.endsWith('.jpg') || lower.endsWith('.jpeg')) && buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 4 <= buf.length) {
+        if (buf[offset] !== 0xff) {
+          offset++;
+          continue;
+        }
+        while (offset < buf.length && buf[offset] === 0xff) offset++;
+        if (offset >= buf.length) break;
+        const marker = buf[offset];
+        offset++;
+        if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+          continue;
+        }
+        if (offset + 2 > buf.length) break;
+        const segLen = buf.readUInt16BE(offset);
+        const isSof =
+          (marker >= 0xc0 && marker <= 0xc3) ||
+          (marker >= 0xc5 && marker <= 0xc7) ||
+          (marker >= 0xc9 && marker <= 0xcb) ||
+          (marker >= 0xcd && marker <= 0xcf);
+        if (isSof && offset + 7 <= buf.length) {
+          return {
+            height: buf.readUInt16BE(offset + 3),
+            width: buf.readUInt16BE(offset + 5),
+          };
+        }
+        if (segLen < 2) break;
+        offset += segLen;
+      }
+    }
+  } catch {
+    // Fallback handled by caller
+  }
+  return null;
+}
+
+function formatHeroLabel(fileName: string, solutionName: string): string {
+  const cleaned = fileName
+    .replace(/\.[^/.]+$/, '')
+    .replace(/^\d+[-_\s]*/, '')
+    .replace(/[-_]+/g, ' ')
+    .trim();
+  return cleaned ? `${solutionName} — ${cleaned}` : `${solutionName} overview`;
 }
 
 const { product } = Astro.props;
@@ -13,7 +104,43 @@ const p = product.data;
 const isRebuilt = !!p.stage1;
 const outcomes = !isRebuilt && p.outcomes && p.outcomes.length > 0 ? p.outcomes.slice(0, 3) : [];
 const flowStrip = !isRebuilt && p.flowStrip && p.flowStrip.length > 0 ? p.flowStrip : [];
-const showHeroMedia = product.slug === 'sonakshi';
+
+const heroDirAbs = path.resolve(process.cwd(), 'public', 'images', 'solutions', product.slug, 'hero');
+let heroCaptions: Record<string, string> = {};
+const heroCaptionsPath = path.join(heroDirAbs, 'captions.json');
+if (fs.existsSync(heroCaptionsPath)) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(heroCaptionsPath, 'utf-8'));
+    if (parsed && typeof parsed === 'object') heroCaptions = parsed;
+  } catch {}
+}
+
+const heroFiles = fs.existsSync(heroDirAbs)
+  ? fs
+      .readdirSync(heroDirAbs)
+      .filter((name) => {
+        const ext = path.extname(name).toLowerCase();
+        return HERO_IMAGE_EXTS.has(ext) && fs.statSync(path.join(heroDirAbs, name)).isFile();
+      })
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+  : [];
+
+const solutionName = p.shortTitle || p.title;
+const heroSlides: HeroSlide[] = heroFiles.map((fileName) => {
+  const absPath = path.join(heroDirAbs, fileName);
+  const dims = readImageDimensions(absPath) ?? { width: 1280, height: 800 };
+  const label = heroCaptions[fileName] || formatHeroLabel(fileName, solutionName);
+  return {
+    src: `/images/solutions/${product.slug}/hero/${fileName}`,
+    alt: label,
+    caption: label,
+    width: dims.width,
+    height: dims.height,
+  };
+});
+
+const hasHeroFolderImages = heroSlides.length >= 1;
+const showHeroMedia = hasHeroFolderImages || product.slug === 'sonakshi';
 ---
 
 <header class="project-hero-section" aria-labelledby="project-hero-title">
@@ -133,7 +260,9 @@ const showHeroMedia = product.slug === 'sonakshi';
       <!-- Right: Hero Media -->
       {showHeroMedia && (
       <div class="project-hero-right">
-        {isRebuilt ? (
+        {hasHeroFolderImages ? (
+          <HeroGallery slides={heroSlides} />
+        ) : isRebuilt ? (
           <div class="hero-browser-window card-mastercard">
             <div class="browser-frame-chrome" aria-hidden="true">
               <div class="browser-dots">
@@ -236,8 +365,9 @@ const showHeroMedia = product.slug === 'sonakshi';
 
   @media (min-width: 1024px) {
     .project-hero-grid {
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
       gap: 3rem;
+      align-items: center;
     }
   }
 

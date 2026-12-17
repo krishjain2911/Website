@@ -4,7 +4,7 @@ import { events, formatEventDate, getEventStatus, getEventStatusLabel } from '..
 export const FEATURES = {
   arrival: true,
   tilt: true,
-  finder: true,
+  finder: false,
   search: true,
   quickTake: true,
   emptySlots: true,
@@ -86,7 +86,7 @@ export interface BoardTileItem {
   quickTake?: string;
   tag: string; // "Coming soon" | "Solution" | "Guide" | "Interactive" | "Tool" | "Comparison"
   href: string;
-  action?: 'open-adapter' | 'open-finder' | 'open-workload-engine' | 'open-blueprint-explorer';
+  action?: 'open-adapter' | 'open-workload-engine' | 'open-blueprint-explorer';
   iconName: IconName;
   pegColor: string;
   searchTerms?: string;
@@ -360,7 +360,7 @@ export const tiles: BoardTileItem[] = [
     pegColor: '#F7941D'
   },
 
-  // Zone 3: Playground (interactive tools and comparisons)
+  // Zone 4: Playground (interactive tools)
   {
     slug: 'adapter-widget',
     zoneId: 'playground',
@@ -370,17 +370,6 @@ export const tiles: BoardTileItem[] = [
     href: '#adapter-modal',
     action: 'open-adapter',
     iconName: 'sliders',
-    pegColor: '#F7941D'
-  },
-  {
-    slug: 'peg-finder',
-    zoneId: 'playground',
-    title: 'Peg Finder',
-    description: 'Answer three quick questions to highlight your starting point.',
-    tag: 'Interactive',
-    href: '#finder-modal',
-    action: 'open-finder',
-    iconName: 'compass',
     pegColor: '#F7941D'
   },
   ...(FEATURES.workloadEngine
@@ -410,46 +399,6 @@ export const tiles: BoardTileItem[] = [
     iconName: 'layers',
     pegColor: '#F7941D',
     searchTerms: 'agentic system blueprint core components reasoning llms orchestration tools apis enterprise context agent evals observability hitl'
-  },
-  {
-    slug: 'priority-picker',
-    zoneId: 'playground',
-    title: 'Priority picker',
-    description: 'Toggle decision criteria to weigh architectural options.',
-    tag: 'Tool',
-    href: '/peg-board/outsystems-vs-mern#picker-section',
-    iconName: 'sliders',
-    pegColor: '#F7941D'
-  },
-  {
-    slug: 'calc-outsystems-vs-mern',
-    zoneId: 'playground',
-    title: 'OutSystems vs MERN',
-    description: 'Side-by-side comparison across speed, governance and control.',
-    tag: 'Comparison',
-    href: '/peg-board/outsystems-vs-mern#comparison-table',
-    iconName: 'layers',
-    pegColor: '#F7941D'
-  },
-  {
-    slug: 'calc-o11-vs-odc',
-    zoneId: 'playground',
-    title: 'O11 vs ODC',
-    description: 'Compare containerized cloud deployment and traditional architectures.',
-    tag: 'Comparison',
-    href: '/peg-board/o11-vs-odc#comparison-table',
-    iconName: 'cloud',
-    pegColor: '#F7941D'
-  },
-  {
-    slug: 'calc-cloud-vs-on-premises',
-    zoneId: 'playground',
-    title: 'Cloud vs on-premises',
-    description: 'Compare isolation, residency boundaries and operational overhead.',
-    tag: 'Comparison',
-    href: '/peg-board/cloud-vs-on-premises#comparison-table',
-    iconName: 'server',
-    pegColor: '#F7941D'
   },
 
   // Zone 5: Events (generated from src/events/config.ts)

@@ -6,6 +6,7 @@ export const POLL_1_OPTIONS = [
   { id: 'p1_exploring', label: 'Exploring & Evaluating Use Cases' },
   { id: 'p1_pilot', label: 'Running Isolated Pilot / PoC Projects' },
   { id: 'p1_production', label: 'Hands-On Production Implementation' },
+  { id: 'p1_not_started', label: 'Yet to start' },
 ] as const;
 
 export const POLL_2_OPTIONS = [
@@ -618,6 +619,7 @@ export function createEmptyLiveResults(): LivePollResults {
       p1_exploring: 0,
       p1_pilot: 0,
       p1_production: 0,
+      p1_not_started: 0,
     },
     poll2: {
       p2_supply: 0,
@@ -682,6 +684,7 @@ export function parseLivePollResults(rawData: unknown): LivePollResults | null {
       p1_exploring: toSafeCount(rawPoll1.p1_exploring),
       p1_pilot: toSafeCount(rawPoll1.p1_pilot),
       p1_production: toSafeCount(rawPoll1.p1_production),
+      p1_not_started: toSafeCount(rawPoll1.p1_not_started),
     },
     poll2: {
       p2_supply: toSafeCount(rawPoll2.p2_supply),

@@ -2,7 +2,6 @@
 import Icon from '../Icon.astro';
 import BoardTile from './BoardTile.astro';
 import MyBoardDrawer from './MyBoardDrawer.astro';
-import PegFinder from './PegFinder.astro';
 import AdapterWidget from './AdapterWidget.astro';
 import WorkloadEngine from '../playground/WorkloadEngine.astro';
 import BlueprintExplorer from '../playground/BlueprintExplorer.astro';
@@ -233,7 +232,6 @@ const boardTiles: BoardTileItem[] = [
   </section>
 
   <!-- Interactive Modals for Playground Tools -->
-  <PegFinder />
   <AdapterWidget />
   {FEATURES.workloadEngine && <WorkloadEngine />}
   <BlueprintExplorer />
@@ -755,8 +753,21 @@ const boardTiles: BoardTileItem[] = [
     const TOTAL_PEGS = tiles.length;
     const CIRCUMFERENCE = 2 * Math.PI * 15; // ~94.248
 
-    function syncExploredUI() {
+    function getValidExploredSlugs(): string[] {
       const explored = getExploredSlugs();
+      const valid = explored.filter((slug) => tilesBySlug.has(slug));
+      if (valid.length !== explored.length) {
+        try {
+          window.sessionStorage?.setItem('rhsp.pegboard.v3.explored', JSON.stringify(valid));
+          window.localStorage?.removeItem('rhsp.pegboard.v3.explored');
+          window.localStorage?.removeItem('rhsp.pegboard.explored');
+        } catch {}
+      }
+      return valid;
+    }
+
+    function syncExploredUI() {
+      const explored = getValidExploredSlugs();
       const count = Math.min(explored.length, TOTAL_PEGS);
       if (countText) {
         countText.textContent = `${count} of ${TOTAL_PEGS}`;
