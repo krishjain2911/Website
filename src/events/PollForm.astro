@@ -42,6 +42,9 @@ const { event } = Astro.props;
         <div class="poll-progress-seg" id="poll-prog-2">
           <span class="poll-progress-fill"></span>
         </div>
+        <div class="poll-progress-seg" id="poll-prog-3">
+          <span class="poll-progress-fill"></span>
+        </div>
       </div>
 
       <div id="poll-alert" class="poll-alert" role="alert" hidden></div>
@@ -57,11 +60,14 @@ const { event } = Astro.props;
           <legend class="ld-poll-legend">
             <span class="ld-poll-step">Question {poll.index} of {LIVE_POLLS.length}</span>
             <span class="ld-label">{poll.question}<span class="ld-required" aria-hidden="true">*</span></span>
+            {poll.key === 'poll3' && (
+              <span class="ld-poll-hint">Helps us see who's in the room.</span>
+            )}
           </legend>
 
-          <div class="ld-poll-options">
+          <div class:list={['ld-poll-options', poll.key === 'poll3' && 'ld-poll-options-grid']}>
             {poll.options.map((opt) => (
-              <label class="ld-poll-option">
+              <label class:list={['ld-poll-option', opt.id === 'p3_other' && 'ld-poll-option-full']}>
                 <input
                   type="radio"
                   name={poll.key}
@@ -76,6 +82,25 @@ const { event } = Astro.props;
               </label>
             ))}
           </div>
+
+          {poll.key === 'poll3' && (
+            <div id="poll-poll3-other-wrap" class="poll-other-wrap" aria-hidden="true">
+              <div class="poll-other-inner">
+                <label class="poll-sr-only" for="poll-poll3-other-input">Type your role</label>
+                <input
+                  id="poll-poll3-other-input"
+                  name="poll3Other"
+                  type="text"
+                  class="poll-other-input"
+                  placeholder="Type your role"
+                  maxlength="60"
+                  enterkeyhint="done"
+                  autocomplete="organization-title"
+                  disabled
+                />
+              </div>
+            </div>
+          )}
 
           <p id={`poll-${poll.key}-error`} class="ld-field-error" role="status" aria-live="polite" hidden></p>
         </fieldset>
@@ -98,7 +123,7 @@ const { event } = Astro.props;
 
       <div class="poll-submit-bar">
         <button type="submit" id="poll-submit-btn" class="ld-submit-btn" disabled>
-          <span id="poll-submit-label">Answer both questions</span>
+          <span id="poll-submit-label">Answer all 3 questions</span>
         </button>
       </div>
     </form>
@@ -127,12 +152,15 @@ const { event } = Astro.props;
 <script>
   import {
     LIVE_POLLS,
+    POLL_DISPLAY_ORDER,
     flushPendingPollVote,
     getOrCreateDeviceId,
     getQuerySourceParam,
     sendVoteInBackground,
     type Poll1OptionId,
     type Poll2OptionId,
+    type Poll3OptionId,
+    type PollKey,
     type PollVotePayload,
   } from './luckyDraw';
 
@@ -145,12 +173,16 @@ const { event } = Astro.props;
   const hpInput = document.getElementById('poll-hp') as HTMLInputElement | null;
   const submitBtn = document.getElementById('poll-submit-btn') as HTMLButtonElement | null;
   const submitLabel = document.getElementById('poll-submit-label');
-  const prog1 = document.getElementById('poll-prog-1');
-  const prog2 = document.getElementById('poll-prog-2');
-  const q2Fieldset = document.getElementById('poll-poll2-fieldset');
+  const progEls = [
+    document.getElementById('poll-prog-1'),
+    document.getElementById('poll-prog-2'),
+    document.getElementById('poll-prog-3'),
+  ];
+  const poll3OtherWrap = document.getElementById('poll-poll3-other-wrap');
+  const poll3OtherInput = document.getElementById('poll-poll3-other-input') as HTMLInputElement | null;
   const voteAgainBtn = document.getElementById('poll-vote-again-btn') as HTMLButtonElement | null;
 
-  let q1ScrollTimer: number | null = null;
+  let autoScrollTimer: number | null = null;
   let wasReady = false;
 
   flushPendingPollVote(pollEndpoint, eventSlug);
@@ -159,7 +191,63 @@ const { event } = Astro.props;
     root?.setAttribute('data-poll-screen', screen);
   }
 
-  function setFieldError(key: 'poll1' | 'poll2', message: string) {
+  function isPollKey(name: string): name is PollKey {
+    return name === 'poll1' || name === 'poll2' || name === 'poll3';
+  }
+
+  function getCheckedValue(key: PollKey): string {
+    return form?.querySelector<HTMLInputElement>(`input[name="${key}"]:checked`)?.value ?? '';
+  }
+
+  function getOtherRoleText(): string {
+    return (poll3OtherInput?.value ?? '').trim().slice(0, 60);
+  }
+
+  function isQuestionAnswered(key: PollKey): boolean {
+    const question = LIVE_POLLS.find((q) => q.key === key);
+    if (!question) return false;
+    const val = getCheckedValue(key);
+    if (!question.options.some((opt) => opt.id === val)) return false;
+    if (key === 'poll3' && val === 'p3_other') {
+      return getOtherRoleText().length >= 2;
+    }
+    return true;
+  }
+
+  function syncOtherField(shouldFocus = false) {
+    const isOther = getCheckedValue('poll3') === 'p3_other';
+    if (poll3OtherWrap) {
+      poll3OtherWrap.classList.toggle('is-open', isOther);
+      poll3OtherWrap.setAttribute('aria-hidden', isOther ? 'false' : 'true');
+    }
+    if (poll3OtherInput) {
+      poll3OtherInput.disabled = !isOther;
+      if (!isOther) {
+        poll3OtherInput.value = '';
+      } else if (shouldFocus) {
+        window.requestAnimationFrame(() => poll3OtherInput.focus());
+      }
+    }
+  }
+
+  function scrollToFieldset(key: PollKey) {
+    const fieldset = document.getElementById(`poll-${key}-fieldset`);
+    if (!fieldset) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fieldset.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }
+
+  function clearAutoScroll() {
+    if (autoScrollTimer !== null) {
+      window.clearTimeout(autoScrollTimer);
+      autoScrollTimer = null;
+    }
+  }
+
+  function setFieldError(key: PollKey, message: string) {
     const fieldset = document.getElementById(`poll-${key}-fieldset`);
     const errorEl = document.getElementById(`poll-${key}-error`);
     if (fieldset) {
@@ -179,56 +267,71 @@ const { event } = Astro.props;
 
   function syncFormState(pulseOnEnable = true) {
     if (!form) return;
-    const val1 = form.querySelector<HTMLInputElement>('input[name="poll1"]:checked')?.value ?? '';
-    const val2 = form.querySelector<HTMLInputElement>('input[name="poll2"]:checked')?.value ?? '';
-    const answered1 = LIVE_POLLS[0].options.some((opt) => opt.id === val1);
-    const answered2 = LIVE_POLLS[1].options.some((opt) => opt.id === val2);
+    let allReady = true;
+    POLL_DISPLAY_ORDER.forEach((key, idx) => {
+      const answered = isQuestionAnswered(key);
+      progEls[idx]?.classList.toggle('is-filled', answered);
+      if (!answered) allReady = false;
+    });
 
-    prog1?.classList.toggle('is-filled', answered1);
-    prog2?.classList.toggle('is-filled', answered2);
-
-    const isReady = answered1 && answered2;
     if (submitBtn) {
-      submitBtn.disabled = !isReady;
-      if (isReady && !wasReady && pulseOnEnable) {
+      submitBtn.disabled = !allReady;
+      if (allReady && !wasReady && pulseOnEnable) {
         submitBtn.classList.remove('is-ready-pulse');
         void submitBtn.offsetWidth;
         submitBtn.classList.add('is-ready-pulse');
-      } else if (!isReady) {
+      } else if (!allReady) {
         submitBtn.classList.remove('is-ready-pulse');
       }
     }
     if (submitLabel) {
-      submitLabel.textContent = isReady ? 'Submit my vote →' : 'Answer both questions';
+      submitLabel.textContent = allReady ? 'Submit my vote →' : 'Answer all 3 questions';
     }
-    wasReady = isReady;
+    wasReady = allReady;
   }
 
+  syncOtherField(false);
   syncFormState(false);
 
   form?.addEventListener('change', (e) => {
     const target = e.target as HTMLInputElement | null;
-    if (target?.name === 'poll1' || target?.name === 'poll2') {
-      setFieldError(target.name, '');
-      setFormAlert('');
-      syncFormState(true);
+    if (!target || !isPollKey(target.name)) return;
 
-      if (target.name === 'poll1') {
-        if (q1ScrollTimer !== null) {
-          window.clearTimeout(q1ScrollTimer);
-        }
-        q1ScrollTimer = window.setTimeout(() => {
-          q1ScrollTimer = null;
-          if (!q2Fieldset) return;
-          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          q2Fieldset.scrollIntoView({
-            behavior: reduced ? 'auto' : 'smooth',
-            block: 'start',
-          });
-        }, 250);
-      } else if (target.name === 'poll2' && q1ScrollTimer !== null) {
-        window.clearTimeout(q1ScrollTimer);
-        q1ScrollTimer = null;
+    const changedKey = target.name;
+    setFieldError(changedKey, '');
+    setFormAlert('');
+    if (changedKey === 'poll3') {
+      syncOtherField(true);
+    }
+    syncFormState(true);
+
+    clearAutoScroll();
+    const orderIdx = POLL_DISPLAY_ORDER.indexOf(changedKey);
+    const nextKey = orderIdx >= 0 ? POLL_DISPLAY_ORDER[orderIdx + 1] : undefined;
+    const shouldWaitForTyping = changedKey === 'poll3' && target.value === 'p3_other';
+
+    if (nextKey && !shouldWaitForTyping) {
+      autoScrollTimer = window.setTimeout(() => {
+        autoScrollTimer = null;
+        scrollToFieldset(nextKey);
+      }, 250);
+    }
+  });
+
+  poll3OtherInput?.addEventListener('input', () => {
+    setFieldError('poll3', '');
+    setFormAlert('');
+    syncFormState(true);
+  });
+
+  poll3OtherInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (getOtherRoleText().length >= 2) {
+        poll3OtherInput.blur();
+        scrollToFieldset(POLL_DISPLAY_ORDER[1]);
+      } else {
+        setFieldError('poll3', 'Please type your role');
       }
     }
   });
@@ -237,34 +340,53 @@ const { event } = Astro.props;
     e.preventDefault();
     if (!form) return;
 
-    if (q1ScrollTimer !== null) {
-      window.clearTimeout(q1ScrollTimer);
-      q1ScrollTimer = null;
+    clearAutoScroll();
+    setFormAlert('');
+
+    const values: Record<PollKey, string> = {
+      poll1: getCheckedValue('poll1'),
+      poll2: getCheckedValue('poll2'),
+      poll3: getCheckedValue('poll3'),
+    };
+    const otherText = getOtherRoleText();
+
+    let firstMissing: PollKey | null = null;
+    let firstMissingNeedsOther = false;
+
+    for (const key of POLL_DISPLAY_ORDER) {
+      const question = LIVE_POLLS.find((q) => q.key === key);
+      const hasOption = Boolean(question?.options.some((opt) => opt.id === values[key]));
+      if (!hasOption) {
+        setFieldError(key, 'Please choose one');
+        if (!firstMissing) firstMissing = key;
+      } else if (key === 'poll3' && values.poll3 === 'p3_other' && otherText.length < 2) {
+        setFieldError('poll3', 'Please type your role');
+        if (!firstMissing) {
+          firstMissing = 'poll3';
+          firstMissingNeedsOther = true;
+        }
+      } else {
+        setFieldError(key, '');
+      }
     }
 
-    setFormAlert('');
-    const checked1 = form.querySelector<HTMLInputElement>('input[name="poll1"]:checked');
-    const checked2 = form.querySelector<HTMLInputElement>('input[name="poll2"]:checked');
-    const val1 = checked1?.value ?? '';
-    const val2 = checked2?.value ?? '';
-
-    const valid1 = LIVE_POLLS[0].options.some((opt) => opt.id === val1);
-    const valid2 = LIVE_POLLS[1].options.some((opt) => opt.id === val2);
-
-    setFieldError('poll1', valid1 ? '' : 'Please choose one');
-    setFieldError('poll2', valid2 ? '' : 'Please choose one');
-
-    if (!valid1 || !valid2) {
-      const firstMissing = !valid1 ? 'poll1' : 'poll2';
-      const firstInput = form.querySelector<HTMLInputElement>(`input[name="${firstMissing}"]`);
-      firstInput?.focus();
+    if (firstMissing) {
+      scrollToFieldset(firstMissing);
+      if (firstMissingNeedsOther && poll3OtherInput) {
+        poll3OtherInput.focus();
+      } else {
+        const firstInput = form.querySelector<HTMLInputElement>(`input[name="${firstMissing}"]`);
+        firstInput?.focus();
+      }
       return;
     }
 
     const payload: PollVotePayload = {
       device: getOrCreateDeviceId(),
-      poll1: val1 as Poll1OptionId,
-      poll2: val2 as Poll2OptionId,
+      poll1: values.poll1 as Poll1OptionId,
+      poll2: values.poll2 as Poll2OptionId,
+      poll3: values.poll3 as Poll3OptionId,
+      poll3Other: values.poll3 === 'p3_other' ? otherText : '',
       website: hpInput?.value ?? '',
       t: Math.max(0, Date.now() - pageLoadedAt),
       src: getQuerySourceParam(),
@@ -275,17 +397,18 @@ const { event } = Astro.props;
   });
 
   voteAgainBtn?.addEventListener('click', () => {
-    if (q1ScrollTimer !== null) {
-      window.clearTimeout(q1ScrollTimer);
-      q1ScrollTimer = null;
-    }
+    clearAutoScroll();
     form?.reset();
-    setFieldError('poll1', '');
-    setFieldError('poll2', '');
+    for (const key of POLL_DISPLAY_ORDER) {
+      setFieldError(key, '');
+    }
+    syncOtherField(false);
     setFormAlert('');
     syncFormState(false);
     setScreen('form');
-    const firstInput = form?.querySelector<HTMLInputElement>('input[name="poll1"]');
+    const firstKey = POLL_DISPLAY_ORDER[0];
+    scrollToFieldset(firstKey);
+    const firstInput = form?.querySelector<HTMLInputElement>(`input[name="${firstKey}"]`);
     firstInput?.focus();
   });
 </script>
@@ -431,10 +554,10 @@ const { event } = Astro.props;
     flex: 1;
   }
 
-  /* 2-Segment Progress Bar */
+  /* 3-Segment Progress Bar */
   .poll-progress {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
     width: 100%;
     margin: 0 0 16px 0;
@@ -617,6 +740,139 @@ const { event } = Astro.props;
     flex-direction: column;
     gap: 10px;
     width: 100%;
+  }
+
+  .ld-poll-hint {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+  }
+
+  .ld-poll-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ld-poll-options-grid .ld-poll-option {
+    align-items: center;
+    min-height: 48px;
+    padding: 10px 12px;
+    gap: 0.55rem;
+    border-radius: 12px;
+  }
+
+  .ld-poll-options-grid .ld-poll-option-full {
+    grid-column: 1 / -1;
+  }
+
+  .ld-poll-options-grid .ld-poll-radio-mark {
+    width: 19px;
+    height: 19px;
+    margin-top: 0;
+  }
+
+  .ld-poll-options-grid .ld-poll-radio-dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .ld-poll-options-grid .ld-poll-option-text {
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .ld-poll-options-grid .ld-poll-option:has(.ld-poll-radio:checked),
+  :global(html[data-theme="dark"]) .ld-poll-options-grid .ld-poll-option:has(.ld-poll-radio:checked) {
+    padding: 9.5px 11.5px;
+  }
+
+  /* Animated "Type your role" input */
+  .poll-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .poll-other-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    margin-top: 0;
+    pointer-events: none;
+    transition:
+      grid-template-rows 220ms ease,
+      opacity 180ms ease,
+      margin-top 220ms ease;
+  }
+
+  .poll-other-wrap.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-top: 10px;
+    pointer-events: auto;
+  }
+
+  .poll-other-inner {
+    overflow: hidden;
+    min-height: 0;
+    padding: 2px;
+  }
+
+  .poll-other-input {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--brand-blue-text, #1E4B8F);
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.35;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .poll-other-input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .poll-other-input:focus {
+    box-shadow: 0 0 0 3px rgba(30, 75, 143, 0.2);
+  }
+
+  :global(html[data-theme="dark"]) .poll-other-input {
+    border-color: var(--brand-blue-on-dark, #6FA3F5);
+    background-color: var(--color-surface);
+  }
+
+  :global(html[data-theme="dark"]) .poll-other-input:focus {
+    box-shadow: 0 0 0 3px rgba(111, 163, 245, 0.28);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .poll-other-wrap {
+      transition: none;
+    }
   }
 
   .ld-poll-fieldset .ld-field-error:not([hidden]) {

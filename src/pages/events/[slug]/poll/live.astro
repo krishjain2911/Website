@@ -132,7 +132,7 @@ const liveKey = (
                   aria-selected={poll.index === 1 ? 'true' : 'false'}
                   aria-controls={`live-panel-${poll.index}`}
                 >
-                  <span>{poll.index}. {poll.tabLabel.replace(/^0[12]\s·\s/, '')}</span>
+                  <span>{poll.index}. {poll.tabLabel.replace(/^0[1-3]\s·\s/, '')}</span>
                 </button>
               ))}
             </div>
@@ -170,62 +170,76 @@ const liveKey = (
 
         <!-- Single Card Containing the Active Question & Bars -->
         <div class="live-questions-wrap" aria-live="polite">
-          {LIVE_POLLS.map((poll) => (
-            <article
-              id={`live-panel-${poll.index}`}
-              class="live-question-card card-mastercard"
-              role="tabpanel"
-              aria-labelledby={`live-tab-${poll.index}`}
-              hidden={poll.index !== 1}
-            >
-              <div class="live-q-header">
-                <div class="live-q-heading-group">
-                  <span class="live-q-step">Question {poll.index} of {LIVE_POLLS.length}</span>
-                  <h2 class="live-q-title">{poll.question}</h2>
+          {LIVE_POLLS.map((poll) => {
+            const barOptions =
+              poll.key === 'poll3'
+                ? poll.options.filter((opt) => opt.id !== 'p3_other')
+                : poll.options;
+            return (
+              <article
+                id={`live-panel-${poll.index}`}
+                class="live-question-card card-mastercard"
+                data-poll-key={poll.key}
+                role="tabpanel"
+                aria-labelledby={`live-tab-${poll.index}`}
+                hidden={poll.index !== 1}
+              >
+                <div class="live-q-header">
+                  <div class="live-q-heading-group">
+                    <span class="live-q-step">Question {poll.index} of {LIVE_POLLS.length}</span>
+                    <h2 class="live-q-title">{poll.question}</h2>
+                  </div>
+
+                  <div class="live-q-meta">
+                    <span
+                      id={`live-waiting-${poll.index}`}
+                      class="live-waiting-pill"
+                    >
+                      Waiting for votes...
+                    </span>
+                    <span class="live-total-caption tabular-nums">
+                      TOTAL VOTES: <span id={`live-total-${poll.index}`}>0</span>
+                    </span>
+                  </div>
                 </div>
 
-                <div class="live-q-meta">
-                  <span
-                    id={`live-waiting-${poll.index}`}
-                    class="live-waiting-pill"
-                  >
-                    Waiting for votes...
-                  </span>
-                  <span class="live-total-caption tabular-nums">
-                    TOTAL VOTES: <span id={`live-total-${poll.index}`}>0</span>
-                  </span>
-                </div>
-              </div>
+                <ul class="live-options-list">
+                  {barOptions.map((opt) => (
+                    <li class="live-option-row" data-option-id={opt.id}>
+                      <div class="live-option-top">
+                        <span class="live-option-label">{opt.label}</span>
+                        <span class="live-option-stat tabular-nums" data-stat-for={opt.id}>
+                          <span class="live-stat-pct">0%</span>
+                          <span class="live-stat-count">(0)</span>
+                        </span>
+                      </div>
+                      <div class="live-bar-track" aria-hidden="true">
+                        <div
+                          class="live-bar-fill"
+                          data-bar-for={opt.id}
+                          style="width: 0%;"
+                        ></div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
 
-              <ul class="live-options-list">
-                {poll.options.map((opt) => (
-                  <li class="live-option-row" data-option-id={opt.id}>
-                    <div class="live-option-top">
-                      <span class="live-option-label">{opt.label}</span>
-                      <span class="live-option-stat tabular-nums" data-stat-for={opt.id}>
-                        <span class="live-stat-pct">0%</span>
-                        <span class="live-stat-count">(0)</span>
-                      </span>
-                    </div>
-                    <div class="live-bar-track" aria-hidden="true">
-                      <div
-                        class="live-bar-fill"
-                        data-bar-for={opt.id}
-                        style="width: 0%;"
-                      ></div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
+                {poll.key === 'poll3' && (
+                  <div id="live-other-roles" class="live-other-roles" hidden>
+                    <span class="live-other-heading">Also in the room</span>
+                    <div id="live-other-pills" class="live-other-pills"></div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
         </div>
 
         <!-- Quiet Footer Key Hint -->
         <footer class="live-footer">
           <span>{event.shortTitle}</span>
           <span class="live-footer-keys">
-            Keys: 1 / 2 or ← → switch · A auto · F fullscreen
+            Keys: 1 / 2 / 3 or ← → switch · A auto · F fullscreen
           </span>
         </footer>
       </div>
@@ -259,20 +273,43 @@ const liveKey = (
         const prefersReducedMotion =
           window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-        let activeQuestion: 1 | 2 = 1;
+        const otherRolesSection = document.getElementById('live-other-roles');
+        const otherPillsWrap = document.getElementById('live-other-pills');
+
+        let activeQuestion: 1 | 2 | 3 = 1;
         let autoRotate = false;
         let autoTimerId: number | null = null;
         let pollTimerId: number | null = null;
         let demoTimerId: number | null = null;
         let isFetching = false;
+        let hasRenderedOnce = false;
+        const knownOtherCounts = new Map<string, number>();
 
         let lastGoodData: LivePollResults = createEmptyLiveResults();
         if (isDemoMode) {
+          const now = Date.now();
           lastGoodData = {
             ok: true,
-            total: 42,
-            poll1: { p1_exploring: 14, p1_pilot: 20, p1_production: 8 },
-            poll2: { p2_supply: 11, p2_shopfloor: 15, p2_backoffice: 10, p2_quality: 6 },
+            total: 43,
+            poll1: { p1_exploring: 14, p1_pilot: 20, p1_production: 9 },
+            poll2: { p2_supply: 11, p2_shopfloor: 15, p2_backoffice: 10, p2_quality: 7 },
+            poll3: {
+              p3_leadership: 8,
+              p3_plant_ops: 7,
+              p3_shop_floor: 6,
+              p3_maintenance: 4,
+              p3_quality: 5,
+              p3_supply_chain: 4,
+              p3_it: 3,
+              p3_sales: 2,
+              p3_marketing: 1,
+              p3_finance: 1,
+              p3_other: 2,
+            },
+            poll3Other: [
+              { text: 'Plant Automation Lead', count: 1, ts: now - 12000 },
+              { text: 'VP Engineering', count: 1, ts: now - 4000 },
+            ],
           };
           if (demoBadge) demoBadge.hidden = false;
         }
@@ -322,9 +359,53 @@ const liveKey = (
           }
         }
 
+        function renderOtherRoles(items: LivePollResults['poll3Other']) {
+          if (!otherRolesSection || !otherPillsWrap) return;
+          const sorted = [...items].sort((a, b) => b.ts - a.ts).slice(0, 16);
+          if (sorted.length === 0) {
+            otherRolesSection.hidden = true;
+            otherPillsWrap.replaceChildren();
+            return;
+          }
+          otherRolesSection.hidden = false;
+
+          const frag = document.createDocumentFragment();
+          for (const item of sorted) {
+            const normKey = item.text.toLowerCase();
+            const prevCount = knownOtherCounts.get(normKey) ?? 0;
+            const isNewOrIncremented = hasRenderedOnce && item.count > prevCount;
+
+            const pill = document.createElement('span');
+            pill.className = isNewOrIncremented
+              ? 'live-other-pill is-new-pop'
+              : 'live-other-pill';
+
+            const txtEl = document.createElement('span');
+            txtEl.className = 'live-other-pill-text';
+            txtEl.textContent = item.text;
+            pill.appendChild(txtEl);
+
+            if (item.count > 1) {
+              const cntEl = document.createElement('span');
+              cntEl.className = 'live-other-pill-count';
+              cntEl.textContent = `×${item.count}`;
+              pill.appendChild(cntEl);
+            }
+
+            frag.appendChild(pill);
+            knownOtherCounts.set(normKey, item.count);
+          }
+
+          otherPillsWrap.replaceChildren(frag);
+        }
+
         function renderResults(data: LivePollResults) {
           for (const poll of LIVE_POLLS) {
-            const countsMap = data[poll.key] as Record<string, number>;
+            const countsMap = { ...(data[poll.key] as Record<string, number>) };
+            if (poll.key === 'poll3') {
+              const otherItemsSum = data.poll3Other.reduce((s, item) => s + item.count, 0);
+              countsMap.p3_other = Math.max(countsMap.p3_other ?? 0, otherItemsSum);
+            }
             const counts = poll.options.map((opt) => countsMap[opt.id] ?? 0);
             const { total, percentages } = computePollPercentages(counts);
 
@@ -340,6 +421,7 @@ const liveKey = (
             }
 
             poll.options.forEach((opt, idx) => {
+              if (opt.id === 'p3_other') return;
               const targetCount = counts[idx] ?? 0;
               const targetPct = percentages[idx] ?? 0;
               const statEl = document.querySelector<HTMLElement>(`[data-stat-for="${opt.id}"]`);
@@ -362,9 +444,12 @@ const liveKey = (
               }
             });
           }
+
+          renderOtherRoles(data.poll3Other);
+          hasRenderedOnce = true;
         }
 
-        function switchQuestion(next: 1 | 2) {
+        function switchQuestion(next: 1 | 2 | 3) {
           activeQuestion = next;
           if (stage) {
             stage.setAttribute('data-active-question', String(next));
@@ -378,6 +463,11 @@ const liveKey = (
           }
         }
 
+        function nextQuestion(step: 1 | -1): 1 | 2 | 3 {
+          const totalTabs = LIVE_POLLS.length;
+          return (((activeQuestion - 1 + step + totalTabs) % totalTabs) + 1) as 1 | 2 | 3;
+        }
+
         function toggleAutoRotate(force?: boolean) {
           autoRotate = force !== undefined ? force : !autoRotate;
           if (autoBtn) {
@@ -389,7 +479,7 @@ const liveKey = (
           }
           if (autoRotate) {
             autoTimerId = window.setInterval(() => {
-              switchQuestion(activeQuestion === 1 ? 2 : 1);
+              switchQuestion(nextQuestion(1));
             }, 15000);
           }
         }
@@ -418,7 +508,7 @@ const liveKey = (
         tabBtns.forEach((btn) => {
           btn.addEventListener('click', () => {
             const q = Number(btn.getAttribute('data-question-tab'));
-            if (q === 1 || q === 2) switchQuestion(q);
+            if (q === 1 || q === 2 || q === 3) switchQuestion(q);
           });
         });
 
@@ -436,9 +526,14 @@ const liveKey = (
             switchQuestion(1);
           } else if (e.key === '2') {
             switchQuestion(2);
-          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          } else if (e.key === '3') {
+            switchQuestion(3);
+          } else if (e.key === 'ArrowLeft') {
             e.preventDefault();
-            switchQuestion(activeQuestion === 1 ? 2 : 1);
+            switchQuestion(nextQuestion(-1));
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            switchQuestion(nextQuestion(1));
           } else if (e.key === 'f' || e.key === 'F') {
             e.preventDefault();
             void toggleFullscreen();
@@ -473,15 +568,58 @@ const liveKey = (
 
         function startDemoLoop() {
           if (demoTimerId !== null) window.clearInterval(demoTimerId);
+          const demoOtherPool = [
+            'Product manager',
+            'R&D engineer',
+            'Consultant',
+            'Manufacturing head',
+            'Data architect',
+            'Industrial engineer',
+          ];
+          let demoTick = 0;
+          let otherIdx = 0;
+
           renderResults(lastGoodData);
           demoTimerId = window.setInterval(() => {
             if (document.hidden) return;
+            demoTick += 1;
             const p1Keys = ['p1_exploring', 'p1_pilot', 'p1_production'] as const;
             const p2Keys = ['p2_supply', 'p2_shopfloor', 'p2_backoffice', 'p2_quality'] as const;
+            const p3StdKeys = [
+              'p3_leadership',
+              'p3_plant_ops',
+              'p3_shop_floor',
+              'p3_maintenance',
+              'p3_quality',
+              'p3_supply_chain',
+              'p3_it',
+              'p3_sales',
+              'p3_marketing',
+              'p3_finance',
+            ] as const;
+
             const k1 = p1Keys[Math.floor(Math.random() * p1Keys.length)];
             const k2 = p2Keys[Math.floor(Math.random() * p2Keys.length)];
+            const k3 = p3StdKeys[Math.floor(Math.random() * p3StdKeys.length)];
             lastGoodData.poll1[k1] += Math.random() < 0.7 ? 1 : 2;
             lastGoodData.poll2[k2] += Math.random() < 0.7 ? 1 : 2;
+            lastGoodData.poll3[k3] += 1;
+
+            if (demoTick % 8 === 0) {
+              const roleText = demoOtherPool[otherIdx % demoOtherPool.length];
+              otherIdx += 1;
+              const existing = lastGoodData.poll3Other.find(
+                (item) => item.text.toLowerCase() === roleText.toLowerCase(),
+              );
+              if (existing) {
+                existing.count += 1;
+                existing.ts = Date.now();
+              } else {
+                lastGoodData.poll3Other.push({ text: roleText, count: 1, ts: Date.now() });
+              }
+              lastGoodData.poll3.p3_other += 1;
+            }
+
             lastGoodData.total =
               lastGoodData.poll1.p1_exploring +
               lastGoodData.poll1.p1_pilot +
@@ -912,6 +1050,142 @@ const liveKey = (
     transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /* Role question (poll3): blue accent & compact spacing to fit 1920x1080 with no scroll */
+  .live-question-card[data-poll-key="poll3"] {
+    padding: clamp(0.85rem, 1.5vh, 1.25rem) clamp(1.25rem, 2.5vw, 2.25rem);
+    gap: clamp(0.65rem, 1.1vh, 0.95rem);
+  }
+
+  .live-question-card[data-poll-key="poll3"] .live-q-title {
+    font-size: clamp(1.3rem, 1.9vw, 2.1rem);
+  }
+
+  .live-question-card[data-poll-key="poll3"] .live-options-list {
+    gap: clamp(0.32rem, 0.55vh, 0.5rem);
+  }
+
+  .live-question-card[data-poll-key="poll3"] .live-option-row {
+    padding: clamp(0.32rem, 0.58vh, 0.5rem) clamp(0.85rem, 1.5vw, 1.35rem);
+    gap: clamp(0.22rem, 0.42vh, 0.38rem);
+    border-radius: 12px;
+  }
+
+  .live-question-card[data-poll-key="poll3"] .live-option-label {
+    font-size: clamp(0.95rem, 1.1vw, 1.18rem);
+    line-height: 1.2;
+  }
+
+  .live-question-card[data-poll-key="poll3"] .live-stat-pct {
+    font-size: clamp(1rem, 1.2vw, 1.28rem);
+  }
+
+  .live-question-card[data-poll-key="poll3"] .live-stat-count {
+    font-size: clamp(0.88rem, 1vw, 1.05rem);
+  }
+
+  .live-question-card[data-poll-key="poll3"] .live-bar-track {
+    height: clamp(8px, 0.85vh, 11px);
+  }
+
+  .live-question-card[data-poll-key="poll3"] .live-bar-fill {
+    background-color: #1E4B8F;
+  }
+
+  :global(html[data-theme="dark"]) .live-question-card[data-poll-key="poll3"] .live-bar-fill {
+    background-color: #6FA3F5;
+  }
+
+  /* "Also in the room" other-role pills */
+  .live-other-roles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--color-border-subtle, var(--color-border));
+  }
+
+  .live-other-roles[hidden] {
+    display: none;
+  }
+
+  .live-other-heading {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .live-other-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  :global(.live-other-pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-alt);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  :global(html[data-theme="dark"] .live-other-pill) {
+    background-color: var(--color-bg-alt, #131417);
+  }
+
+  :global(.live-other-pill-count) {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.06rem 0.4rem;
+    border-radius: 999px;
+    background-color: rgba(30, 75, 143, 0.12);
+    color: #1E4B8F;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  :global(html[data-theme="dark"] .live-other-pill-count) {
+    background-color: rgba(111, 163, 245, 0.18);
+    color: #6FA3F5;
+  }
+
+  :global(.live-other-pill.is-new-pop) {
+    animation:
+      otherRolePop 350ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+      otherRoleGlow 1000ms ease-out both;
+  }
+
+  @keyframes otherRolePop {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes otherRoleGlow {
+    0% {
+      border-color: #F7941D;
+      box-shadow: 0 0 0 4px rgba(247, 148, 29, 0.35);
+    }
+    100% {
+      border-color: var(--color-border);
+      box-shadow: 0 0 0 0 rgba(247, 148, 29, 0);
+    }
+  }
+
   /* Quiet Footer */
   .live-footer {
     display: flex;
@@ -927,7 +1201,8 @@ const liveKey = (
 
   @media (prefers-reduced-motion: reduce) {
     .live-bar-fill,
-    .live-reconnecting-dot {
+    .live-reconnecting-dot,
+    :global(.live-other-pill.is-new-pop) {
       transition: none !important;
       animation: none !important;
     }

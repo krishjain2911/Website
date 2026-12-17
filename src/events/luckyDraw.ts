@@ -15,8 +15,26 @@ export const POLL_2_OPTIONS = [
   { id: 'p2_quality', label: 'Quality Control & Compliance Documentation' },
 ] as const;
 
+export const POLL_3_OPTIONS = [
+  { id: 'p3_leadership', label: 'Leadership (CXO / Founder / MD)' },
+  { id: 'p3_plant_ops', label: 'Plant & operations head' },
+  { id: 'p3_shop_floor', label: 'Shop floor & production' },
+  { id: 'p3_maintenance', label: 'Maintenance' },
+  { id: 'p3_quality', label: 'Quality' },
+  { id: 'p3_supply_chain', label: 'Supply chain & procurement' },
+  { id: 'p3_it', label: 'IT / Digital' },
+  { id: 'p3_sales', label: 'Sales & business development' },
+  { id: 'p3_marketing', label: 'Marketing' },
+  { id: 'p3_finance', label: 'Finance' },
+  { id: 'p3_other', label: 'Something else' },
+] as const;
+
 export type Poll1OptionId = (typeof POLL_1_OPTIONS)[number]['id'];
 export type Poll2OptionId = (typeof POLL_2_OPTIONS)[number]['id'];
+export type Poll3OptionId = (typeof POLL_3_OPTIONS)[number]['id'];
+
+export type PollKey = 'poll1' | 'poll2' | 'poll3';
+export const POLL_DISPLAY_ORDER = ['poll3', 'poll1', 'poll2'] as const;
 
 export type LeadQuestionKey =
   | 'usage'
@@ -132,6 +150,8 @@ export interface PollVotePayload {
   device: string;
   poll1: Poll1OptionId;
   poll2: Poll2OptionId;
+  poll3: Poll3OptionId;
+  poll3Other: string;
   website: string;
   t: number;
   src: string;
@@ -437,12 +457,20 @@ export function flushPendingPollVote(url: string, eventSlug?: string): void {
       parsed &&
       typeof parsed === 'object' &&
       typeof parsed.poll1 === 'string' &&
-      typeof parsed.poll2 === 'string'
+      typeof parsed.poll2 === 'string' &&
+      typeof parsed.poll3 === 'string'
     ) {
+      const poll3 = parsed.poll3 as Poll3OptionId;
+      const poll3Other =
+        poll3 === 'p3_other'
+          ? String(parsed.poll3Other ?? '').trim().slice(0, 60)
+          : '';
       pending = {
         device: String(parsed.device ?? ''),
         poll1: parsed.poll1 as Poll1OptionId,
         poll2: parsed.poll2 as Poll2OptionId,
+        poll3,
+        poll3Other,
         website: String(parsed.website ?? ''),
         t: Math.max(MIN_POLL_DWELL_MS, Number(parsed.t) || MIN_POLL_DWELL_MS),
         src: String(parsed.src ?? ''),
@@ -512,42 +540,67 @@ export function clearEventEnteredOnDevice(slug: string): void {
 }
 
 export interface LivePollQuestion {
-  index: 1 | 2;
-  key: 'poll1' | 'poll2';
+  index: 1 | 2 | 3;
+  key: PollKey;
   tabLabel: string;
   shortCode: string;
   question: string;
-  accent: 'cyan' | 'orange';
+  accent: 'cyan' | 'orange' | 'blue';
   options: ReadonlyArray<{ id: string; label: string }>;
 }
 
-/** Shared question titles, option IDs, and labels consumed by the live room display. */
-export const LIVE_POLLS: readonly [LivePollQuestion, LivePollQuestion] = [
-  {
-    index: 1,
-    key: 'poll1',
-    tabLabel: '01 · AI Journey',
-    shortCode: 'QUESTION 01',
+const LIVE_POLL_DEFINITIONS: Record<
+  PollKey,
+  Omit<LivePollQuestion, 'index' | 'key' | 'tabLabel' | 'shortCode'> & { tabTitle: string }
+> = {
+  poll3: {
+    tabTitle: "Who's in the room",
+    question: 'Which best describes your role?',
+    accent: 'blue',
+    options: POLL_3_OPTIONS,
+  },
+  poll1: {
+    tabTitle: 'AI Journey',
     question: 'Where are you currently in your AI journey?',
     accent: 'cyan',
     options: POLL_1_OPTIONS,
   },
-  {
-    index: 2,
-    key: 'poll2',
-    tabLabel: '02 · Agentic Impact',
-    shortCode: 'QUESTION 02',
+  poll2: {
+    tabTitle: 'Agentic Impact',
     question: 'Where do you expect Agentic AI to drive highest impact?',
     accent: 'orange',
     options: POLL_2_OPTIONS,
   },
-] as const;
+};
+
+/** Shared question titles, option IDs, and labels consumed by the form and live room display. */
+export const LIVE_POLLS = POLL_DISPLAY_ORDER.map((key, idx) => {
+  const num = (idx + 1) as 1 | 2 | 3;
+  const def = LIVE_POLL_DEFINITIONS[key];
+  return {
+    index: num,
+    key,
+    tabLabel: `0${num} · ${def.tabTitle}`,
+    shortCode: `QUESTION 0${num}`,
+    question: def.question,
+    accent: def.accent,
+    options: def.options,
+  };
+}) as unknown as readonly [LivePollQuestion, LivePollQuestion, LivePollQuestion];
+
+export interface Poll3OtherItem {
+  text: string;
+  count: number;
+  ts: number;
+}
 
 export interface LivePollResults {
   ok: true;
   total: number;
   poll1: Record<Poll1OptionId, number>;
   poll2: Record<Poll2OptionId, number>;
+  poll3: Record<Poll3OptionId, number>;
+  poll3Other: Poll3OtherItem[];
 }
 
 function toSafeCount(val: unknown): number {
@@ -572,6 +625,20 @@ export function createEmptyLiveResults(): LivePollResults {
       p2_backoffice: 0,
       p2_quality: 0,
     },
+    poll3: {
+      p3_leadership: 0,
+      p3_plant_ops: 0,
+      p3_shop_floor: 0,
+      p3_maintenance: 0,
+      p3_quality: 0,
+      p3_supply_chain: 0,
+      p3_it: 0,
+      p3_sales: 0,
+      p3_marketing: 0,
+      p3_finance: 0,
+      p3_other: 0,
+    },
+    poll3Other: [],
   };
 }
 
@@ -589,6 +656,24 @@ export function parseLivePollResults(rawData: unknown): LivePollResults | null {
     string,
     unknown
   >;
+  const rawPoll3 = (data.poll3 && typeof data.poll3 === 'object' ? data.poll3 : {}) as Record<
+    string,
+    unknown
+  >;
+  const rawPoll3Other = Array.isArray(data.poll3Other) ? data.poll3Other : [];
+  const poll3Other: Poll3OtherItem[] = [];
+  for (const item of rawPoll3Other) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const text = String(rec.text ?? '').trim().slice(0, 60);
+    if (!text) continue;
+    const tsNum = Number(rec.ts);
+    poll3Other.push({
+      text,
+      count: Math.max(1, toSafeCount(rec.count)),
+      ts: Number.isFinite(tsNum) && tsNum >= 0 ? tsNum : 0,
+    });
+  }
 
   return {
     ok: true,
@@ -604,6 +689,20 @@ export function parseLivePollResults(rawData: unknown): LivePollResults | null {
       p2_backoffice: toSafeCount(rawPoll2.p2_backoffice),
       p2_quality: toSafeCount(rawPoll2.p2_quality),
     },
+    poll3: {
+      p3_leadership: toSafeCount(rawPoll3.p3_leadership),
+      p3_plant_ops: toSafeCount(rawPoll3.p3_plant_ops),
+      p3_shop_floor: toSafeCount(rawPoll3.p3_shop_floor),
+      p3_maintenance: toSafeCount(rawPoll3.p3_maintenance),
+      p3_quality: toSafeCount(rawPoll3.p3_quality),
+      p3_supply_chain: toSafeCount(rawPoll3.p3_supply_chain),
+      p3_it: toSafeCount(rawPoll3.p3_it),
+      p3_sales: toSafeCount(rawPoll3.p3_sales),
+      p3_marketing: toSafeCount(rawPoll3.p3_marketing),
+      p3_finance: toSafeCount(rawPoll3.p3_finance),
+      p3_other: toSafeCount(rawPoll3.p3_other),
+    },
+    poll3Other,
   };
 }
 

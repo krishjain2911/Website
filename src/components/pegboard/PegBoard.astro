@@ -1207,10 +1207,13 @@ const boardTiles: BoardTileItem[] = [
 
   .ring-bg {
     stroke: var(--pb-tile-line);
+    stroke-width: 3px;
   }
 
   .ring-progress {
     stroke: var(--pb-peg, #F7941D);
+    stroke-width: 3px;
+    stroke-linecap: round;
     transition: stroke-dashoffset 0.4s ease;
   }
 
@@ -1270,7 +1273,7 @@ const boardTiles: BoardTileItem[] = [
     background-color: var(--pb-tile);
     border: 1px solid var(--pb-tile-line);
     color: var(--pb-text);
-    transition: border-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
   .my-board-trigger-btn:hover {
@@ -1283,7 +1286,7 @@ const boardTiles: BoardTileItem[] = [
     outline-offset: 2px;
   }
 
-  /* Single Sticky Filter Ledge under header */
+  /* Single Sticky Filter Ledge under header (identical layout in light & dark) */
   .board-filter-ledge {
     position: sticky;
     top: var(--nav-h, 72px);
@@ -1292,12 +1295,22 @@ const boardTiles: BoardTileItem[] = [
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 0.6rem 0.9rem;
-    margin: 0 -0.9rem 3rem;
-    border-radius: 32px;
-    background: var(--pb-board);
+    gap: 8px;
+    padding: 6px;
+    margin: 0 0 2.5rem;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   }
+
+  @media (max-width: 959px) {
+    .board-filter-ledge {
+      border-radius: 20px;
+      padding: 8px;
+    }
+  }
+
   @media (max-width: 639px) {
     .board-filter-ledge {
       display: none !important;
@@ -1308,31 +1321,35 @@ const boardTiles: BoardTileItem[] = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.35rem;
   }
 
   .zone-filter-chip {
     min-height: 38px;
     padding: 0.4rem 0.95rem;
     border-radius: 999px;
-    border: 1px solid var(--pb-tile-line);
-    background-color: var(--pb-tile);
-    color: var(--pb-text-2);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    background-color: transparent;
+    color: #2B2B2B;
     font-size: 13px;
     font-weight: 600;
+    box-shadow: none;
+    box-sizing: border-box;
     cursor: pointer;
     transition: all 0.18s ease;
   }
 
   .zone-filter-chip:hover {
+    background-color: transparent;
     color: var(--pb-text);
-    border-color: var(--pb-peg);
+    border-color: rgba(0, 0, 0, 0.24);
   }
 
   .zone-filter-chip.is-active {
-    background-color: var(--pb-accent-wash);
-    border-color: var(--pb-peg);
-    color: var(--pb-peg);
+    background-color: rgba(247, 148, 29, 0.1);
+    border: 1.5px solid #F7941D;
+    color: #14110F;
+    box-shadow: none;
   }
 
   .zone-filter-chip:focus-visible {
@@ -1344,29 +1361,33 @@ const boardTiles: BoardTileItem[] = [
     position: relative;
     display: flex;
     align-items: center;
+    flex: 1 1 320px;
     min-width: 260px;
-    max-width: 340px;
-    flex: 1;
+    max-width: none;
   }
 
-  .board-search-icon {
+  .board-search-box :global(.board-search-icon) {
     position: absolute;
-    left: 0.85rem;
-    color: var(--pb-text-2);
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8A8A92;
     pointer-events: none;
+    z-index: 2;
   }
 
   .board-search-input {
     width: 100%;
     min-height: 38px;
-    padding: 0.45rem 2rem 0.45rem 2.4rem;
+    padding: 0.45rem 2.2rem 0.45rem 40px;
     border-radius: 999px;
-    border: 1px solid var(--pb-tile-line);
-    background-color: var(--pb-tile);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background-color: #F6F6F7;
     color: var(--pb-text);
     caret-color: var(--pb-peg);
     font-size: 13px;
     outline: none;
+    box-sizing: border-box;
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
   }
 
@@ -1376,8 +1397,8 @@ const boardTiles: BoardTileItem[] = [
   }
 
   .board-search-input::placeholder {
-    color: var(--pb-text-2);
-    opacity: 0.7;
+    color: #8A8A92;
+    opacity: 1;
   }
 
   .board-search-clear-btn {
@@ -1529,8 +1550,7 @@ const boardTiles: BoardTileItem[] = [
   .zone-shelf-line {
     flex: 1;
     height: 1px;
-    background: linear-gradient(to right, var(--pb-accent-lo, var(--pb-tile-line)) 0%, transparent 95%);
-    opacity: 0.6;
+    background: linear-gradient(to right, rgba(184, 98, 0, 0.38) 0%, transparent 95%);
   }
 
   /* Tiles track grid: 4 cols desktop, 3 tablet, 2 small tablet; row gap 56px, col gap 28px */
@@ -1694,11 +1714,71 @@ const boardTiles: BoardTileItem[] = [
     border: 0;
   }
 
-  .reset-btn-icon {
+  /* 36px Round Icon Reset Button + Hover Tooltip (identical layout in light & dark) */
+  .reset-btn-text {
     display: none;
   }
 
-  /* Dark mode ONLY overrides (Workshop at Night palette & toolbar) */
+  .reset-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    line-height: 1;
+  }
+
+  .board-reset-layout-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin-left: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    background-color: transparent;
+    color: #4A4A52;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .board-reset-layout-btn:hover,
+  .board-reset-layout-btn:focus-visible {
+    background-color: rgba(0, 0, 0, 0.05);
+    border-color: rgba(0, 0, 0, 0.24);
+    color: #14110F;
+  }
+
+  .board-reset-layout-btn::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background-color: #141413;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  .board-reset-layout-btn:hover::after,
+  .board-reset-layout-btn:focus-visible::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Dark mode ONLY overrides (colours, border-colours, shadows & backgrounds only) */
   :global(html[data-theme="dark"]) .board-heading {
     color: #F2F2F0;
   }
@@ -1714,13 +1794,10 @@ const boardTiles: BoardTileItem[] = [
 
   :global(html[data-theme="dark"]) .ring-bg {
     stroke: rgba(255, 255, 255, 0.14);
-    stroke-width: 3px;
   }
 
   :global(html[data-theme="dark"]) .ring-progress {
     stroke: #F7941D;
-    stroke-width: 3px;
-    stroke-linecap: round;
   }
 
   :global(html[data-theme="dark"]) .explorer-num {
@@ -1733,9 +1810,8 @@ const boardTiles: BoardTileItem[] = [
 
   :global(html[data-theme="dark"]) .my-board-trigger-btn {
     background-color: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.18);
     color: #FFFFFF;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
   :global(html[data-theme="dark"]) .my-board-trigger-btn:hover {
@@ -1744,30 +1820,15 @@ const boardTiles: BoardTileItem[] = [
     color: #FFFFFF;
   }
 
-  /* Dark Toolbar Pill */
   :global(html[data-theme="dark"]) .board-filter-ledge {
     background: #17181C;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 999px;
-    padding: 6px;
-    margin: 0 0 2.5rem;
-    gap: 0.5rem;
-  }
-
-  @media (max-width: 959px) {
-    :global(html[data-theme="dark"]) .board-filter-ledge {
-      border-radius: 20px;
-      padding: 8px;
-    }
-  }
-
-  :global(html[data-theme="dark"]) .board-zone-chips {
-    gap: 0.35rem;
+    border-color: rgba(255, 255, 255, 0.07);
+    box-shadow: none;
   }
 
   :global(html[data-theme="dark"]) .zone-filter-chip {
     background-color: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.12);
     color: rgba(255, 255, 255, 0.78);
     box-shadow: none;
   }
@@ -1780,37 +1841,23 @@ const boardTiles: BoardTileItem[] = [
 
   :global(html[data-theme="dark"]) .zone-filter-chip.is-active {
     background-color: rgba(247, 148, 29, 0.12);
-    border: 1.5px solid #F7941D;
+    border-color: #F7941D;
     color: #FFFFFF;
     box-shadow: none;
   }
 
-  :global(html[data-theme="dark"]) .board-search-box {
-    flex: 1 1 320px;
-    min-width: 260px;
-    max-width: none;
-  }
-
   :global(html[data-theme="dark"]) .board-search-box :global(.board-search-icon) {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
     color: rgba(255, 255, 255, 0.45);
-    pointer-events: none;
-    z-index: 2;
   }
 
   :global(html[data-theme="dark"]) .board-search-input {
-    padding-left: 40px;
     background-color: #0F1013;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.08);
     color: #F2F2F0;
   }
 
   :global(html[data-theme="dark"]) .board-search-input::placeholder {
     color: rgba(255, 255, 255, 0.48);
-    opacity: 1;
   }
 
   :global(html[data-theme="dark"]) .board-search-input:focus {
@@ -1818,34 +1865,10 @@ const boardTiles: BoardTileItem[] = [
     box-shadow: 0 0 0 2px rgba(247, 148, 29, 0.35);
   }
 
-  /* 36px Round Icon Reset Button + Hover Tooltip (Dark Mode Only) */
-  :global(html[data-theme="dark"]) .reset-btn-text {
-    display: none;
-  }
-
-  :global(html[data-theme="dark"]) .reset-btn-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.05rem;
-    line-height: 1;
-  }
-
   :global(html[data-theme="dark"]) .board-reset-layout-btn {
-    position: relative;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    margin-left: 0;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.12);
     background-color: rgba(255, 255, 255, 0.04);
     color: rgba(255, 255, 255, 0.78);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
   :global(html[data-theme="dark"]) .board-reset-layout-btn:hover,
@@ -1856,44 +1879,22 @@ const boardTiles: BoardTileItem[] = [
   }
 
   :global(html[data-theme="dark"]) .board-reset-layout-btn::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    bottom: calc(100% + 8px);
-    right: 0;
-    padding: 4px 8px;
-    border-radius: 6px;
     background-color: #1A1C21;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.12);
     color: #F2F2F0;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-    opacity: 0;
-    transform: translateY(4px);
-    pointer-events: none;
-    transition: opacity 0.15s ease, transform 0.15s ease;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
   }
 
-  :global(html[data-theme="dark"]) .board-reset-layout-btn:hover::after,
-  :global(html[data-theme="dark"]) .board-reset-layout-btn:focus-visible::after {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  /* Zone Header Line & Pill (Dark Mode Only) */
   :global(html[data-theme="dark"]) .zone-shelf-line {
-    height: 1px;
     background: linear-gradient(to right, rgba(247, 148, 29, 0.45) 0%, transparent 95%);
     box-shadow: none;
-    opacity: 1;
   }
 
   :global(html[data-theme="dark"]) .zone-plaque,
   :global(html[data-theme="dark"]) .zone-plaque.zone-blue,
   :global(html[data-theme="dark"]) .zone-plaque.zone-orange {
     background-color: rgba(247, 148, 29, 0.08);
-    border: 1px solid rgba(247, 148, 29, 0.28);
+    border-color: rgba(247, 148, 29, 0.28);
     color: #F7941D;
     box-shadow: none;
   }

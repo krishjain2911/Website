@@ -1019,6 +1019,12 @@ html.theme-switching::view-transition-old(root) {
   animation: none;
 }
 
+/* During a theme switch, everything wipes together with the page
+   (card-level transition names are only for page-to-page morphs) */
+html.theme-switching * {
+  view-transition-name: none !important;
+}
+
 html.theme-switching::view-transition-new(root) {
   animation: theme-wipe-ltr 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
 }

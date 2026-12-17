@@ -306,14 +306,20 @@ import { BOTTLENECK_OPTIONS } from './bottlenecks';
       const inner = document.createElement('span');
       inner.className = 'wc-word-inner';
 
-      const quote = document.createElement('span');
+            const quote = document.createElement('span');
       quote.className = 'wc-quote-mark';
       quote.setAttribute('aria-hidden', 'true');
       quote.textContent = '“';
 
+      const quoteEnd = document.createElement('span');
+      quoteEnd.className = 'wc-quote-mark wc-quote-end';
+      quoteEnd.setAttribute('aria-hidden', 'true');
+      quoteEnd.textContent = '”';
+
       const phraseText = document.createTextNode(text);
       inner.appendChild(quote);
       inner.appendChild(phraseText);
+      inner.appendChild(quoteEnd);
       rot.appendChild(inner);
       btn.appendChild(rot);
       wordsLayer!.appendChild(btn);

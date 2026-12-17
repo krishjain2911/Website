@@ -20,7 +20,7 @@ html[data-theme="dark"]:has(.pegboard-page) {
 .pegboard-page {
   --pb-board: #F7F7F8;
   --pb-hole: rgba(20, 20, 24, 0.14);
-  --pb-hole-r: 2.5px;
+  --pb-hole-r: 1.6px;
   --pb-tile: #FFFFFF;
   --pb-tile-line: rgba(20, 20, 24, 0.10);
   --pb-text: #16161A;
@@ -76,7 +76,6 @@ html[data-theme="dark"]:has(.pegboard-page) {
   --pb-hole: rgba(255, 255, 255, 0.07);
   --pb-hole-alt: rgba(255, 255, 255, 0.07);
   --pb-cord: rgba(255, 255, 255, 0.24);
-  --pb-hole-r: 1.6px;
   --pb-hole-ring: transparent;
   --pb-peg: #F7941D;
   --pb-glow: rgba(247, 148, 29, 0.45);
@@ -126,7 +125,6 @@ html[data-theme="dark"]:has(.pegboard-page) {
     /* every 4th hole */
     --pb-cord: rgba(140, 170, 225, 0.55);
     /* cords pick up the blue, pegs stay orange */
-    --pb-hole-r: 1.6px;
     --pb-hole-ring: rgba(255, 255, 255, 0.035);
     --pb-peg: #F7941D;
     --pb-glow: rgba(247, 148, 29, 0.55);
@@ -204,18 +202,10 @@ html[data-theme="dark"]:has(.pegboard-page)::-webkit-scrollbar-track,
 /* Board Background with Holes Grid */
 .pb-board {
   background-color: var(--pb-board);
-  background-image: radial-gradient(circle at center, var(--pb-hole) 0 var(--pb-hole-r), transparent calc(var(--pb-hole-r) + 0.6px));
-  background-size: 32px 32px;
-  background-position: 16px 16px;
-}
-
-/* Dark mode board background: neutral charcoal + single warm top-left glow + neutral dots */
-html[data-theme="dark"] .pb-board {
-  background-color: #121316;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.07);
   background-image:
-    radial-gradient(600px circle at 12% 0%, rgba(247, 148, 29, 0.07), transparent 60%),
-    radial-gradient(circle at center, rgba(255, 255, 255, 0.07) 0 var(--pb-hole-r, 1.6px), transparent calc(var(--pb-hole-r, 1.6px) + 0.5px));
+    radial-gradient(600px circle at 12% 0%, transparent, transparent 60%),
+    radial-gradient(circle at center, var(--pb-hole) 0 var(--pb-hole-r), transparent calc(var(--pb-hole-r) + 0.5px));
   background-size:
     100% 100%,
     32px 32px;
@@ -228,13 +218,17 @@ html[data-theme="dark"] .pb-board {
   background-blend-mode: normal;
 }
 
+/* Dark mode board background: neutral charcoal + single warm top-left glow + neutral dots */
+html[data-theme="dark"] .pb-board {
+  background-color: #121316;
+  border-color: rgba(255, 255, 255, 0.06);
+  background-image:
+    radial-gradient(600px circle at 12% 0%, rgba(247, 148, 29, 0.07), transparent 60%),
+    radial-gradient(circle at center, rgba(255, 255, 255, 0.07) 0 var(--pb-hole-r), transparent calc(var(--pb-hole-r) + 0.5px));
+}
+
 @media (max-width: 640px) {
   .pb-board {
-    background-size: 24px 24px;
-    background-position: 12px 12px;
-  }
-
-  html[data-theme="dark"] .pb-board {
     background-size:
       100% 100%,
       24px 24px;
@@ -330,7 +324,7 @@ html[data-theme="dark"] .board-tile-wrapper[data-pinned="true"] {
 html[data-theme="dark"] .pb-chip,
 html[data-theme="dark"] .zone-filter-chip {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.78);
   box-shadow: none;
 }
@@ -345,7 +339,7 @@ html[data-theme="dark"] .zone-filter-chip:hover {
 html[data-theme="dark"] .pb-chip.is-active,
 html[data-theme="dark"] .zone-filter-chip.is-active {
   background: rgba(247, 148, 29, 0.12);
-  border: 1.5px solid #F7941D;
+  border-color: #F7941D;
   color: #FFFFFF;
   box-shadow: none;
 }
@@ -355,7 +349,7 @@ html[data-theme="dark"] .zone-plaque,
 html[data-theme="dark"] .zone-plaque.zone-blue,
 html[data-theme="dark"] .zone-plaque.zone-orange {
   background: rgba(247, 148, 29, 0.08);
-  border: 1px solid rgba(247, 148, 29, 0.28);
+  border-color: rgba(247, 148, 29, 0.28);
   color: #F7941D;
   box-shadow: none;
 }
@@ -370,7 +364,7 @@ html[data-theme="dark"] .zone-plaque.zone-orange .plaque-dot {
 html[data-theme="dark"] .pb-search,
 html[data-theme="dark"] .board-search-input {
   background: #0F1013;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.08);
   color: #F2F2F0;
 }
 
@@ -384,14 +378,12 @@ html[data-theme="dark"] .pb-search:focus-within {
 .zone-shelf-line {
   flex: 1;
   height: 1px;
-  background: linear-gradient(to right, var(--zone-accent, var(--pb-accent-lo)) 0%, transparent 95%);
-  opacity: 0.6;
+  background: linear-gradient(to right, rgba(184, 98, 0, 0.38) 0%, transparent 95%);
 }
 
 html[data-theme="dark"] .zone-shelf-line {
   background: linear-gradient(to right, rgba(247, 148, 29, 0.45) 0%, transparent 95%);
   box-shadow: none;
-  opacity: 1;
 }
 
 /* free mode canvas = the hole grid. Holes are centred at 16 + 32n, so the background starts at 0 0 */
@@ -401,21 +393,16 @@ html[data-theme="dark"] .zone-shelf-line {
   min-height: 480px;
   background-image: radial-gradient(circle at center, var(--pb-hole) 0 var(--pb-hole-r), transparent calc(var(--pb-hole-r) + 0.5px));
   background-size: 32px 32px;
-  background-position:
-    16px 16px,
-    0 0,
-    0 0;
+  background-position: 0 0;
+  background-repeat: repeat;
 }
 
 html[data-theme="dark"] .pb-canvas {
   background-image: radial-gradient(
     circle at center,
-    rgba(255, 255, 255, 0.07) 0 var(--pb-hole-r, 1.6px),
-    transparent calc(var(--pb-hole-r, 1.6px) + 0.5px)
+    rgba(255, 255, 255, 0.07) 0 var(--pb-hole-r),
+    transparent calc(var(--pb-hole-r) + 0.5px)
   );
-  background-size: 32px 32px;
-  background-position: 0 0;
-  background-repeat: repeat;
 }
 
 .pb-canvas[hidden] {
@@ -431,14 +418,14 @@ html[data-theme="dark"] .pb-canvas {
 [data-mode="free"].pb-board,
 [data-mode="free"] .pb-board {
   background-image: none;
+  background-size: 100% 100%;
+  background-position: 0 0;
+  background-repeat: no-repeat;
 }
 
 html[data-theme="dark"] [data-mode="free"].pb-board,
 html[data-theme="dark"] [data-mode="free"] .pb-board {
   background-image: radial-gradient(600px circle at 12% 0%, rgba(247, 148, 29, 0.07), transparent 60%);
-  background-size: 100% 100%;
-  background-position: 0 0;
-  background-repeat: no-repeat;
 }
 
 /* tiles: absolute, positioned with the individual translate property so tilt/swing (transform) never conflicts */
@@ -580,26 +567,6 @@ html.pb-is-dragging .pb-tile:not(.is-dragging) {
   scroll-margin-top: calc(var(--nav-height, 72px) + 64px);
 }
 
-.board-reset-layout-btn {
-  background: transparent;
-  border: none;
-  font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--pb-muted);
-  cursor: pointer;
-  padding: 0.35rem 0.65rem;
-  border-radius: 9999px;
-  transition: color 0.15s, background-color 0.15s;
-  white-space: nowrap;
-  margin-left: auto;
-}
-
-.board-reset-layout-btn:hover {
-  color: var(--pb-ink);
-  background-color: var(--pb-chip-bg);
-}
-
 @media (max-width: 899px),
 (hover: none) {
   .board-reset-layout-btn {
@@ -649,19 +616,10 @@ html.pb-is-dragging .pb-tile:not(.is-dragging) {
   color: var(--pb-peg, #F7941D);
 }
 
-/* Sticky filter bar stuck shadow & border (rounded pill, blue hairline in dark) */
-.board-filter-ledge {
-  position: sticky;
-  top: var(--nav-h, 72px);
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.85rem 0;
-  margin-bottom: 3rem;
-  background: var(--pb-board);
+/* Sticky filter bar stuck shadow & border colors */
+.board-filter-ledge.is-stuck {
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 8px 24px rgba(20, 20, 24, 0.08);
 }
 
 html[data-theme="dark"] .board-filter-ledge.is-stuck {
@@ -669,10 +627,9 @@ html[data-theme="dark"] .board-filter-ledge.is-stuck {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
-/* Progress ring track: neutral subtle white with orange progress arc */
+/* Progress ring track: neutral subtle ink/white */
 html[data-theme="dark"] .ring-bg {
   stroke: rgba(255, 255, 255, 0.14);
-  stroke-width: 3px;
 }
 
 /* Links inside guide pages use --pb-blue */
