@@ -19,6 +19,7 @@ const tileAriaLabel = tile.quickTake
 ---
 
 <article
+  id={`tile-${tile.slug}`}
   class:list={[
     'pb-tile board-tile-card board-tile-wrapper',
     { 'pb-tile--playground': isPlayground }
@@ -550,4 +551,6 @@ const tileAriaLabel = tile.quickTake
     fill: #F7941D;
     stroke: #F7941D;
   }
+
+  .pb-tile:target .tile-hit-link { outline: 2px solid #F7941D; outline-offset: -2px; }
 </style>

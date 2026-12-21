@@ -126,6 +126,19 @@ const initialDisabledLabel = initialBeforeOpen
                 <span>Explore our solutions</span>
               </a>
             </div>
+            <div class="event-over-try">
+              <p class="event-over-try-label">Saw these in our session? Try them yourself.</p>
+              <div class="event-actions-row">
+                <a href="/peg-board#tile-ai-workload-qualification-engine" class="btn btn-secondary event-action-btn">
+                  <Icon name="cpu" size={15} />
+                  <span>AI Workload Qualification Engine</span>
+                </a>
+                <a href="/peg-board#tile-agentic-system-blueprint" class="btn btn-secondary event-action-btn">
+                  <Icon name="layers" size={15} />
+                  <span>Agentic System Blueprint</span>
+                </a>
+              </div>
+            </div>
           </div>
         )}
 
@@ -1284,6 +1297,8 @@ const initialDisabledLabel = initialBeforeOpen
   .event-over { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); }
   .event-over-title { margin: 0; font-size: var(--fs-h3, 1.5rem); font-weight: 700; line-height: 1.2; color: var(--color-text-primary); }
   .event-over-copy { margin: 0 0 0.75rem; font-size: var(--fs-body); line-height: 1.55; color: var(--color-text-secondary); }
+  .event-over-try { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--color-border); }
+  .event-over-try-label { margin: 0 0 0.65rem; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-secondary); }
 </style>
 
 <script>
