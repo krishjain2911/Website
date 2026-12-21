@@ -4,13 +4,10 @@ import Nav from '../../../components/Nav.astro';
 import Footer from '../../../components/Footer.astro';
 import Icon from '../../../components/Icon.astro';
 import SummitComingSoon from '../../../events/SummitComingSoon.astro';
-import { events, type EventItem } from '../../../events/config';
+import { events, isEventOver, type EventItem } from '../../../events/config';
 import { isSummitPagesLive } from '../../../lib/flags';
 
 const summitPagesLive = isSummitPagesLive();
-const LuckyDrawForm = summitPagesLive
-  ? (await import('../../../events/LuckyDrawForm.astro')).default
-  : null;
 
 export function getStaticPaths() {
   return events.map((event) => ({
@@ -24,17 +21,34 @@ interface Props {
 }
 
 const { event } = Astro.props;
+const isOver = isEventOver(event);
+const LuckyDrawForm =
+  summitPagesLive && !isOver
+    ? (await import('../../../events/LuckyDrawForm.astro')).default
+    : null;
 ---
 
 <BaseLayout
   title={`Lucky Draw | ${event.shortTitle} | Round Hole Square Peg (RHSP)`}
-  description={`Enter the RHSP Lucky Draw for ${event.title}.`}
+  description={isOver ? `The RHSP Lucky Draw for ${event.title} is closed.` : `Enter the RHSP Lucky Draw for ${event.title}.`}
   noindex={true}
 >
   <Nav />
 
   <main id="main-content" tabindex="-1" class="ld-page-main">
-    {summitPagesLive && LuckyDrawForm ? (
+    {isOver ? (
+      <div class="container ld-page-container">
+        <section class="ld-closed card-mastercard" aria-labelledby="ld-closed-heading">
+          <span class="eyebrow">RHSP LUCKY DRAW</span>
+          <h1 id="ld-closed-heading" class="ld-closed-title">The lucky draw is closed.</h1>
+          <p class="ld-closed-copy">Thank you to everyone who entered at {event.shortTitle}.</p>
+          <a href={`/events/${event.slug}`} class="btn btn-primary ld-closed-btn">
+            <Icon name="arrow-left" size={16} />
+            <span>Back to event</span>
+          </a>
+        </section>
+      </div>
+    ) : summitPagesLive && LuckyDrawForm ? (
       <div class="container ld-page-container">
         <nav class="ld-breadcrumb" aria-label="Event navigation">
           <a href={`/events/${event.slug}`} class="ld-top-back">
@@ -88,4 +102,9 @@ const { event } = Astro.props;
   .ld-top-back:focus-visible {
     color: #F7941D;
   }
+
+  .ld-closed { display: flex; flex-direction: column; align-items: flex-start; gap: 0.85rem; padding: clamp(1.5rem, 5vw, 2.5rem); border: 1px solid var(--color-border); border-top: 2px solid var(--rhsp-peg-start, #F7941D); }
+  .ld-closed-title { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2.1rem); font-weight: 700; line-height: 1.15; color: var(--color-text-primary); }
+  .ld-closed-copy { margin: 0; font-size: var(--fs-body); line-height: 1.55; color: var(--color-text-secondary); }
+  .ld-closed-btn { margin-top: 0.5rem; }
 </style>

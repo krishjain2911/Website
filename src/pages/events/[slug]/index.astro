@@ -13,6 +13,7 @@ import {
   getGoogleCalendarUrl,
   getLuckyDrawStorageKey,
   getLuckyDrawWindow,
+  isEventOver,
   type EventItem,
 } from '../../../events/config';
 import { isSummitPagesLive } from '../../../lib/flags';
@@ -31,6 +32,7 @@ interface Props {
 }
 
 const { event } = Astro.props;
+const isOver = isEventOver(event);
 const formattedDate = formatEventDate(event.date);
 const initialStatus = getEventStatus(event.date);
 const initialStatusLabel = getEventStatusLabel(initialStatus);
@@ -53,10 +55,10 @@ const initialDisabledLabel = initialBeforeOpen
 
 <BaseLayout
   title={`${event.shortTitle} | Events | Round Hole Square Peg (RHSP)`}
-  description={`Team RHSP is attending ${event.title} on ${formattedDate} at ${event.venue}.`}
+  description={`Team RHSP ${isOver ? 'attended' : 'is attending'} ${event.title} on ${formattedDate} at ${event.venue}.`}
   noindex={true}
 >
-  {summitPagesLive && (
+  {summitPagesLive && !isOver && (
     <script
       is:inline
       slot="head"
@@ -111,6 +113,23 @@ const initialDisabledLabel = initialBeforeOpen
           </p>
         </div>
 
+        {isOver && (
+          <div class="event-over">
+            <h2 class="event-over-title">That's a wrap.</h2>
+            <p class="event-over-copy">Thank you to everyone who met us at the summit.</p>
+            <div class="event-actions-row">
+              <a href="/#contact" class="btn btn-primary event-action-btn">
+                <span>Talk to us</span>
+                <Icon name="arrow-right" size={15} />
+              </a>
+              <a href="/#solutions" class="btn btn-secondary event-action-btn">
+                <span>Explore our solutions</span>
+              </a>
+            </div>
+          </div>
+        )}
+
+        {!isOver && (<>
         <!-- Primary Lucky Draw CTA (first focal action above the fold) -->
         <div
           class="lucky-draw-hero-cta"
@@ -294,6 +313,7 @@ const initialDisabledLabel = initialBeforeOpen
             </a>
           )}
         </div>
+        </>)}
       </section>
 
       <!-- About the Summit -->
@@ -301,10 +321,10 @@ const initialDisabledLabel = initialBeforeOpen
         <span class="eyebrow">THE SUMMIT</span>
         <h2 id="about-summit-heading" class="section-heading">About the summit</h2>
         <p class="section-copy">
-          The {event.title} brings manufacturing executives together around smart manufacturing, AI, Industry 4.0, digital transformation, sustainability, operational excellence, and resilient supply chains.
+          The {event.title} {isOver ? 'brought' : 'brings'} manufacturing executives together around smart manufacturing, AI, Industry 4.0, digital transformation, sustainability, operational excellence, and resilient supply chains.
         </p>
         <p class="section-copy">
-          Round Hole Square Peg (RHSP) is attending to meet manufacturing teams and discuss practical enterprise engineering.
+          Round Hole Square Peg (RHSP) {isOver ? 'attended' : 'is attending'} to meet manufacturing teams and discuss practical enterprise engineering.
         </p>
 
         {event.summitThemes && event.summitThemes.length > 0 && (
@@ -333,6 +353,7 @@ const initialDisabledLabel = initialBeforeOpen
     </div>
 
     <!-- Mobile Sticky Bottom Lucky Draw Bar (appears when hero CTA scrolls out of view) -->
+    {!isOver && (
     <div class="lucky-draw-sticky-bar" id="lucky-draw-sticky-bar" aria-hidden="true">
       <a
         href={luckyDrawHref}
@@ -374,6 +395,7 @@ const initialDisabledLabel = initialBeforeOpen
         </a>
       </div>
     </div>
+    )}
   </main>
 
   <Footer />
@@ -1258,6 +1280,10 @@ const initialDisabledLabel = initialBeforeOpen
       transform: none;
     }
   }
+
+  .event-over { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); }
+  .event-over-title { margin: 0; font-size: var(--fs-h3, 1.5rem); font-weight: 700; line-height: 1.2; color: var(--color-text-primary); }
+  .event-over-copy { margin: 0 0 0.75rem; font-size: var(--fs-body); line-height: 1.55; color: var(--color-text-secondary); }
 </style>
 
 <script>

@@ -23,7 +23,6 @@ function getPublishedArticleMap() {
 }
 
 const publishedArticlesBySlug = getPublishedArticleMap();
-const pollLiveEnabled = process.env.POLL_LIVE_ENABLED === 'true';
 const hiddenSolutionPaths = new Set([
   '/solutions/enquiry-to-quotation',
   '/solutions/dispatch-operations-management',
@@ -38,7 +37,11 @@ export default defineConfig({
   redirects: {
     '/solutions': '/#solutions',
     '/solutions/voice-agents': '/solutions/sonakshi',
-    '/draw': '/events/manufacturing-summit-2026'
+    '/draw': '/events/manufacturing-summit-2026',
+    '/events/manufacturing-summit-2026/poll': '/events/manufacturing-summit-2026',
+    '/events/manufacturing-summit-2026/poll/live': '/events/manufacturing-summit-2026',
+    '/events/manufacturing-summit-2026/bottlenecks': '/events/manufacturing-summit-2026',
+    '/events/manufacturing-summit-2026/bottlenecks/result': '/events/manufacturing-summit-2026',
   },
   integrations: [
     sitemap({
@@ -46,12 +49,6 @@ export default defineConfig({
         const pathname = new URL(page).pathname.replace(/\/+$/, '') || '/';
         if (pathname.startsWith('/admin')) return false;
         if (hiddenSolutionPaths.has(pathname)) return false;
-        if (!pollLiveEnabled && pathname === '/events/manufacturing-summit-2026/poll/live') {
-          return false;
-        }
-        if (pathname.startsWith('/events/') && (pathname.endsWith('/bottlenecks') || pathname.endsWith('/bottlenecks/result'))) {
-          return false;
-        }
         return true;
       },
       serialize: (item) => {
